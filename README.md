@@ -24,7 +24,11 @@ GTFS kaydı mevcut olmakla birlikte veri eski (portal kaydında son güncelleme 
 
 `index.html` tek sayfalı, mobil uyumlu bir web prototipidir. İstasyonları ve seçilen istasyon çifti arasındaki tarifeli seferleri resmî OpenAPI’den yükler. Hat çizgisi artık istasyonlar arasında düz bağlar çizmek yerine OpenStreetMap’teki demiryolu geometrisini izler. Seçilen güzergâhta tarifeye göre hâlen yolda olması gereken tüm seferler hesaplanır; en yakın varışlı tren büyük, arkadan gelenler daha küçük simgelerle aynı ray geometrisinde gösterilir. Bu tahminler GPS izi değildir.
 
-Yerelde açmak için proje klasöründe `python -m http.server 8000` çalıştırıp `http://localhost:8000` adresine gidin. HTML’yi doğrudan `file://` ile açmayın: tarayıcı HTTP `Referer` gönderemediği için OSM karo servisi 403 döndürebilir. Harita, OSM’nin önerdiği tekil karo adresini ve web referrer politikasını kullanır. Yayına alırken statik barındırma yeterlidir. İstasyon ve sefer API’leri tarayıcıdan anonim çağrılabiliyor ve CORS yanıtı `*`; harita altlığı OpenStreetMap’tir. CDN veya kaynak servisleri erişilemezse arayüzde servis hatası/kayıtlı istasyon listesi durumu gösterilir.
+Yerelde açmak için proje klasöründe `python -m http.server 8011 --bind 127.0.0.1` çalıştırıp `http://127.0.0.1:8011/` adresine gidin. Sayfayı doğrudan `file://` ile açmak GeoJSON dosyalarının yüklenmesini engelleyebilir. Statik sunucuda `index.html`, `style.css`, `izmir.svg`, `izban-track.geojson`, `izmir-map.js` ve `izmir-map.geojson` aynı dizinde bulunmalıdır.
+
+İzmir arka planı `izmir-map.geojson` dosyasından bir kez okunur. Yakınlaştırma sırasında Leaflet, kıyı çizgisini, parkları ve seçili yolları tarayıcıda yeniden çizer. Bu sadeleştirilmiş veri [OpenStreetMap Fransa Ege arşivinden](https://download.openstreetmap.fr/extracts/europe/turkey/) türetilmiştir. © [OpenStreetMap katkıda bulunanlar](https://www.openstreetmap.org/copyright), ODbL 1.0. Simge yerlerin çizimleri ve görünürlük eşikleri `izmir-map.js` içindedir.
+
+İzmir kıyısının dışındaki genel görünüm için [Natural Earth 1:10m Land](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) verisi kullanılır. Kıyılar tek bir geometri olarak yerel dosyada saklanır.
 
 ## Gerçek zamanlı veri gereksinimi
 

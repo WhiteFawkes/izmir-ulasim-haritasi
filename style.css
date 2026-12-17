@@ -1,0 +1,110 @@
+*{box-sizing:border-box}
+:root{--blue:#0965df;--ink:#13233c;--gray:#56677e;--line:#e2e8ef;--shadow:0 6px 24px #16345218,0 1px 5px #18395812;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+body,h1,h2,p{margin:0}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0;transition:background .18s,transform .18s}
+button:hover{background:#eaf3ff}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid #408ffe;outline-offset:2px}
+:where(button,.panel,.legend,.train-pin) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+main{height:100dvh;position:relative;overflow:hidden;--edge:24px;--width:384px;--inset:calc(var(--width) + 2 * var(--edge))}
+#map{position:absolute;inset:0;z-index:0;background:#f1f1eb;font-family:inherit}
+.leaflet-geography-pane,.leaflet-cityNames-pane,.city-place{pointer-events:none}
+.city-place{display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;color:#76828b;font-size:13px;font-weight:600;letter-spacing:.06em;text-shadow:0 0 4px white,0 1px 2px white}
+.city-place.gulf{font-size:15px;font-style:italic;letter-spacing:.12em;color:#397e9f;text-shadow:0 1px 3px #e7f8ff}
+.city-place.landmark{color:#69492e;font-size:11px;font-weight:650;letter-spacing:0;text-shadow:1px 1px white,-1px -1px white,0 0 4px white}
+.city-place svg{width:38px;height:46px;stroke:#795439;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;fill:none;filter:drop-shadow(0 2px 2px #183c5326)}
+.city-place.pier{color:#245878}
+.city-place.pier svg{width:24px;height:26px}
+.panel,.glass,.leaflet-tooltip.station-tooltip,.leaflet-tooltip.train-tip{background:#fffffff5;box-shadow:var(--shadow);border:1px solid #fff;backdrop-filter:blur(20px)}
+.panel{position:absolute;top:var(--edge);left:var(--edge);bottom:var(--edge);width:var(--width);border-radius:28px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d4deea transparent;background:white;box-shadow:0 10px 40px #15335922,0 1px 6px #15335914}
+header{background:url(izmir.svg) center/cover;height:134px;padding:27px 22px}
+.brand{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:650;letter-spacing:-.4px}
+.brand svg{background:var(--blue);color:white;border-radius:8px;padding:4px;width:26px;height:26px}
+h1{font-size:37px;letter-spacing:-1.6px;line-height:1.15;margin:9px 0 2px}
+header p,.source,.empty,.status,.departure small{color:var(--gray);font-size:13px;line-height:1.5}
+.content{padding:16px 21px 24px}
+.route{position:relative;background:#f3f6fa;border-radius:20px;padding:0 62px 0 40px}
+.route:before{content:"";position:absolute;left:20px;top:34px;bottom:34px;border-left:2px dotted #91afd2}
+label{position:relative;display:block;padding:10px 0 8px;font-size:12px;color:var(--gray);font-weight:500}
+label+label{border-top:1px solid #dbe3ed}
+label:before{content:"";position:absolute;left:-26px;top:24px;background:white;border:3px solid var(--blue);border-radius:50%;width:8px;height:8px}
+label+label:before{background:var(--blue);border-radius:4px}
+select{display:block;appearance:none;width:100%;font-size:17px;font-weight:620;letter-spacing:-.4px;color:var(--ink);padding:1px 21px 0 0;text-overflow:ellipsis;line-height:1.5}
+label svg{position:absolute;right:0;bottom:12px;width:16px;height:16px;pointer-events:none}
+.round{width:42px;height:42px;border-radius:50%;color:var(--blue)}
+#swap{position:absolute;right:11px;top:calc(50% - 21px);background:white;box-shadow:0 2px 7px #19477719}
+.section{display:flex;justify-content:space-between;align-items:center;margin:12px 0 5px;min-height:40px}
+h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
+.status{font-size:12px;display:flex;align-items:center;gap:5px}
+.status svg{width:18px}
+.trip-card,.empty{background:#edf5ff;border-radius:18px;padding:0 14px}
+.empty{padding:16px}
+.trip,.departure{display:flex;align-items:center;gap:11px;padding:13px 0}
+.trip+.trip,.departure+.departure{border-top:1px solid var(--line)}
+.trip b,.departure b{font-size:16px;letter-spacing:-.35px}
+.trip small{display:block;color:var(--gray);font-size:12px;margin-top:3px}
+.trip strong,.departure small{margin-left:auto;white-space:nowrap}
+.trip strong{font-size:17px;color:#075bc7}
+.badge,.train-pin{background:var(--blue);border-radius:12px;color:white;display:grid;place-items:center;width:36px;height:36px}
+.secondary{background:white;color:var(--blue);border:2px solid var(--blue)}
+.departure{padding:12px 2px}
+.departure svg,.trip b svg{width:17px;height:17px;color:#8293ab;vertical-align:middle}
+.source{padding-top:14px;border-top:1px solid var(--line);font-size:12px}
+.source a{color:var(--blue);display:inline-block;margin-top:6px}
+.glass{position:absolute;border-radius:17px}
+.tools,.legend{left:var(--inset);right:var(--edge);width:max-content;margin:auto;display:flex;align-items:center}
+.tools{top:var(--edge);padding:4px;gap:3px}
+.tools button{font-size:14px;font-weight:600;border-radius:13px;padding:0 15px;height:40px}
+.tools .active{background:var(--blue);color:white}
+.zoom{right:var(--edge);top:calc(50% - 69px);display:grid;padding:3px}
+.zoom button{width:44px;height:44px;border-radius:14px}
+.zoom button:disabled{opacity:.35;cursor:default;background:none;transform:none}
+.zoom button+button{border-top:1px solid var(--line)}
+.legend{bottom:34px;gap:18px;font-size:13px;padding:12px 18px;font-weight:520}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend .badge{width:23px;height:23px;border-radius:8px}
+.legend svg{width:16px}
+.station-pin,.legend i{display:block;width:15px;height:15px;border-radius:50%;background:white;border:3px solid var(--blue)}
+.station-pin,.train-pin{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 1px 5px #15315e55}
+.station-pin.selected{background:var(--blue);border:4px solid white;width:21px;height:21px;box-shadow:0 0 0 3px var(--blue),0 3px 10px #10448677}
+.station-pin.outside{border:2px solid #879bb3;width:10px;height:10px}
+.train-pin{border:3px solid white;width:40px;height:40px;border-radius:14px;box-shadow:0 2px 9px #00377c55}
+.train-pin.secondary{width:30px;height:30px;border:2px solid var(--blue);border-radius:10px}
+.train-pin.secondary svg{width:18px}
+.leaflet-tooltip.station-tooltip,.leaflet-tooltip.train-tip{font-size:13px;font-weight:650;color:var(--ink);padding:5px 10px;border-radius:10px}
+.leaflet-tooltip.station-tooltip:before,.leaflet-tooltip.train-tip:before{display:none}
+.leaflet-tooltip.endpoint{background:#102e57;color:white;border:none}
+.leaflet-tooltip.station-tooltip{max-width:min(37vw,200px);white-space:normal;text-align:center;line-height:1.3;pointer-events:none}
+#toast{display:none;position:absolute;bottom:94px;right:22px;max-width:min(340px,90vw);padding:13px;background:#142945;color:white;border-radius:14px;font-size:14px}
+#mobile-map{display:none}
+@media(max-width:950px){
+ main{--edge:14px;--width:340px}
+ .content{padding:12px 15px}
+ .legend{gap:10px;padding:10px;font-size:12px}
+}
+@media(max-width:760px){
+ main{--inset:0px;--sheet:48dvh}
+ main.expanded{--sheet:0px}
+ .panel{top:auto;bottom:0;left:0;width:100%;height:var(--sheet);border-radius:25px 25px 0 0;border:0}
+ .expanded .panel{display:none}
+ header{height:84px;padding:15px 20px;background-size:auto 100%;background-repeat:no-repeat;background-position:right}
+ h1{font-size:26px;margin-top:4px}
+ header p{display:none}
+ .brand{font-size:13px}
+ .brand svg{width:21px;height:21px}
+ .content{padding:10px 16px max(22px,env(safe-area-inset-bottom))}
+ .tools{right:auto;left:10px;top:10px}
+ .tools button{padding:0 9px;font-size:13px}
+ .zoom{top:auto;right:10px;bottom:calc(var(--sheet) + 25px)}
+ .zoom button{width:38px;height:38px}
+ #mobile-map{display:flex;right:10px;top:10px;width:46px;height:46px}
+ .legend{display:none;bottom:30px;right:0}
+ .expanded .legend{display:flex}
+ #toast{bottom:calc(var(--sheet) + 24px)}
+ #map{bottom:max(0px,calc(var(--sheet) - 25px))}
+ .leaflet-control-container .leaflet-bottom{bottom:min(25px,var(--sheet));max-width:100%}
+ .leaflet-control-attribution{font-size:10px}
+}
+@media(max-height:550px) and (max-width:760px){.zoom{display:none}main{--sheet:42dvh}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
