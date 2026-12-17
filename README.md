@@ -1,8 +1,8 @@
 # İzmir Ulaşım Haritası
 
-İki İZBAN istasyonu seçerek önceki kalkışı, yoldaki trenleri ve sonraki seferleri görebilirsiniz. Mavi simge varışa en yakın treni, beyaz simgeler arkadan gelen trenleri gösterir.
+İki İZBAN istasyonu seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. Mavi simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
 
-**Tren konumları tahminidir.** Uygulama, tarifedeki kalkış ve varış saatleri arasında geçen süreyi ray uzunluğuna oranlar. Gecikmeler, iptaller ve istasyonlarda bekleme süreleri hesaba katılmaz. Canlı takip için İZBAN’dan zaman damgalı araç konumu verisi ve kullanım koşulları alınması gerekir.
+**Tren konumları tahminidir.** Uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
 
 ## Yerelde çalıştırma
 

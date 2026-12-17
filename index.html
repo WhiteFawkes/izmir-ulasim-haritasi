@@ -36,8 +36,9 @@
     </div>
     <div class="legend glass">
       <span><i></i>İstasyon</span>
-      <span><b class="train-symbol"></b>En yakın tren</span>
-      <span><b class="train-symbol secondary"></b>Diğer trenler</span>
+      <span><b class="train-symbol"></b>Sıradaki</span>
+      <span><b class="train-symbol secondary"></b>Sonraki</span>
+      <span><b class="train-symbol passed"></b>Geçti</span>
     </div>
     <button id="mobile-map" class="glass" title="Haritayı büyüt" aria-label="Haritayı büyüt"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
     <aside class="panel" id="panel">
@@ -52,11 +53,7 @@
         </div>
         <div class="section"><h2>Sefer durumu</h2><button class="status round" id="refresh" aria-label="Seferleri yenile" title="Seferleri yenile"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
         <div id="current-trip" role="status"></div>
-        <div id="upcoming" hidden>
-          <div class="section"><h2>Sonraki seferler</h2><span class="status">Kalkış → Varış</span></div>
-          <div id="departures"></div>
-        </div>
-        <p class="source">Tren konumları tarifeye göre tahmin edilir. Gecikmeler ve iptaller gösterilmez.<br><a href="https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri" target="_blank" rel="noreferrer">İzmir Büyükşehir Belediyesi · Açık Veri ↗</a></p>
+        <p class="source">Süreler seçtiğin istasyondan kalkışa kalan zamanı gösterir. Tren konumları tarifeden tahmin edilir. Gecikmeler ve iptaller gösterilmez.<br><a href="https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri" target="_blank" rel="noreferrer">İzmir Büyükşehir Belediyesi · Açık Veri ↗</a></p>
       </div>
     </aside>
     <div id="toast" role="status"></div>
@@ -69,10 +66,8 @@
     const FALLBACK=[
       [1,'Aliağa',38,38.7889,26.9669],[2,'Biçerova',37,38.7497,26.9603],[3,'Hatundere',36,38.69,27.0175],[4,'Menemen',35,38.6033,27.0767],[5,'Egekent 2',34,38.5606,27.0444],[6,'Ulukent',33,38.5486,27.0361],[7,'Egekent',32,38.5072,27.0461],[8,'Atasanayi',31,38.4989,27.0533],[9,'Çiğli',30,38.4919,27.0631],[10,'Mavişehir',29,38.4806,27.0844],[11,'Şemikler',28,38.4742,27.0906],[13,'Demirköprü',27,38.4678,27.0967],[14,'Nergiz',26,38.4592,27.1053],[15,'Karşıyaka',25,38.4578,27.1144],[16,'Alaybey',24,38.4608,27.1217],[17,'Naldöken',23,38.4647,27.1283],[18,'Turan',22,38.4669,27.1497],[19,'Bayraklı',21,38.4639,27.1644],[20,'Salhane',20,38.4508,27.1722],[21,'Halkapınar',19,38.4348,27.1686],[23,'Kemer',16,38.4222,27.1558],[24,'Şirinyer',15,38.3933,27.1469],[25,'Koşu',14,38.3842,27.1475],[26,'İnkılap',13,38.3689,27.1417],[27,'Semt Garajı',12,38.3569,27.1367],[28,'Esbaş',11,38.3361,27.1367],[29,'Gaziemir',10,38.3264,27.14],[30,'Sarnıç',9,38.3119,27.1447],[31,'Adnan Menderes Havalimanı',8,38.2911,27.1481],[32,'Cumaovası',7,38.2625,27.1631],[38,'Develi',6,38.2031,27.1681],[40,'Tekeli',5,38.1811,27.1856],[42,'Pancar',4,38.1975,27.2397],[43,'Kuşçuburun',3,38.2094,27.3089],[44,'Torbalı',2,38.1697,27.3472],[45,'Tepeköy',1,38.1472,27.3613],[47,'Sağlık',0,38.0846,27.4008],[50,'Belevi',-1,38.0306,27.4331],[48,'Selçuk',-2,37.9509,27.3731],[34,'Alsancak',18,38.4395,27.1479],[35,'Hilal',17,38.4255,27.1544]
     ];
-    let stations=[],trackSegments=[],schedule=[],currentTrains=[],stationMarkers=[],routeLine=null,routeCasing=null,trainMarkers=[],showTrain=true;
-    const $=s=>document.querySelector(s), now=()=>new Date();
-    const timeFormat=new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit',hour12:false});
-    const fmtTime=d=>timeFormat.format(d);
+    let stations=[],trackSegments=[],schedule=[],stationMarkers=[],routeLine=null,routeCasing=null,trainMarkers=[],showTrain=true;
+    const $=s=>document.querySelector(s);
     const city=L.latLngBounds([37.82,26.23],[39.07,27.78]);
     const map=L.map('map',{zoomControl:false,scrollWheelZoom:true,maxZoom:17,
       zoomSnap:.1,zoomDelta:1,wheelPxPerZoomLevel:100,zoomAnimation:false,markerZoomAnimation:false,
@@ -121,10 +116,14 @@
     updateLimits();
     const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
     const cityPlaces=addIzmirMap(map,toast);
-    function makeTrainIcon(secondary){
-      return L.divIcon({className:'',html:'<div class="train-symbol train-pin '+(secondary?'secondary':'')+'"></div>',iconSize:[40,40]});
+    function makeTrainIcon(kind){
+      return L.divIcon({className:'',html:'<div class="train-symbol train-pin '+kind+'"></div>',iconSize:[40,40]});
     }
-    const trainIcon=makeTrainIcon(false),trailingTrainIcon=makeTrainIcon(true);
+    const trainStyles={
+      next:{icon:makeTrainIcon('next'),zIndexOffset:3000,label:'Sıradaki tren'},
+      following:{icon:makeTrainIcon('secondary'),zIndexOffset:2000,label:'Sonraki tren'},
+      passed:{icon:makeTrainIcon('passed'),zIndexOffset:1000,label:'Kalkış istasyonunu geçti'}
+    };
     function fitRoute(){
       if(!routeLine)return;
       map.fitBounds(routeLine.getBounds(),{...routePadding(),maxZoom:15,animate:false});
@@ -191,17 +190,112 @@
       activeTrack=track;
       updateTrainMarkers(track);
     }
-    function parseDeparture(item,offset){const [dh,dm,ds]=item.HareketSaati.split(':').map(Number),[ah,am,as]=item.VarisSaati.split(':').map(Number);const d=new Date();d.setHours(dh,dm,ds||0,0);d.setDate(d.getDate()+offset);const a=new Date(d);a.setHours(ah,am,as||0,0);if(a<=d)a.setDate(a.getDate()+1);return {depart:d,arrive:a}}
+    const DAY=86400000;
+    const izmirTime=new Intl.DateTimeFormat('en-GB',{
+      timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+    });
+    function clockMs(value){
+      const [hour,minute,second=0]=value.split(':').map(Number);
+      return (hour*3600+minute*60+second)*1000;
+    }
+    function fmtTime(ms){
+      return new Date(ms).toISOString().slice(11,16);
+    }
+    function dailySchedule(rows){
+      // Include adjacent days for trains crossing midnight and tomorrow's first departure.
+      const sorted=[...rows].sort((a,b)=>a.start-b.start);
+      return [-DAY,0,DAY].flatMap(offset=>sorted.map(({start,duration})=>({
+        depart:start+offset,arrive:start+offset+duration
+      })));
+    }
     function chooseCurrent(){
-      const n=now(),candidates=[];
-      for(const row of schedule){
-        for(let day=-1;day<=1;day++)candidates.push(parseDeparture(row,day));
+      const at=clockMs(izmirTime.format(new Date()));
+      const passed=[],upcoming=[];
+      let previous;
+      for(const train of schedule){
+        if(train.depart<at){
+          previous=train;
+          if(at<train.arrive)passed.push(train);
+          continue;
+        }
+        if(upcoming.length>=5&&train.depart-at>approachWindow)break;
+        const point=train.depart===at&&activeTrack?interpolate(activeTrack,0):inboundPoint(train.depart,at);
+        if(upcoming.length<5||point)upcoming.push({...train,point});
       }
-      candidates.sort((a,b)=>a.depart-b.depart);
-      const active=candidates.filter(t=>t.depart<=n&&n<t.arrive).sort((a,b)=>a.arrive-b.arrive);
-      const next=candidates.filter(t=>t.depart>n).slice(0,5);
-      const previous=candidates.findLast(t=>t.depart<n);
-      return {active,next,previous,at:n};
+      return {passed,upcoming,previous,at};
+    }
+    const timetableCache=new Map();
+    async function timetable(from,to,refresh=false){
+      const key=from.id+'/'+to.id;
+      const cached=timetableCache.get(key);
+      if(!refresh&&cached&&cached.until>Date.now())return cached.rows;
+      const response=await fetch(BASE+'/sefersaatleri/'+key,{signal:AbortSignal.timeout(12000)});
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      const valid=value=>typeof value==='string'&&/^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(value);
+      if(!Array.isArray(data))throw Error();
+      const rows=[];
+      for(const row of data){
+        if(!valid(row?.HareketSaati)||!valid(row?.VarisSaati))continue;
+        const start=clockMs(row.HareketSaati),end=clockMs(row.VarisSaati);
+        const duration=(end-start+DAY)%DAY;
+        if(duration)rows.push({start,end,duration});
+      }
+      if(data.length&&!rows.length)throw Error();
+      timetableCache.set(key,{rows,until:Date.now()+15*60000});
+      return rows;
+    }
+
+    // Match inbound arrival times to departures at the boarding station.
+    // Reference tracks run from an upstream station to the boarding platform.
+    let approaches=[],approachWindow=0;
+    async function loadApproaches(from,to,id){
+      const ordered=from.order>to.order?stations:[...stations].reverse();
+      const stop=ordered.findIndex(station=>station.id===from.id);
+      if(stop<=0){
+        loadingApproaches=false;
+        drawSchedule();
+        return;
+      }
+      const upstream=ordered.slice(0,stop);
+      const hubs=upstream.filter(s=>[1,4,9,34,32,45,48].includes(s.id));
+      const refs=[...new Set([...hubs.slice(-2).reverse(),upstream[0],upstream.at(-1)])];
+      for(const ref of refs){
+        if(id!==requestId)return;
+        const track=getTrack(ordered.slice(ordered.indexOf(ref),stop+1));
+        if(!track)continue;
+        let rows;
+        try{
+          rows=await timetable(ref,from);
+        }catch{continue}
+        if(id!==requestId)return;
+        const arrivals=new Map();
+        for(const row of rows){
+          // A shared arrival time cannot uniquely identify either service.
+          arrivals.set(row.end,arrivals.has(row.end)?null:row.duration);
+          approachWindow=Math.max(approachWindow,row.duration);
+        }
+        approaches.push({track,arrivals});
+        if(ref!==refs.at(-1))drawSchedule();
+      }
+      if(id===requestId){
+        loadingApproaches=false;
+        drawSchedule();
+      }
+    }
+    function inboundPoint(depart,at){
+      const left=depart-at;
+      let start,end;
+      for(const {track,arrivals} of approaches){
+        const duration=arrivals.get(depart%DAY);
+        if(!duration)continue;
+        if(duration>=left&&(!start||duration<start.duration))start={duration,track};
+        if(duration<left&&(!end||duration>end.duration))end={duration,track};
+      }
+      if(!start)return null;
+      if(end&&end.track.total>=start.track.total)return null;
+      const fraction=(start.duration-left)/(start.duration-(end?.duration||0));
+      return interpolate(start.track,fraction*(1-(end?.track.total||0)/start.track.total));
     }
     function interpolate({coordinates,total},progress){
       const target=Math.max(0,Math.min(1,progress))*total;
@@ -215,65 +309,77 @@
       const t=(target-a.distance)/(b.distance-a.distance);
       return {lat:a.lat+(b.lat-a.lat)*t,lon:a.lon+(b.lon-a.lon)*t};
     }
-    function updateTrainMarkers(track){trainMarkers.forEach(m=>m.remove());trainMarkers=[];if(!showTrain||!currentTrains.length||!track)return;const n=now();currentTrains.forEach((train,index)=>{const span=train.arrive-train.depart,progress=(n-train.depart)/span,point=interpolate(track,progress);const marker=L.marker([point.lat,point.lon],{icon:index===0?trainIcon:trailingTrainIcon,zIndexOffset:1000-index*10}).addTo(map);marker.bindTooltip(`${index===0?'En yakın sefer':'Arkadan gelen tren'} · ${fmtTime(train.depart)} kalkış · ${fmtTime(train.arrive)} varış`,{className:'train-tip',direction:'top',offset:[0,-22]});trainMarkers.push(marker)})}
+    function updateTrainMarkers(track,state){
+      trainMarkers.forEach(m=>m.remove());
+      trainMarkers=[];
+      if(!showTrain||!track||!schedule.length)return;
+      const {passed,upcoming,at}=state||chooseCurrent();
+      const [from,to]=selectRoute();
+      function mark(train,point,kind){
+        const {icon,zIndexOffset,label}=trainStyles[kind];
+        const marker=L.marker([point.lat,point.lon],{icon,zIndexOffset}).addTo(map);
+        const text=label+' · '+from.name+' '+fmtTime(train.depart)+' → '+to.name+' '+fmtTime(train.arrive);
+        marker.bindTooltip(escapeHtml(text),{className:'train-tip',direction:'top',offset:[0,-22]});
+        trainMarkers.push(marker);
+      }
+      for(const train of passed){
+        mark(train,interpolate(track,(at-train.depart)/(train.arrive-train.depart)),'passed');
+      }
+      upcoming.forEach((train,index)=>{
+        if(train.point)mark(train,train.point,index?'following':'next');
+      });
+    }
 
-    let activeTrack=null,requestId=0;
+    let activeTrack=null,requestId=0,loadingApproaches=false;
     const times=t=>fmtTime(t.depart)+' '+icon('arrow')+' '+fmtTime(t.arrive);
     const empty=message=>'<div class="empty">'+message+'</div>';
-    function departureAgo(depart,at){
-      const minutes=Math.floor((at-depart)/60000);
-      if(!minutes)return 'Az önce kalktı';
-      const hours=Math.floor(minutes/60);
-      const parts=[];
-      if(hours)parts.push(hours+' sa');
-      if(minutes%60)parts.push(minutes%60+' dk');
-      return parts.join(' ')+' önce kalktı';
+    function waitTime(ms){
+      const minutes=Math.ceil(ms/60000);
+      if(!minutes)return 'Şimdi';
+      if(minutes<60)return minutes+' dk';
+      return Math.floor(minutes/60)+' sa'+(minutes%60?' '+minutes%60+' dk':'');
     }
     function drawSchedule(){
-      const {active,next,previous,at}=chooseCurrent();
-      currentTrains=active;
+      const state=chooseCurrent();
+      const {upcoming,previous,at}=state;
+      const elapsed=previous?Math.floor((at-previous.depart)/60000)*60000:0;
       const previousRow=previous
-        ?`<div class="previous-trip"><span>Önceki sefer · ${fmtTime(previous.depart)}</span><span>${departureAgo(previous.depart,at)}</span></div>`:'';
-      const rows=active.map((train,index)=>{
-        const remaining=Math.max(1,Math.ceil((train.arrive-at)/60000));
-        return `<div class="trip">
+        ?`<div class="previous-trip"><span>Önceki sefer · ${fmtTime(previous.depart)}</span><span>${elapsed?waitTime(elapsed)+' önce kalktı':'Az önce kalktı'}</span></div>`:'';
+      const rows=upcoming.slice(0,5).map((train,index)=>{
+        const left=train.depart-at;
+        const label=train.depart>=DAY?'Yarın · ':'';
+        return `<div class="trip ${index?'following':'trip-card'}">
           <span class="train-symbol${index?' secondary':''}" aria-hidden="true"></span>
-          <div><b>${times(train)}</b><small>${index?'Tahmini varış':'En yakın varış'}</small></div>
-          <strong>~${remaining} dk</strong>
+          <div><b>${times(train)}</b><small>${label}${index?'Kalkış → Varış':'Sıradaki sefer'}</small></div>
+          <strong>${waitTime(left)}${left?' kaldı':''}</strong>
         </div>`;
       });
-      const summary=previousRow+(rows.length?'<div class="trip-card">'+rows.join('')+'</div>':
-        empty(next.length?'Tarifeye göre şu anda bu güzergâhta yolda olan tren yok.':'Bu güzergâh için sefer bulunamadı.'));
+      const first=upcoming[0];
+      const unavailable=first&&!loadingApproaches&&!first.point;
+      const hint=unavailable?'<p class="position-note">Sıradaki trenin konumu henüz tahmin edilemiyor.</p>':'';
+      const summary=previousRow+(rows.length?rows[0]+hint+rows.slice(1).join(''):empty('Bu güzergâh için sefer bulunamadı.'));
       if($('#current-trip').innerHTML!==summary)$('#current-trip').innerHTML=summary;
-      $('#upcoming').hidden=!next.length;
-      $('#departures').innerHTML=next.map(t=>
-        `<div class="departure"><b>${fmtTime(t.depart)}</b>${icon('arrow')}<b>${fmtTime(t.arrive)}</b><small>${Math.round((t.arrive-t.depart)/60000)} dk</small></div>`
-      ).join('');
-      updateTrainMarkers(activeTrack);
+      updateTrainMarkers(activeTrack,state);
     }
-    async function loadSchedule(){
+    async function loadSchedule(event){
       const [from,to]=selectRoute();
       if(!from||!to)return;
       const id=++requestId;
-      schedule=[];currentTrains=[];
-      $('#upcoming').hidden=true;
+      schedule=[];approaches=[];approachWindow=0;loadingApproaches=false;
+      paintMap();
       if(from.id===to.id){
         $('#current-trip').innerHTML=empty('Kalkış ve varış için farklı istasyonlar seçin.');
-        paintMap();
         return;
       }
-      const key=from.id+'/'+to.id;
-      paintMap();
       $('#current-trip').innerHTML=empty('Sefer saatleri yükleniyor…');
       try{
-        const response=await fetch(BASE+'/sefersaatleri/'+key,{signal:AbortSignal.timeout(12000)});
-        if(!response.ok)throw Error();
-        const data=await response.json();
+        const rows=await timetable(from,to,event?.currentTarget===$('#refresh'));
         if(id!==requestId)return;
-        const validTime=value=>typeof value==='string'&&/^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(value);
-        if(!Array.isArray(data)||!data.every(row=>validTime(row?.HareketSaati)&&validTime(row?.VarisSaati)))throw Error();
-        schedule=data;
+        schedule=dailySchedule(rows);
+        const origin=from.order>to.order?stations[0]:stations.at(-1);
+        loadingApproaches=!!(rows.length&&activeTrack&&origin.id!==from.id);
         drawSchedule();
+        if(loadingApproaches)loadApproaches(from,to,id);
       }catch{
         if(id!==requestId)return;
         schedule=[];
@@ -317,7 +423,7 @@
       }
       refreshStations();
       setInterval(refreshStations,15*60*1000);
-      setInterval(()=>{if(schedule.length)drawSchedule()},15000);
+      setInterval(()=>{if(schedule.length)drawSchedule()},5000);
     }
     $('#from').onchange=$('#to').onchange=$('#refresh').onclick=loadSchedule;
     $('#swap').onclick=()=>{

@@ -27,7 +27,7 @@ main{height:100dvh;position:relative;overflow:hidden;--edge:24px;--width:384px;-
 .panel{position:absolute;top:var(--edge);left:var(--edge);bottom:var(--edge);width:var(--width);border-radius:28px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d4deea transparent;background:white;box-shadow:0 10px 40px #15335922,0 1px 6px #15335914}
 header h1{max-width:440px;margin:auto;aspect-ratio:1683/586;overflow:hidden;border-radius:7% 7% 0 0 / 20% 20% 0 0}
 .line-banner{display:block;width:100%;height:auto}
-.source,.empty,.status,.departure small{color:var(--gray);font-size:13px;line-height:1.5}
+.source,.empty,.status{color:var(--gray);font-size:13px;line-height:1.5}
 .content{padding:16px 21px 24px}
 .route{position:relative;background:#f3f6fa;border-radius:20px;padding:0 62px 0 40px}
 .route:before{content:"";position:absolute;left:20px;top:34px;bottom:34px;border-left:2px dotted #91afd2}
@@ -45,19 +45,21 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .status svg{width:18px}
 .trip-card,.empty{background:#edf5ff;border-radius:18px;padding:0 14px}
 .empty{padding:16px}
-.trip,.departure{display:flex;align-items:center;gap:11px;padding:13px 0}
-.trip+.trip,.departure+.departure{border-top:1px solid var(--line)}
-.trip b,.departure b{font-size:16px;letter-spacing:-.35px}
+.trip{display:flex;align-items:center;gap:10px;padding:13px 5px}
+.trip-card{padding:16px 12px}
+.following+.following{border-top:1px solid var(--line)}
+.trip b{font-size:16px;letter-spacing:-.35px;white-space:nowrap}
 .trip small{display:block;color:var(--gray);font-size:12px;margin-top:3px}
 .previous-trip{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:0 10px 9px;color:#657388;font-size:12px;line-height:1.4}
-.trip strong,.departure small{margin-left:auto;white-space:nowrap}
-.trip strong{font-size:17px;color:#075bc7}
+.trip strong{margin-left:auto;text-align:right;font-size:17px;color:#075bc7;line-height:1.25}
+.following strong{font-size:14px;font-weight:550;color:var(--gray)}
+.following b{font-size:15px;font-weight:600}
+.position-note{padding:8px 8px 0;font-size:12px;color:var(--gray);line-height:1.4}
 .train-symbol{display:block;flex:none;width:36px;height:36px;border-radius:27%;background:#005bd5;color:white}
 .train-symbol::before{content:"";display:block;width:100%;height:100%;background:currentColor;-webkit-mask:url(izban-train.svg) center/contain no-repeat;mask:url(izban-train.svg) center/contain no-repeat}
 .train-symbol.secondary{color:#005bd5;background:white;border:2px solid currentColor}
 .trip .train-symbol.secondary{width:31px;height:31px;margin-inline:2.5px}
-.departure{padding:12px 2px}
-.departure svg,.trip b svg{width:17px;height:17px;color:#8293ab;vertical-align:middle}
+.trip b svg{width:17px;height:17px;color:#8293ab;vertical-align:middle}
 .source{padding-top:14px;border-top:1px solid var(--line);font-size:12px}
 .source a{color:var(--blue);display:inline-block;margin-top:6px}
 .glass{position:absolute;border-radius:17px}
@@ -79,6 +81,8 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .station-pin.outside{border:2px solid #879bb3;width:10px;height:10px}
 .train-pin{border:3px solid white;width:40px;height:40px;box-shadow:0 2px 9px #00377c55}
 .train-pin.secondary{width:31px;height:31px;box-shadow:0 0 0 2px white,0 2px 7px #00377c55}
+.train-symbol.passed{background:#8191a6;color:white;opacity:.78}
+.train-pin.passed{width:27px;height:27px;border:2px solid white;box-shadow:0 1px 4px #243a5944}
 .leaflet-tooltip.station-tooltip,.leaflet-tooltip.train-tip{font-size:13px;font-weight:650;color:var(--ink);padding:5px 10px;border-radius:10px}
 .leaflet-tooltip.station-tooltip:before,.leaflet-tooltip.train-tip:before{display:none}
 .leaflet-tooltip.endpoint{background:#102e57;color:white;border:none}
@@ -102,7 +106,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .zoom button{width:38px;height:38px}
  #mobile-map{display:flex;right:10px;top:10px;width:46px;height:46px}
  .legend{display:none;bottom:30px;right:0}
- .expanded .legend{display:flex}
+ .expanded .legend{display:flex;max-width:96vw;flex-wrap:wrap;justify-content:center}
  #toast{bottom:calc(var(--sheet) + 24px)}
  #map{bottom:max(0px,calc(var(--sheet) - 25px))}
  .leaflet-control-container .leaflet-bottom{bottom:min(25px,var(--sheet));max-width:100%}
