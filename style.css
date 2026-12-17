@@ -52,11 +52,9 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .previous-trip{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:0 10px 9px;color:#657388;font-size:12px;line-height:1.4}
 .trip strong,.departure small{margin-left:auto;white-space:nowrap}
 .trip strong{font-size:17px;color:#075bc7}
-.train-symbol{display:block;flex:none;width:36px;height:36px;border-radius:27%;background:#005bd5;overflow:hidden;isolation:isolate}
-.train-symbol::before{content:"";display:block;width:100%;height:100%;background:url(izban-train.png) center/133.333% no-repeat}
-/* Use the same artwork as a blue outline on white for following trains. */
-.train-symbol.secondary{border:2px solid #005bd5}
-.train-symbol.secondary::before{filter:grayscale(1) invert(1) contrast(4);mix-blend-mode:screen;background-size:150%}
+.train-symbol{display:block;flex:none;width:36px;height:36px;border-radius:27%;background:#005bd5;color:white}
+.train-symbol::before{content:"";display:block;width:100%;height:100%;background:currentColor;-webkit-mask:url(izban-train.svg) center/contain no-repeat;mask:url(izban-train.svg) center/contain no-repeat}
+.train-symbol.secondary{color:#005bd5;background:white;border:2px solid currentColor}
 .trip .train-symbol.secondary{width:31px;height:31px;margin-inline:2.5px}
 .departure{padding:12px 2px}
 .departure svg,.trip b svg{width:17px;height:17px;color:#8293ab;vertical-align:middle}
