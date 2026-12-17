@@ -25,11 +25,9 @@ main{height:100dvh;position:relative;overflow:hidden;--edge:24px;--width:384px;-
 .city-place.cable,.city-place.kordon{color:#304f70}
 .panel,.glass,.leaflet-tooltip.station-tooltip,.leaflet-tooltip.train-tip{background:#fffffff5;box-shadow:var(--shadow);border:1px solid #fff;backdrop-filter:blur(20px)}
 .panel{position:absolute;top:var(--edge);left:var(--edge);bottom:var(--edge);width:var(--width);border-radius:28px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d4deea transparent;background:white;box-shadow:0 10px 40px #15335922,0 1px 6px #15335914}
-header{background:url(izmir.svg) center/cover;height:134px;padding:27px 22px}
-.brand{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:650;letter-spacing:-.4px}
-.brand svg{background:var(--blue);color:white;border-radius:8px;padding:4px;width:26px;height:26px}
-h1{font-size:37px;letter-spacing:-1.6px;line-height:1.15;margin:9px 0 2px}
-header p,.source,.empty,.status,.departure small{color:var(--gray);font-size:13px;line-height:1.5}
+header h1{max-width:440px;margin:auto;aspect-ratio:1683/586;overflow:hidden;border-radius:7% 7% 0 0 / 20% 20% 0 0}
+.line-banner{display:block;width:100%;height:auto}
+.source,.empty,.status,.departure small{color:var(--gray);font-size:13px;line-height:1.5}
 .content{padding:16px 21px 24px}
 .route{position:relative;background:#f3f6fa;border-radius:20px;padding:0 62px 0 40px}
 .route:before{content:"";position:absolute;left:20px;top:34px;bottom:34px;border-left:2px dotted #91afd2}
@@ -95,11 +93,6 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  main.expanded{--sheet:0px}
  .panel{top:auto;bottom:0;left:0;width:100%;height:var(--sheet);border-radius:25px 25px 0 0;border:0}
  .expanded .panel{display:none}
- header{height:84px;padding:15px 20px;background-size:auto 100%;background-repeat:no-repeat;background-position:right}
- h1{font-size:26px;margin-top:4px}
- header p{display:none}
- .brand{font-size:13px}
- .brand svg{width:21px;height:21px}
  .content{padding:10px 16px max(22px,env(safe-area-inset-bottom))}
  .tools{right:auto;left:10px;top:10px}
  .tools button{padding:0 9px;font-size:13px}
