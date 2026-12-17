@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="İZBAN istasyonlarını ve tarifeye göre tahmini tren konumunu haritada takip edin.">
   <title>İzmir Ulaşım — İZBAN</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="style.css">
@@ -65,7 +66,9 @@
       [1,'Aliağa',38,38.7889,26.9669],[2,'Biçerova',37,38.7497,26.9603],[3,'Hatundere',36,38.69,27.0175],[4,'Menemen',35,38.6033,27.0767],[5,'Egekent 2',34,38.5606,27.0444],[6,'Ulukent',33,38.5486,27.0361],[7,'Egekent',32,38.5072,27.0461],[8,'Atasanayi',31,38.4989,27.0533],[9,'Çiğli',30,38.4919,27.0631],[10,'Mavişehir',29,38.4806,27.0844],[11,'Şemikler',28,38.4742,27.0906],[13,'Demirköprü',27,38.4678,27.0967],[14,'Nergiz',26,38.4592,27.1053],[15,'Karşıyaka',25,38.4578,27.1144],[16,'Alaybey',24,38.4608,27.1217],[17,'Naldöken',23,38.4647,27.1283],[18,'Turan',22,38.4669,27.1497],[19,'Bayraklı',21,38.4639,27.1644],[20,'Salhane',20,38.4508,27.1722],[21,'Halkapınar',19,38.4348,27.1686],[23,'Kemer',16,38.4222,27.1558],[24,'Şirinyer',15,38.3933,27.1469],[25,'Koşu',14,38.3842,27.1475],[26,'İnkılap',13,38.3689,27.1417],[27,'Semt Garajı',12,38.3569,27.1367],[28,'Esbaş',11,38.3361,27.1367],[29,'Gaziemir',10,38.3264,27.14],[30,'Sarnıç',9,38.3119,27.1447],[31,'Adnan Menderes Havalimanı',8,38.2911,27.1481],[32,'Cumaovası',7,38.2625,27.1631],[38,'Develi',6,38.2031,27.1681],[40,'Tekeli',5,38.1811,27.1856],[42,'Pancar',4,38.1975,27.2397],[43,'Kuşçuburun',3,38.2094,27.3089],[44,'Torbalı',2,38.1697,27.3472],[45,'Tepeköy',1,38.1472,27.3613],[47,'Sağlık',0,38.0846,27.4008],[50,'Belevi',-1,38.0306,27.4331],[48,'Selçuk',-2,37.9509,27.3731],[34,'Alsancak',18,38.4395,27.1479],[35,'Hilal',17,38.4255,27.1544]
     ];
     let stations=[],trackSegments=[],schedule=[],currentTrains=[],stationMarkers=[],routeLine=null,routeCasing=null,trainMarkers=[],showTrain=true;
-    const $=s=>document.querySelector(s), fmtTime=d=>new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit',hour12:false}).format(d), now=()=>new Date();
+    const $=s=>document.querySelector(s), now=()=>new Date();
+    const timeFormat=new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit',hour12:false});
+    const fmtTime=d=>timeFormat.format(d);
     const city=L.latLngBounds([37.82,26.23],[39.07,27.78]);
     const map=L.map('map',{zoomControl:false,scrollWheelZoom:true,maxZoom:17,
       zoomSnap:.1,zoomDelta:1,wheelPxPerZoomLevel:100,zoomAnimation:false,markerZoomAnimation:false,
@@ -143,7 +146,26 @@
     function fillSelects(){for(const id of ['from','to']){$('#'+id).innerHTML=stations.map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('')};$('#from').value='1';$('#to').value='15'}
     function selectRoute(){return [stations.find(s=>s.id===Number($('#from').value)),stations.find(s=>s.id===Number($('#to').value))]}
     function distanceMeters(a,b){const lat=(a.lat+b.lat)*Math.PI/360,dx=(b.lon-a.lon)*111320*Math.cos(lat),dy=(b.lat-a.lat)*110540;return Math.hypot(dx,dy)}
-    function getTrack(route){if(route.length<2||!trackSegments.length)return null;const coordinates=[],stationEnds=[];let total=0;for(let i=0;i<route.length-1;i++){const a=route[i],b=route[i+1];let feature=trackSegments.find(f=>f.properties.fromId===a.id&&f.properties.toId===b.id),reverse=false;if(!feature){feature=trackSegments.find(f=>f.properties.fromId===b.id&&f.properties.toId===a.id);reverse=true}if(!feature)return null;let part=feature.geometry.coordinates.map(([lon,lat])=>({lat,lon}));if(reverse)part.reverse();for(const point of part){if(coordinates.length&&distanceMeters(coordinates[coordinates.length-1],point)<0.5)continue;if(coordinates.length)total+=distanceMeters(coordinates[coordinates.length-1],point);coordinates.push(point)}stationEnds.push(total)}return {coordinates,stationEnds,total}}
+    function getTrack(route){
+      if(route.length<2||!trackSegments.length)return null;
+      const coordinates=[];
+      let total=0;
+      for(let i=1;i<route.length;i++){
+        const a=route[i-1].id,b=route[i].id;
+        const feature=trackSegments.find(({properties:{fromId,toId}})=>
+          (fromId===a&&toId===b)||(fromId===b&&toId===a));
+        if(!feature)return null;
+        const part=feature.geometry.coordinates.map(([lon,lat])=>({lat,lon}));
+        if(feature.properties.fromId!==a)part.reverse();
+        for(const point of part){
+          const length=coordinates.length?distanceMeters(coordinates.at(-1),point):0;
+          if(coordinates.length&&length<.5)continue;
+          total+=length;
+          coordinates.push({...point,distance:total});
+        }
+      }
+      return total?{coordinates,total}:null;
+    }
     function paintMap(){
       stationMarkers.forEach(m=>m.remove());stationMarkers=[];if(routeLine)routeLine.remove();if(routeCasing)routeCasing.remove();routeLine=null;
       const [from,to]=selectRoute();if(!from||!to)return;
@@ -166,9 +188,29 @@
       updateTrainMarkers(track);
     }
     function parseDeparture(item,offset){const [dh,dm,ds]=item.HareketSaati.split(':').map(Number),[ah,am,as]=item.VarisSaati.split(':').map(Number);const d=new Date();d.setHours(dh,dm,ds||0,0);d.setDate(d.getDate()+offset);const a=new Date(d);a.setHours(ah,am,as||0,0);if(a<=d)a.setDate(a.getDate()+1);return {depart:d,arrive:a}}
-    function chooseCurrent(){const n=now(),candidates=[];for(const row of schedule){for(let day=-1;day<=1;day++){const t=parseDeparture(row,day);candidates.push({...row,...t})}}candidates.sort((a,b)=>a.depart-b.depart);const active=candidates.filter(t=>t.depart<=n&&n<t.arrive).sort((a,b)=>a.arrive-b.arrive);const next=candidates.filter(t=>t.depart>=n).slice(0,5);return {active,next}}
-    function interpolate(track,progress){if(!track||track.coordinates.length<2)return null;const target=Math.max(0,Math.min(1,progress))*track.total;let walked=0;for(let i=0;i<track.coordinates.length-1;i++){const a=track.coordinates[i],b=track.coordinates[i+1],length=distanceMeters(a,b);if(target<=walked+length){const t=length?(target-walked)/length:0;let segment=track.stationEnds.findIndex(end=>target<=end);if(segment<0)segment=track.stationEnds.length-1;return {lat:a.lat+(b.lat-a.lat)*t,lon:a.lon+(b.lon-a.lon)*t,segment}}walked+=length}return {...track.coordinates.at(-1),segment:track.stationEnds.length-1}}
-    function updateTrainMarkers(track){trainMarkers.forEach(m=>m.remove());trainMarkers=[];if(!showTrain||!currentTrains.length||!track)return;const n=now();currentTrains.forEach((train,index)=>{const span=train.arrive-train.depart,progress=(n-train.depart)/span,point=interpolate(track,progress);if(!point)return;train.segment=point.segment;const marker=L.marker([point.lat,point.lon],{icon:index===0?trainIcon:trailingTrainIcon,zIndexOffset:1000-index*10}).addTo(map);marker.bindTooltip(`${index===0?'En yakın sefer':'Arkadan gelen tren'} · ${fmtTime(train.depart)} kalkış · ${fmtTime(train.arrive)} varış`,{className:'train-tip',direction:'top',offset:[0,-22]});trainMarkers.push(marker)})}
+    function chooseCurrent(){
+      const n=now(),candidates=[];
+      for(const row of schedule){
+        for(let day=-1;day<=1;day++)candidates.push(parseDeparture(row,day));
+      }
+      candidates.sort((a,b)=>a.depart-b.depart);
+      const active=candidates.filter(t=>t.depart<=n&&n<t.arrive).sort((a,b)=>a.arrive-b.arrive);
+      const next=candidates.filter(t=>t.depart>n).slice(0,5);
+      return {active,next};
+    }
+    function interpolate({coordinates,total},progress){
+      const target=Math.max(0,Math.min(1,progress))*total;
+      let low=0,high=coordinates.length-1;
+      while(high-low>1){
+        const mid=Math.floor((low+high)/2);
+        if(coordinates[mid].distance<target)low=mid;
+        else high=mid;
+      }
+      const a=coordinates[low],b=coordinates[high];
+      const t=(target-a.distance)/(b.distance-a.distance);
+      return {lat:a.lat+(b.lat-a.lat)*t,lon:a.lon+(b.lon-a.lon)*t};
+    }
+    function updateTrainMarkers(track){trainMarkers.forEach(m=>m.remove());trainMarkers=[];if(!showTrain||!currentTrains.length||!track)return;const n=now();currentTrains.forEach((train,index)=>{const span=train.arrive-train.depart,progress=(n-train.depart)/span,point=interpolate(track,progress);const marker=L.marker([point.lat,point.lon],{icon:index===0?trainIcon:trailingTrainIcon,zIndexOffset:1000-index*10}).addTo(map);marker.bindTooltip(`${index===0?'En yakın sefer':'Arkadan gelen tren'} · ${fmtTime(train.depart)} kalkış · ${fmtTime(train.arrive)} varış`,{className:'train-tip',direction:'top',offset:[0,-22]});trainMarkers.push(marker)})}
 
     let activeTrack=null,requestId=0;
     const times=t=>fmtTime(t.depart)+' '+icon('arrow')+' '+fmtTime(t.arrive);
@@ -212,7 +254,8 @@
         if(!response.ok)throw Error();
         const data=await response.json();
         if(id!==requestId)return;
-        if(!Array.isArray(data))throw Error();
+        const validTime=value=>typeof value==='string'&&/^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(value);
+        if(!Array.isArray(data)||!data.every(row=>validTime(row?.HareketSaati)&&validTime(row?.VarisSaati)))throw Error();
         schedule=data;
         drawSchedule();
       }catch{
@@ -276,7 +319,7 @@
     $('#fit').onclick=fitRoute;
     function zoomBy(delta){
       const center=map.getSize().divideBy(2);
-      if(!matchMedia('(max-width:760px)').matches)center.x+=$('#panel').getBoundingClientRect().right/2;
+      center.x+=panelWidth()/2;
       map.setZoomAround(center,map.getZoom()+delta);
     }
     $('#plus').onclick=()=>zoomBy(1);
