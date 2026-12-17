@@ -27,6 +27,29 @@ main{height:100dvh;position:relative;overflow:hidden;--edge:24px;--width:384px;-
 .panel{position:absolute;top:var(--edge);left:var(--edge);bottom:var(--edge);width:var(--width);border-radius:28px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d4deea transparent;background:white;box-shadow:0 10px 40px #15335922,0 1px 6px #15335914}
 header h1{max-width:440px;margin:auto;aspect-ratio:1683/586;overflow:hidden;border-radius:7% 7% 0 0 / 20% 20% 0 0}
 .line-banner{display:block;width:100%;height:auto}
+.modes{display:flex;background:#eef1f6;border-radius:14px;padding:4px;margin-bottom:12px}
+.modes button{flex:1;min-height:36px;border-radius:11px;font-size:14px;font-weight:650;color:var(--gray)}
+.modes button[aria-pressed=true]{color:var(--blue);background:white;box-shadow:0 1px 5px #18345124}
+.modes button:disabled{opacity:.55;cursor:wait}
+.metro{--blue:#cf2544}
+.metro .trip-card,.metro .tools button:not(.active):hover{background:#fff0f2}
+.metro .trip-card strong,.metro .direction{color:#af1735}
+.metro .train-symbol:not(.secondary,.passed){background:var(--blue)}
+.metro .train-symbol.secondary{color:var(--blue)}
+.metro .train-symbol::before{-webkit-mask-image:url(metro-train.svg);mask-image:url(metro-train.svg)}
+.metro .station-pin.outside{border-color:#c37785}
+.station-pin.transfer{outline:2px solid #cf2544;outline-offset:2px}
+.metro .station-pin.transfer{outline-color:#0965df}
+.station-pin.transfer.selected{outline-offset:4px}
+.metro .trip>div{min-width:0}
+.metro .trip strong{max-width:30%;flex-shrink:0}
+.metro .trip b{font-size:14px}
+.metro .trip b svg{width:14px}
+.metro .route:before{border-color:#dc99a5}
+@media(max-width:370px){
+ .metro .trip{flex-wrap:wrap;gap:6px}
+ .metro .trip strong{max-width:none;font-size:14px}
+}
 .source,.empty,.status{color:var(--gray);font-size:13px;line-height:1.5}
 .content{padding:16px 21px 24px}
 .route{position:relative;background:#f3f6fa;border-radius:20px;padding:0 62px 0 40px}

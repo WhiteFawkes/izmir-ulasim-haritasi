@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="İZBAN istasyonlarını ve tarifeye göre tahmini tren konumunu haritada takip edin.">
+  <meta name="description" content="İZBAN ve Metro istasyonlarını ve tarifeye göre tahmini tren konumunu haritada takip edin.">
   <title>İzmir Ulaşım — İZBAN</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
@@ -24,7 +24,7 @@
 <symbol id="i-stops" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="7" r="3"/><path d="M9 17h8a2.5 2.5 0 0 0 0-5H7a2.5 2.5 0 0 1 0-5h8"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></symbol></svg>
   <main>
-    <div id="map" aria-label="İZBAN hattı ve tahmini tren konumları"></div>
+    <div id="map" aria-label="İZBAN ve Metro hatları ve tahmini tren konumları"></div>
     <div class="tools glass">
       <button id="show-stops" aria-pressed="false"><svg aria-hidden="true"><use href="#i-stops"/></svg>İstasyonlar</button>
       <button id="show-train" class="active" aria-pressed="true"><svg aria-hidden="true"><use href="#i-train"/></svg>Tahmini trenler</button>
@@ -46,6 +46,10 @@
         <h1><img class="line-banner" src="izban-banner.png" width="1683" height="608" alt="İzmir Ulaşım — İZBAN Banliyö hattı"></h1>
       </header>
       <div class="content">
+        <div class="modes" role="group" aria-label="Ulaşım türü">
+          <button id="izban" aria-pressed="true">İZBAN</button>
+          <button id="metro" aria-pressed="false" disabled>Metro</button>
+        </div>
         <div class="route">
           <label>Nereden<select id="from"></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
           <label>Nereye<select id="to"></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
@@ -60,6 +64,7 @@
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="izmir-map.js"></script>
+  <script src="metro.js"></script>
   <script>
   (()=>{
     const BASE='https://openapi.izmir.bel.tr/api/izban';
@@ -146,16 +151,16 @@
     function toast(message){const e=$('#toast');e.textContent=message;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
     function normalize(raw){return raw.map(s=>({id:Number(s.IstasyonId),name:s.IstasyonAdi,order:Number(s.IstasyonSirasi),lat:Number(s.Enlem),lon:Number(s.Boylam)})).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lon)).sort((a,b)=>b.order-a.order)}
     function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-    function fillSelects(){for(const id of ['from','to']){$('#'+id).innerHTML=stations.map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('')};$('#from').value='1';$('#to').value='15'}
+    function fillSelects(){for(const id of ['from','to']){$('#'+id).innerHTML=stations.map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('')};[$('#from').value,$('#to').value]=lines[mode].selection}
     function selectRoute(){return [stations.find(s=>s.id===Number($('#from').value)),stations.find(s=>s.id===Number($('#to').value))]}
     function distanceMeters(a,b){const lat=(a.lat+b.lat)*Math.PI/360,dx=(b.lon-a.lon)*111320*Math.cos(lat),dy=(b.lat-a.lat)*110540;return Math.hypot(dx,dy)}
-    function getTrack(route){
-      if(route.length<2||!trackSegments.length)return null;
+    function getTrack(route,segments=trackSegments){
+      if(route.length<2||!segments.length)return null;
       const coordinates=[];
       let total=0;
       for(let i=1;i<route.length;i++){
         const a=route[i-1].id,b=route[i].id;
-        const feature=trackSegments.find(({properties:{fromId,toId}})=>
+        const feature=segments.find(({properties:{fromId,toId}})=>
           (fromId===a&&toId===b)||(fromId===b&&toId===a));
         if(!feature)return null;
         const part=feature.geometry.coordinates.map(([lon,lat])=>({lat,lon}));
@@ -173,12 +178,13 @@
       stationMarkers.forEach(m=>m.remove());stationMarkers=[];if(routeLine)routeLine.remove();if(routeCasing)routeCasing.remove();routeLine=null;
       const [from,to]=selectRoute();if(!from||!to)return;
       const route=stations.filter(s=>from.order>=to.order?s.order<=from.order&&s.order>=to.order:s.order>=from.order&&s.order<=to.order).sort((a,b)=>from.order>=to.order?b.order-a.order:a.order-b.order);
-      const track=getTrack(route);if(track){const latLngs=track.coordinates.map(p=>[p.lat,p.lon]);routeCasing=L.polyline(latLngs,{color:'#fff',weight:11,opacity:.95,lineCap:'round',lineJoin:'round',interactive:false}).addTo(map);routeLine=L.polyline(latLngs,{color:'#0965df',weight:7,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map)}else if(route.length>1)toast('Bu güzergâh için ray geometrisi yüklenemedi.');
+      const track=getTrack(route);if(track){const latLngs=track.coordinates.map(p=>[p.lat,p.lon]);routeCasing=L.polyline(latLngs,{color:'#fff',weight:11,opacity:.95,lineCap:'round',lineJoin:'round',interactive:false}).addTo(map);routeLine=L.polyline(latLngs,{color:lines[mode].color,weight:7,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map)}else if(route.length>1)toast('Bu güzergâh için ray geometrisi yüklenemedi.');
       for(const s of stations){
         const endpoint=s===from||s===to,onRoute=route.includes(s);
-        const pin=L.divIcon({className:'',html:'<span class="station-pin '+(endpoint?'selected':onRoute?'':'outside')+'"></span>',iconSize:[24,24]});
+        const transfer=mode==='metro'?[5,6].includes(s.id):[21,35].includes(s.id);
+        const pin=L.divIcon({className:'',html:'<span class="station-pin '+(transfer?'transfer ':'')+(endpoint?'selected':onRoute?'':'outside')+'"></span>',iconSize:[24,24]});
         const marker=L.marker([s.lat,s.lon],{
-          icon:pin,endpoint,onRoute,name:escapeHtml(s.name),title:s.name,
+          icon:pin,endpoint,onRoute,name:escapeHtml(s.name)+(transfer?' · Aktarma':''),title:s.name,
           side:s.lon>(from.lon+to.lon)/2?'left':'right',zIndexOffset:endpoint?700:onRoute?100:0
         }).addTo(map);
         marker.on('click',()=>{if(s.id!==from.id){$('#to').value=s.id;loadSchedule()}});
@@ -199,7 +205,7 @@
       return (hour*3600+minute*60+second)*1000;
     }
     function fmtTime(ms){
-      return new Date(ms).toISOString().slice(11,16);
+      return new Date(ms).toISOString().slice(11,mode==='metro'&&ms%60000?19:16);
     }
     function dailySchedule(rows){
       // Include adjacent days for trains crossing midnight and tomorrow's first departure.
@@ -219,7 +225,7 @@
           continue;
         }
         if(upcoming.length>=5&&train.depart-at>approachWindow)break;
-        const point=train.depart===at&&activeTrack?interpolate(activeTrack,0):inboundPoint(train.depart,at);
+        const point=train.stops?metro.position(train,at):train.depart===at&&activeTrack?interpolate(activeTrack,0):inboundPoint(train.depart,at);
         if(upcoming.length<5||point)upcoming.push({...train,point});
       }
       return {passed,upcoming,previous,at};
@@ -323,7 +329,7 @@
         trainMarkers.push(marker);
       }
       for(const train of passed){
-        mark(train,interpolate(track,(at-train.depart)/(train.arrive-train.depart)),'passed');
+        mark(train,train.stops?metro.position(train,at):interpolate(track,(at-train.depart)/(train.arrive-train.depart)),'passed');
       }
       upcoming.forEach((train,index)=>{
         if(train.point)mark(train,train.point,index?'following':'next');
@@ -348,16 +354,19 @@
       const rows=upcoming.slice(0,5).map((train,index)=>{
         const left=train.depart-at;
         const label=train.depart>=DAY?'Yarın · ':'';
+        const direction=train.terminal?escapeHtml(train.terminal)+' yönü':'';
+        const detail=index?(direction||'Kalkış → Varış'):'Sıradaki sefer';
         return `<div class="trip ${index?'following':'trip-card'}">
           <span class="train-symbol${index?' secondary':''}" aria-hidden="true"></span>
-          <div><b>${times(train)}</b><small>${label}${index?'Kalkış → Varış':'Sıradaki sefer'}</small></div>
+          <div><b>${times(train)}</b><small>${label}${detail}</small>${!index&&direction?'<small class="direction">'+direction+'</small>':''}</div>
           <strong>${waitTime(left)}${left?' kaldı':''}</strong>
         </div>`;
       });
       const first=upcoming[0];
       const unavailable=first&&!loadingApproaches&&!first.point;
       const hint=unavailable?'<p class="position-note">Sıradaki trenin konumu henüz tahmin edilemiyor.</p>':'';
-      const summary=previousRow+(rows.length?rows[0]+hint+rows.slice(1).join(''):empty('Bu güzergâh için sefer bulunamadı.'));
+      const warning=mode==='metro'&&metro.hasMismatch&&first?'<p class="position-note">Saatler tahminidir. Bazı saatlerde işletmenin duyurduğu sefer sıklığı farklıdır.</p>':'';
+      const summary=previousRow+(rows.length?rows[0]+hint+warning+rows.slice(1).join(''):empty(mode==='metro'?'Bu tarih için geçerli Metro seferi bulunamadı.':'Bu güzergâh için sefer bulunamadı.'));
       if($('#current-trip').innerHTML!==summary)$('#current-trip').innerHTML=summary;
       updateTrainMarkers(activeTrack,state);
     }
@@ -365,10 +374,17 @@
       const [from,to]=selectRoute();
       if(!from||!to)return;
       const id=++requestId;
+      if(mode==='metro')metroDay=metro.today();
       schedule=[];approaches=[];approachWindow=0;loadingApproaches=false;
       paintMap();
       if(from.id===to.id){
         $('#current-trip').innerHTML=empty('Kalkış ve varış için farklı istasyonlar seçin.');
+        return;
+      }
+      if(mode==='metro'){
+        schedule=metro.departures(from,to,metroDay);
+        approachWindow=Math.max(0,...schedule.map(t=>t.depart-t.start));
+        drawSchedule();
         return;
       }
       $('#current-trip').innerHTML=empty('Sefer saatleri yükleniyor…');
@@ -386,6 +402,47 @@
         $('#current-trip').innerHTML=empty('Sefer saatleri alınamadı. Yenile düğmesiyle tekrar deneyebilirsin.');
       }
     }
+    const lines={
+      izban:{selection:['1','15'],color:'#0965df',banner:'izban-banner.png',title:'İZBAN',url:$('.source a').href},
+      metro:{selection:['6','17'],color:'#cf2544',banner:'metro-banner.svg',title:'Metro M1',url:'https://www.izmirmetro.com.tr/sefer-plani'}
+    };
+    let mode='izban',metro,metroDay;
+    function switchLine(next){
+      if(mode===next||!lines[next].stations)return;
+      lines[mode].selection=[$('#from').value,$('#to').value];
+      mode=next;
+      const line=lines[next];
+      stations=line.stations;
+      trackSegments=line.features;
+      $('main').classList.toggle('metro',mode==='metro');
+      for(const button of document.querySelectorAll('.modes button')){
+        button.setAttribute('aria-pressed',String(button.id===next));
+      }
+      $('.line-banner').src=line.banner;
+      $('.line-banner').alt='İzmir Ulaşım — '+line.title;
+      document.title=$('.line-banner').alt;
+      $('.source a').href=line.url;
+      $('.source a').textContent=mode==='metro'?'İzmir Metro · Sefer planı ↗':'İzmir Büyükşehir Belediyesi · Açık Veri ↗';
+      fillSelects();
+      loadSchedule();
+    }
+    async function initMetro(){
+      try{
+        const [feed,geo]=await Promise.all(['metro-schedule.json','metro-track.geojson'].map(async url=>{
+          const r=await fetch(url);
+          if(!r.ok)throw Error();
+          return r.json();
+        }));
+        metro=createMetro(feed,geo.features,getTrack,interpolate);
+        lines.metro.stations=metro.stations;
+        lines.metro.features=geo.features;
+        L.geoJSON(geo,{interactive:false,style:{color:'#ce7587',weight:4,opacity:.65}})
+          .addTo(map).bringToBack();
+        $('#metro').disabled=false;
+      }catch{toast('Metro verileri yüklenemedi. Sayfayı yenileyin.')}
+    }
+    $('#metro').onclick=()=>switchLine('metro');
+    $('#izban').onclick=()=>switchLine('izban');
     async function init(){
       stations=normalize(FALLBACK.map(([IstasyonId,IstasyonAdi,IstasyonSirasi,Enlem,Boylam])=>
         ({IstasyonId,IstasyonAdi,IstasyonSirasi,Enlem,Boylam})));
@@ -406,14 +463,18 @@
           }
         }
       }catch{toast('Ray hattı yüklenemedi. Haritayı web sunucusu üzerinden açın.')}
+      Object.assign(lines.izban,{stations,features:trackSegments});
       fillSelects();
       loadSchedule();
+      initMetro();
       async function refreshStations(){
         try{
           const r=await fetch(BASE+'/istasyonlar');
           if(!r.ok)return;
           const updated=normalize(await r.json());
-          if(!stations.every(s=>updated.some(u=>u.id===s.id)))return;
+          if(!lines.izban.stations.every(s=>updated.some(u=>u.id===s.id)))return;
+          lines.izban.stations=updated;
+          if(mode!=='izban')return;
           const values=[$('#from').value,$('#to').value];
           stations=updated;
           fillSelects();
@@ -423,7 +484,10 @@
       }
       refreshStations();
       setInterval(refreshStations,15*60*1000);
-      setInterval(()=>{if(schedule.length)drawSchedule()},5000);
+      setInterval(()=>{
+        if(mode==='metro'&&metroDay!==metro.today())loadSchedule();
+        else if(schedule.length)drawSchedule();
+      },5000);
     }
     $('#from').onchange=$('#to').onchange=$('#refresh').onclick=loadSchedule;
     $('#swap').onclick=()=>{

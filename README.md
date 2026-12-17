@@ -1,8 +1,18 @@
 # İzmir Ulaşım Haritası
 
-İki İZBAN istasyonu seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. Mavi simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
+İZBAN veya Metro M1 hattında iki istasyon seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. İZBAN’da mavi, Metro’da kırmızı simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
 
-**Tren konumları tahminidir.** Uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
+**Tren konumları tahminidir.** İZBAN için uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
+
+## Metro M1
+
+Halkapınar ve Hilal aktarma istasyonları iki renkli halkayla işaretlenir. Sefer listesi yalnızca iki istasyonda doğru sırayla duran trenleri içerir. Fahrettin Altay’da sonlanan seferler Narlıdere uzatmasına giden yolculara gösterilmez.
+
+[İzmir Metro GTFS](https://www.izmirmetro.com.tr/gtfs/rail-metro-gtfs.zip) verisi her seferin ara istasyon saatlerini içerir. Haritada trenin iki istasyon arasında sabit hızla ilerlediği varsayılır. Sefer günü İzmir saatine göre belirlenir. Gece yarısından sonraki hareketler için önceki günün tarifesi de kontrol edilir.
+
+Yerel tarifenin geçerlilik dönemi 9 Temmuz 2026 – 9 Temmuz 2027. GTFS ile [belediyenin sefer sıklıkları](https://openapi.izmir.bel.tr/api/metro/sefersaatleri) arasında fark var. Evka 3 kalkışlarındaki aralıklar karşılaştırılır ve fark varsa panelde uyarı görünür. Geri sayım GTFS saatlerini kullanır. [İşletmenin sefer planı](https://www.izmirmetro.com.tr/sefer-plani) ayrıca kontrol edilebilir.
+
+Tarifeyi güncellemek için proje kökünde `python tools/update_metro.py` çalıştırıp üretilen `metro-schedule.json` dosyasını yayımlayın. Ray geometrisi bağımsızdır. `metro-track.geojson`, OpenStreetMap M1 ray güzergâhından çıkarılan 23 parçayı içerir.
 
 ## Yerelde çalıştırma
 
