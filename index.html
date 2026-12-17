@@ -196,7 +196,8 @@
       candidates.sort((a,b)=>a.depart-b.depart);
       const active=candidates.filter(t=>t.depart<=n&&n<t.arrive).sort((a,b)=>a.arrive-b.arrive);
       const next=candidates.filter(t=>t.depart>n).slice(0,5);
-      return {active,next};
+      const previous=candidates.findLast(t=>t.depart<n);
+      return {active,next,previous,at:n};
     }
     function interpolate({coordinates,total},progress){
       const target=Math.max(0,Math.min(1,progress))*total;
@@ -215,19 +216,30 @@
     let activeTrack=null,requestId=0;
     const times=t=>fmtTime(t.depart)+' '+icon('arrow')+' '+fmtTime(t.arrive);
     const empty=message=>'<div class="empty">'+message+'</div>';
+    function departureAgo(depart,at){
+      const minutes=Math.floor((at-depart)/60000);
+      if(!minutes)return 'Az önce kalktı';
+      const hours=Math.floor(minutes/60);
+      const parts=[];
+      if(hours)parts.push(hours+' sa');
+      if(minutes%60)parts.push(minutes%60+' dk');
+      return parts.join(' ')+' önce kalktı';
+    }
     function drawSchedule(){
-      const {active,next}=chooseCurrent();
+      const {active,next,previous,at}=chooseCurrent();
       currentTrains=active;
+      const previousRow=previous
+        ?`<div class="previous-trip"><span>Önceki sefer · ${fmtTime(previous.depart)}</span><span>${departureAgo(previous.depart,at)}</span></div>`:'';
       const rows=active.map((train,index)=>{
-        const remaining=Math.max(1,Math.ceil((train.arrive-now())/60000));
+        const remaining=Math.max(1,Math.ceil((train.arrive-at)/60000));
         return `<div class="trip">
           <span class="badge ${index?'secondary':''}">${icon('train')}</span>
           <div><b>${times(train)}</b><small>${index?'Tahmini varış':'En yakın varış'}</small></div>
           <strong>~${remaining} dk</strong>
         </div>`;
       });
-      const summary=rows.length?'<div class="trip-card">'+rows.join('')+'</div>':
-        empty(next.length?'Tarifeye göre şu anda bu güzergâhta yolda olan tren yok.':'Bu güzergâh için sefer bulunamadı.');
+      const summary=previousRow+(rows.length?'<div class="trip-card">'+rows.join('')+'</div>':
+        empty(next.length?'Tarifeye göre şu anda bu güzergâhta yolda olan tren yok.':'Bu güzergâh için sefer bulunamadı.'));
       if($('#current-trip').innerHTML!==summary)$('#current-trip').innerHTML=summary;
       $('#upcoming').hidden=!next.length;
       $('#departures').innerHTML=next.map(t=>

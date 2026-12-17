@@ -49,6 +49,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .trip+.trip,.departure+.departure{border-top:1px solid var(--line)}
 .trip b,.departure b{font-size:16px;letter-spacing:-.35px}
 .trip small{display:block;color:var(--gray);font-size:12px;margin-top:3px}
+.previous-trip{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:0 10px 9px;color:#657388;font-size:12px;line-height:1.4}
 .trip strong,.departure small{margin-left:auto;white-space:nowrap}
 .trip strong{font-size:17px;color:#075bc7}
 .badge,.train-pin{background:var(--blue);border-radius:12px;color:white;display:grid;place-items:center;width:36px;height:36px}
