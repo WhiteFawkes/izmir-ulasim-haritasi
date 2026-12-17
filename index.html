@@ -71,7 +71,7 @@
     const city=L.latLngBounds([37.82,26.23],[39.07,27.78]);
     const map=L.map('map',{zoomControl:false,scrollWheelZoom:true,maxZoom:17,
       zoomSnap:.1,zoomDelta:1,wheelPxPerZoomLevel:100,zoomAnimation:false,markerZoomAnimation:false,
-      bounceAtZoomLimits:false,maxBoundsViscosity:1,maxBounds:city}).setView([38.43,27.18],10);
+      bounceAtZoomLimits:false,maxBoundsViscosity:1,maxBounds:city});
     function panelWidth(){
       return matchMedia('(max-width:760px)').matches?0:$('#panel').getBoundingClientRect().right;
     }
@@ -95,23 +95,34 @@
       $('#minus').disabled=z<=map.getMinZoom()+.001;
       $('#plus').disabled=z>=map.getMaxZoom();
     }
+    function routePadding(){
+      const mobile=matchMedia('(max-width:760px)').matches;
+      const panel=$('#panel').getBoundingClientRect();
+      return {
+        paddingTopLeft:L.point(mobile?44:panel.right+48,mobile?80:104),
+        paddingBottomRight:L.point(mobile?70:90,mobile&&panel.height?69:88)
+      };
+    }
+    // Use the Aliağa–Karşıyaka track extent before the first frame and any fetch.
+    const defaultExtent=L.latLngBounds([38.45751,26.94889],[38.78877,27.11441]);
+    const {paddingTopLeft,paddingBottomRight}=routePadding();
+    const routeZoom=Math.min(15,map.getBoundsZoom(defaultExtent,false,paddingTopLeft.add(paddingBottomRight)));
+    const openingZoom=Math.min(map.getMaxZoom(),routeZoom+2);
+    const gulf=map.project([38.432,27.105],openingZoom);
+    const coveredBottom=Math.max(0,$('#map').getBoundingClientRect().bottom-$('#panel').getBoundingClientRect().top);
+    const offset=L.point(-panelWidth()/2,panelWidth()?0:coveredBottom/2);
+    map.setView(map.unproject(gulf.add(offset),openingZoom),openingZoom,{animate:false});
     map.on('zoomend',updateEdges);
     updateLimits();
     const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
-    addIzmirMap(map,toast);
+    const cityPlaces=addIzmirMap(map,toast);
     function makeTrainIcon(secondary){
       return L.divIcon({className:'',html:'<div class="train-pin '+(secondary?'secondary':'')+'">'+icon('train')+'</div>',iconSize:[40,40]});
     }
     const trainIcon=makeTrainIcon(false),trailingTrainIcon=makeTrainIcon(true);
     function fitRoute(){
       if(!routeLine)return;
-      const mobile=matchMedia('(max-width:760px)').matches;
-      const panel=$('#panel').getBoundingClientRect();
-      const bottom=mobile&&panel.height?69:88;
-      map.fitBounds(routeLine.getBounds(),{
-        paddingTopLeft:[mobile?44:panel.right+48,mobile?80:104],
-        paddingBottomRight:[mobile?70:90,bottom],maxZoom:15,animate:false
-      });
+      map.fitBounds(routeLine.getBounds(),{...routePadding(),maxZoom:15,animate:false});
     }
     function labelStations(){
       const occupied=[];
@@ -135,7 +146,7 @@
     function selectRoute(){return [stations.find(s=>s.id===Number($('#from').value)),stations.find(s=>s.id===Number($('#to').value))]}
     function distanceMeters(a,b){const lat=(a.lat+b.lat)*Math.PI/360,dx=(b.lon-a.lon)*111320*Math.cos(lat),dy=(b.lat-a.lat)*110540;return Math.hypot(dx,dy)}
     function getTrack(route){if(route.length<2||!trackSegments.length)return null;const coordinates=[],stationEnds=[];let total=0;for(let i=0;i<route.length-1;i++){const a=route[i],b=route[i+1];let feature=trackSegments.find(f=>f.properties.fromId===a.id&&f.properties.toId===b.id),reverse=false;if(!feature){feature=trackSegments.find(f=>f.properties.fromId===b.id&&f.properties.toId===a.id);reverse=true}if(!feature)return null;let part=feature.geometry.coordinates.map(([lon,lat])=>({lat,lon}));if(reverse)part.reverse();for(const point of part){if(coordinates.length&&distanceMeters(coordinates[coordinates.length-1],point)<0.5)continue;if(coordinates.length)total+=distanceMeters(coordinates[coordinates.length-1],point);coordinates.push(point)}stationEnds.push(total)}return {coordinates,stationEnds,total}}
-    function paintMap(recenter=false){
+    function paintMap(){
       stationMarkers.forEach(m=>m.remove());stationMarkers=[];if(routeLine)routeLine.remove();if(routeCasing)routeCasing.remove();routeLine=null;
       const [from,to]=selectRoute();if(!from||!to)return;
       const route=stations.filter(s=>from.order>=to.order?s.order<=from.order&&s.order>=to.order:s.order>=from.order&&s.order<=to.order).sort((a,b)=>from.order>=to.order?b.order-a.order:a.order-b.order);
@@ -151,8 +162,8 @@
         stationMarkers.push(marker);
       }
       stationMarkers.sort((a,b)=>Number(b.options.endpoint)-Number(a.options.endpoint));
-      if(recenter)fitRoute();
       labelStations();
+      cityPlaces.setStations(stationMarkers);
       activeTrack=track;
       updateTrainMarkers(track);
     }
@@ -161,7 +172,7 @@
     function interpolate(track,progress){if(!track||track.coordinates.length<2)return null;const target=Math.max(0,Math.min(1,progress))*track.total;let walked=0;for(let i=0;i<track.coordinates.length-1;i++){const a=track.coordinates[i],b=track.coordinates[i+1],length=distanceMeters(a,b);if(target<=walked+length){const t=length?(target-walked)/length:0;let segment=track.stationEnds.findIndex(end=>target<=end);if(segment<0)segment=track.stationEnds.length-1;return {lat:a.lat+(b.lat-a.lat)*t,lon:a.lon+(b.lon-a.lon)*t,segment}}walked+=length}return {...track.coordinates.at(-1),segment:track.stationEnds.length-1}}
     function updateTrainMarkers(track){trainMarkers.forEach(m=>m.remove());trainMarkers=[];if(!showTrain||!currentTrains.length||!track)return;const n=now();currentTrains.forEach((train,index)=>{const span=train.arrive-train.depart,progress=(n-train.depart)/span,point=interpolate(track,progress);if(!point)return;train.segment=point.segment;const marker=L.marker([point.lat,point.lon],{icon:index===0?trainIcon:trailingTrainIcon,zIndexOffset:1000-index*10}).addTo(map);marker.bindTooltip(`${index===0?'En yakın sefer':'Arkadan gelen tren'} · ${fmtTime(train.depart)} kalkış · ${fmtTime(train.arrive)} varış`,{className:'train-tip',direction:'top',offset:[0,-22]});trainMarkers.push(marker)})}
 
-    let activeTrack=null,requestId=0,previousRoute='';
+    let activeTrack=null,requestId=0;
     const times=t=>fmtTime(t.depart)+' '+icon('arrow')+' '+fmtTime(t.arrive);
     const empty=message=>'<div class="empty">'+message+'</div>';
     function drawSchedule(){
@@ -192,13 +203,11 @@
       $('#upcoming').hidden=true;
       if(from.id===to.id){
         $('#current-trip').innerHTML=empty('Kalkış ve varış için farklı istasyonlar seçin.');
-        previousRoute='';
         paintMap();
         return;
       }
       const key=from.id+'/'+to.id;
-      paintMap(key!==previousRoute);
-      previousRoute=key;
+      paintMap();
       $('#current-trip').innerHTML=empty('Sefer saatleri yükleniyor…');
       try{
         const response=await fetch(BASE+'/sefersaatleri/'+key,{signal:AbortSignal.timeout(12000)});
@@ -280,11 +289,10 @@
       button.title=expanded?'Seferlere dön':'Haritayı büyüt';
       button.setAttribute('aria-label',button.title);
       button.innerHTML=icon(expanded?'back':'expand');
-      map.invalidateSize({pan:false});
+      map.invalidateSize();
       updateLimits();
-      fitRoute();
     };
-    window.addEventListener('resize',()=>{map.invalidateSize();updateLimits();fitRoute()});
+    window.addEventListener('resize',()=>{map.invalidateSize();updateLimits()});
     init();
   })();
   </script>
