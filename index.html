@@ -34,7 +34,11 @@
       <button id="minus" class="" title="Uzaklaştır" aria-label="Uzaklaştır"><svg aria-hidden="true"><use href="#i-minus"/></svg></button>
       <button id="fit" class="" title="Güzergâha odaklan" aria-label="Güzergâha odaklan"><svg aria-hidden="true"><use href="#i-fit"/></svg></button>
     </div>
-    <div class="legend glass"><span><i></i>İstasyon</span><span><b class="badge"><svg aria-hidden="true"><use href="#i-train"/></svg></b>En yakın tren</span><span><b class="badge secondary"><svg aria-hidden="true"><use href="#i-train"/></svg></b>Diğer trenler</span></div>
+    <div class="legend glass">
+      <span><i></i>İstasyon</span>
+      <span><b class="train-symbol"></b>En yakın tren</span>
+      <span><b class="train-symbol secondary"></b>Diğer trenler</span>
+    </div>
     <button id="mobile-map" class="glass" title="Haritayı büyüt" aria-label="Haritayı büyüt"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
     <aside class="panel" id="panel">
       <header>
@@ -118,7 +122,7 @@
     const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
     const cityPlaces=addIzmirMap(map,toast);
     function makeTrainIcon(secondary){
-      return L.divIcon({className:'',html:'<div class="train-pin '+(secondary?'secondary':'')+'">'+icon('train')+'</div>',iconSize:[40,40]});
+      return L.divIcon({className:'',html:'<div class="train-symbol train-pin '+(secondary?'secondary':'')+'"></div>',iconSize:[40,40]});
     }
     const trainIcon=makeTrainIcon(false),trailingTrainIcon=makeTrainIcon(true);
     function fitRoute(){
@@ -233,7 +237,7 @@
       const rows=active.map((train,index)=>{
         const remaining=Math.max(1,Math.ceil((train.arrive-at)/60000));
         return `<div class="trip">
-          <span class="badge ${index?'secondary':''}">${icon('train')}</span>
+          <span class="train-symbol${index?' secondary':''}" aria-hidden="true"></span>
           <div><b>${times(train)}</b><small>${index?'Tahmini varış':'En yakın varış'}</small></div>
           <strong>~${remaining} dk</strong>
         </div>`;
