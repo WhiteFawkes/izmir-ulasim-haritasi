@@ -282,6 +282,11 @@
       try{
         const geo=await (await fetch('izban-track.geojson')).json();
         trackSegments=geo.features;
+        // Draw the network once beneath the selected route and its white casing.
+        L.geoJSON(geo,{
+          interactive:false,
+          style:{color:'#879bb3',weight:4,opacity:.65,lineCap:'round',lineJoin:'round'}
+        }).addTo(map);
         for(const feature of trackSegments){
           const {fromId,toId}=feature.properties;
           const coords=feature.geometry.coordinates;
