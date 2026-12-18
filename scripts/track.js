@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 function distanceMeters(a, b) {
   const lat = (a.lat + b.lat) * Math.PI / 360,
     dx = (b.lon - a.lon) * 111320 * Math.cos(lat),

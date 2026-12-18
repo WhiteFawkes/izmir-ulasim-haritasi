@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { loadData } from './data.js';
 
 // Static İzmir background. Coordinates in the place list are latitude, longitude.

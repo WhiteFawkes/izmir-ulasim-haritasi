@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { getTrack, interpolate } from './track.js';
 
 // GTFS service days may extend past midnight. Keep offsets in seconds until display.

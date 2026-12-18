@@ -1,0 +1,151 @@
+İzmir Ulaşım Haritası
+Source-Available / Restricted Use — Taslak / Draft 1.0
+Copyright (c) 2026 Celal Burak Süzmetaş
+
+TÜRKÇE
+
+Bu özel lisans bir taslaktır. Yayımlanmadan önce hukuki geçerliliği ve
+uygulanabilirliği için bilişim hukuku ve FSEK alanında uzman bir avukat
+tarafından incelenmelidir.
+
+1. Kapsam
+
+Bu metin, Celal Burak Süzmetaş'ın (Hak Sahibi) bu sürümde lisanslamaya
+yetkili olduğu özgün yazılım, belge ve görselleri (Proje) kapsar. Açıkça
+verilmeyen haklar saklıdır. Kaynak kodu herkes inceleyebilir. Bu lisans
+OSI onaylı bir açık kaynak lisansı değildir.
+
+2. Bireysel kullanım izni
+
+Hak Sahibi, yalnızca kendi adına hareket eden gerçek kişilere kişisel
+kullanım, bireysel eğitim, öğrenim ve araştırma için dünya çapında,
+bedelsiz, münhasır olmayan, devredilemez bir izin verir. Bu faaliyetler
+ticari, kurumsal veya resmî amaç taşımamalıdır. Bu sınırlar içinde kişi
+
+  a) Projeyi indirebilir, kurabilir, çalıştırabilir ve çoğaltabilir.
+  b) Kodu inceleyebilir, test edebilir, değiştirebilir ve işleyebilir.
+  c) Özgün veya değiştirilmiş kopyaları aynı koşullarla, bedelsiz olarak
+     başka bireylere dağıtabilir ve çevrimiçi erişime sunabilir.
+
+Kopyalarda telif bildirimleri, LICENSE ve NOTICE korunmalı, değişiklikler
+belirtilmelidir. Alıcılar izinlerini doğrudan bu lisanstan alır. Alt
+lisans verilemez. Bir öğrencinin kendi ders çalışması bu izin içindedir.
+Bir okulun kendi sistemine kurulum yapması 3. maddeye tabidir.
+
+3. Önceden yazılı izin gerektiren faaliyetler
+
+Herkese açık kodu inceleme ve 4. maddede saklı tutulan haklar dışında,
+aşağıdakiler için Hak Sahibinden önceden açık, yazılı izin alınmalıdır.
+
+  a) Belediyeler, bağlı idareler, belediye şirketleri, kamu kurum ve
+     kuruluşları, özel şirketler ve diğer kuruluşlar tarafından veya
+     bunlar adına kullanım. Kâr amacı güdülmemesi, kullanımın kurum içi,
+     deneme veya eğitim amaçlı olması bu gerekliliği kaldırmaz.
+  b) Gerçek kişiler dahil herkesin ticari, mesleki, kurumsal veya resmî
+     amaçla kullanımı. Satış, ücretli destek, reklam gelirli hizmetler
+     ve müşteriye teslim edilen çözümler buna dahildir.
+
+Bu durumlarda Projenin tamamı veya korunan herhangi bir bölümü için
+çalıştırma, çoğaltma, işleme, dağıtma, çevrimiçi sunma, barındırma,
+ürün, sistem veya hizmete entegrasyon ayrı ayrı izne tabidir. Bu kural
+değiştirilmiş sürümler ile çalışan, yüklenici ve aracılar üzerinden
+yapılan işlemleri de kapsar.
+
+4. Saklı haklar ve üçüncü taraflar
+
+Bu koşullar, emredici hukuk hükümlerinden doğan hakları veya GitHub
+koşullarının platform içinde tanıdığı görüntüleme ve fork etme gibi
+hakları sınırlamaz. Fork işlemi tek başına kurumsal kullanım izni vermez.
+Üçüncü taraf yazılımları, verileri, markaları ve kamu malı içerik bu
+lisansın dışındadır. Bunların bağımsız kullanımına ek kısıtlama getirilmez.
+Kaynaklar ve ayrı koşullar için NOTICE dosyasına bakın.
+
+5. Garanti ve sorumluluk
+
+Proje OLDUĞU GİBİ ve mevcut haliyle sunulur. Hukukun izin verdiği ölçüde
+doğruluk, kesintisizlik, belirli bir amaca uygunluk veya üçüncü taraf
+haklarının ihlal edilmeyeceği dahil açık veya zımni garanti verilmez.
+Tren konumları tahminidir. Hak Sahibi, hukuken hariç tutulabildiği ölçüde,
+kullanımdan veya kullanamamaktan doğan zararlardan sorumlu değildir.
+
+6. İzin talepleri
+
+buraksuzmetas@hotmail.com adresine kimliğinizi, varsa kuruluşunuzu,
+amacınızı, talep ettiğiniz hakları, kapsamı ve süreyi yazın. Başvuru veya
+yanıtsız kalması izin sayılmaz. İlgili hakları ayrı ayrı belirten ve
+geçerli şekil şartlarını karşılayan yazılı izni kullanım öncesinde alın.
+
+ENGLISH
+
+This custom license is a draft. Before publication, a lawyer experienced
+in Turkish IT law and copyright law (FSEK) should review its validity
+and enforceability.
+
+1. Scope
+
+This license covers the original software, documentation and artwork
+that Celal Burak Süzmetaş (the Rights Holder) is entitled to license in
+this version (the Project). All rights not expressly granted are reserved.
+Anyone may inspect the source. This is not an OSI-approved open source
+license.
+
+2. Individual permission
+
+The Rights Holder grants natural persons acting solely on their own
+behalf a worldwide, royalty-free, non-exclusive, non-transferable license
+for personal use, individual education, study and research. These activities
+must be non-commercial, non-institutional and non-governmental and must
+serve no official purpose. Within these limits, an individual may
+
+  a) Download, install, run and reproduce the Project.
+  b) Inspect, test, modify and adapt the code.
+  c) Distribute original or modified copies to other individuals and make
+     them available online, free of charge, under these same terms.
+
+Retain copyright notices, LICENSE and NOTICE in copies and identify any
+changes. Recipients obtain permission directly under this license.
+Sublicensing is prohibited. A student's personal coursework is permitted.
+Deployment by a school on its systems falls under section 3.
+
+3. Activities requiring prior written permission
+
+Except for public source inspection and the rights preserved in section 4,
+the following require the Rights Holder's express prior written permission.
+
+  a) Use by or on behalf of municipalities, affiliated authorities,
+     municipal companies, public bodies, government agencies, private
+     companies or other organizations. This includes nonprofit, internal,
+     evaluation and educational uses by such entities.
+  b) Use by anyone, including individuals, for commercial, professional,
+     institutional or official purposes. Examples include sales, paid
+     support, advertising-funded services and client deliverables.
+
+In these cases, running, reproducing, adapting, distributing, making
+available online, hosting and integrating into products, systems or
+services each require permission for all or any protected part of the
+Project. This applies to modified versions and activities carried out
+through employees, contractors or intermediaries.
+
+4. Preserved rights and third parties
+
+These terms do not restrict mandatory legal rights or rights granted
+within GitHub under its terms, such as viewing and forking. Forking alone
+does not authorize institutional use. Third-party software, data,
+trademarks and public domain materials are excluded. No further restriction
+is imposed on their independent use. See NOTICE for sources and terms.
+
+5. Disclaimer
+
+The Project is provided AS IS and as available. To the extent permitted
+by law, no express or implied warranty is given, including accuracy,
+availability, fitness for a particular purpose or non-infringement.
+Train positions are estimates. To the extent permitted by law, the Rights
+Holder is not liable for damages arising from use or inability to use
+the Project.
+
+6. Permission requests
+
+Contact buraksuzmetas@hotmail.com with your identity, organization if
+applicable, purpose, requested rights, scope and duration. Neither a
+request nor silence grants permission. Before use, obtain written permission
+that specifies each authorized right and meets applicable formalities.

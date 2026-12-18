@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 const BASE = 'https://openapi.izmir.bel.tr/api/izban';
 const FALLBACK = [
   [1, 'Aliağa', 38, 38.7889, 26.9669],

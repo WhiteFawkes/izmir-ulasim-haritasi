@@ -1,0 +1,30 @@
+İzmir Ulaşım Haritası
+Copyright (c) 2026 Celal Burak Süzmetaş
+Source-Available / Restricted Use — see LICENSE (draft)
+Contact / İletişim — buraksuzmetas@hotmail.com
+
+Üçüncü taraf kaynakları / Third-party materials
+Bu kaynaklar kendi koşullarına tabidir. The custom license excludes them.
+
+* Leaflet 1.9.4 (CDN), BSD-2-Clause
+  https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE
+
+* data/izban-track.geojson, data/metro-track.geojson, data/izmir-map.geojson
+  Adapted rail, road and map data © OpenStreetMap contributors, ODbL 1.0.
+  https://www.openstreetmap.org/copyright
+  https://opendatacommons.org/licenses/odbl/1-0/
+  Additional coastline data from Natural Earth (public domain).
+  https://www.naturalearthdata.com/about/terms-of-use/
+
+* İzmir Büyükşehir Belediyesi — İZBAN hareket saatleri / timetables.
+  Times are processed to estimate departures and positions.
+  https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri
+  https://acikveri.bizizmir.com/tr/license
+  https://creativecommons.org/licenses/by/4.0/
+
+* Station data, Metro frequencies and processed timetable (data/metro-schedule.json)
+  İzmir Büyükşehir Belediyesi and İzmir Metro A.Ş.
+  https://openapi.izmir.bel.tr/api/izban/istasyonlar
+  https://openapi.izmir.bel.tr/api/metro/sefersaatleri
+  https://www.izmirmetro.com.tr/gtfs/rail-metro-gtfs.zip
+  Verify applicable provider terms before reuse or redistribution.

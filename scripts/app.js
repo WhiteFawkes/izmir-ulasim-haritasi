@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { addIzmirMap } from './map.js';
 import { createMetro } from './metro.js';
 import { getTrack, interpolate } from './track.js';

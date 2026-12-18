@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 """Build the local M1 timetable from the official GTFS feed."""
 import csv
 import io

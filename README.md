@@ -1,5 +1,10 @@
 # İzmir Ulaşım Haritası
 
+**[Source-Available / Restricted Use — Lisans taslağı](LICENSE)**
+
+> **Belediyeler, kamu kurumları ve ticari kuruluşlar, önceden yazılı izin almadan projeyi kendi sistemlerinde, ürünlerinde veya hizmetlerinde kullanamaz.**
+> [İzin talep et](mailto:buraksuzmetas@hotmail.com) · [Kullanım koşulları](#license--lisans-ve-kullanım-koşulları)
+
 İZBAN veya Metro M1 hattında iki istasyon seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. İZBAN’da mavi, Metro’da kırmızı simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
 
 **Tren konumları tahminidir.** İZBAN için uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
@@ -26,7 +31,7 @@ python -m http.server 8011 --bind 127.0.0.1
 
 ## Proje yapısı
 
-Yayın için kökteki `index.html` ile birlikte aşağıdaki dört klasörü dizin yapısını koruyarak kopyalayın.
+[Lisans](LICENSE) kapsamında izin verilen yayınlarda kökteki `index.html`, `LICENSE` ve `NOTICE` dosyaları ile aşağıdaki dört klasörü dizin yapısını koruyarak kopyalayın.
 
 - `assets/` — Hat banner’ları ve simgeler (SVG)
 - `data/` — Raylar, harita katmanları ve Metro tarifesi
@@ -36,6 +41,20 @@ Yayın için kökteki `index.html` ile birlikte aşağıdaki dört klasörü diz
 `design/originals/` kaynak çizimleri, `tools/` tarife güncelleme aracını, `tests/` ise otomatik kontrolleri içerir. Testler için proje kökünde Node.js 22.7+ ile `node --test` çalıştırın.
 
 İZBAN seçildiğinde [ücret iadesi](https://www.izmir.bel.tr/tr/toplu-ulasim-kartlari/537/82) için inişte kartı turuncu cihaza okutma hatırlatması görünür.
+
+## License / Lisans ve Kullanım Koşulları
+
+Copyright (c) 2026 Celal Burak Süzmetaş
+
+Kaynak kodunu herkes inceleyebilir. Bireyler kendi adlarına, ticari, kurumsal veya resmî amaç taşımadan projeyi kişisel kullanım, öğrenim ve araştırma için ücretsiz çalıştırabilir ve değiştirebilir. Aynı koşullarla diğer bireylere ücretsiz kopya verirken telif bildirimlerini, [LICENSE](LICENSE) ve [NOTICE](NOTICE) dosyalarını koruyun ve değişikliklerinizi belirtin.
+
+**Belediyeler, kamu kurumları, özel şirketler ve diğer kuruluşlar için önceden yazılı izin gerekir.** Kurum içi denemeler, ücretsiz hizmetler, kurumsal eğitim ve yüklenici aracılığıyla yapılan entegrasyonlar da buna dahildir. Bireylerin ticari veya resmî kullanımı da izne tabidir.
+
+İzin talepleri için [buraksuzmetas@hotmail.com](mailto:buraksuzmetas@hotmail.com) adresine kullanım amacınızı, kapsamı, süreyi ve talep ettiğiniz hakları yazın.
+
+**Source-available.** Anyone may inspect the code. Non-commercial personal use and individual study are free under [LICENSE](LICENSE). Municipalities, public bodies, companies and other organizations need prior written permission, as does any commercial or official use.
+
+Bu özel lisans taslaktır. Hukuki geçerliliği ve uygulanabilirliği için bilişim hukuku ve FSEK alanında uzman bir avukat tarafından incelenmelidir. Üçüncü taraf veri ve yazılımlarının ayrı koşulları [NOTICE](NOTICE) dosyasında belirtilmiştir.
 
 ## Veri kaynakları
 
