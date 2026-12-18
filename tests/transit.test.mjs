@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { clockMs, DAY, dailySchedule, localStations } from '../scripts/izban.js';
+import { getTrack, interpolate } from '../scripts/track.js';
+import { createMetro } from '../scripts/metro.js';
+
+const data = name => JSON.parse(readFileSync(new URL('../data/' + name, import.meta.url)));
+const metroTrack = data('metro-track.geojson').features;
+const feed = data('metro-schedule.json');
+const metro = createMetro(feed, metroTrack);
+
+for (const [line, stations, segments] of [
+  ['İZBAN', localStations(), data('izban-track.geojson').features],
+  ['Metro', metro.stations, metroTrack]
+]) {
+  test(line + ' connects all stations in both directions', () => {
+    const forward = getTrack(stations, segments);
+    const reverse = getTrack([...stations].reverse(), segments);
+    assert.ok(forward.total > 0);
+    assert.ok(Math.abs(forward.total - reverse.total) < 1);
+    assert.deepEqual(interpolate(forward, 0), interpolate(reverse, 1));
+  });
+}
+
+test('İZBAN retains the previous day’s trip across midnight', () => {
+  const start = clockMs('23:39');
+  const duration = DAY - start + clockMs('00:21');
+  const [previous, current] = dailySchedule([{start, duration}]);
+  assert.equal(previous.arrive, clockMs('00:21'));
+  assert.equal(current.depart, start);
+});
+
+test('Metro lists only trips serving the destination after boarding', () => {
+  const date = feed.calendar[0].start_date.replace(/(....)(..)(..)/, '$1-$2-$3');
+  const trips = metro.departures(metro.stations[0], metro.stations.at(-1), date);
+  assert.ok(trips.length);
+  assert.ok(trips.every(t => t.depart < t.arrive && t.stops.at(-1).id === metro.stations.at(-1).id));
+});
+
+test('Regional roads and water extend beyond the city center', () => {
+  const layers = data('izmir-map.geojson').features;
+  for (const kind of ['minor', 'road', 'water']) {
+    const geometry = layers.find(f => f.properties.kind === kind).geometry;
+    const points = geometry.coordinates.flat(geometry.type === 'MultiPolygon' ? 2 : 1);
+    assert.ok(points.some(([x]) => x > 27.9), kind);
+    assert.ok(points.some(([, y]) => y < 37.7), kind);
+  }
+});

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 147">
+<title>İzmir Ulaşım — METRO</title>
+<defs>
+  <linearGradient id="sky"><stop stop-color="#fff"/><stop offset=".29" stop-color="#fafdff"/><stop offset=".7" stop-color="#c8e8fc"/><stop offset="1" stop-color="#c0e6ff"/></linearGradient>
+  <linearGradient id="bay"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#87ceef"/></linearGradient>
+  <linearGradient id="metal"><stop stop-color="#fff"/><stop offset=".22" stop-color="#e9eff3"/><stop offset=".4" stop-color="#c5cfd9"/><stop offset="1" stop-color="#cdd5de"/></linearGradient>
+  <linearGradient id="glass" x2=".6" y2="1"><stop stop-color="#7392a6"/><stop offset="1" stop-color="#314458"/></linearGradient>
+  <pattern id="car" width="60" height="62" patternUnits="userSpaceOnUse">
+    <path fill="#25303c" d="M0 10h60v27H0z"/>
+    <path stroke="#ca2636" stroke-width="2.5" d="M0 40h60"/>
+    <g stroke="#1d2936" stroke-width=".7">
+      <rect x="1" y="8" width="17" height="51" rx="1.5" fill="#c9d3dc"/>
+      <path fill="#c3363e" d="M1 37V10q0-2 2-2h13q2 0 2 2v27Z"/>
+      <path d="M9.5 8v51M1 40h17" stroke-width=".5"/>
+      <path d="M1 40h17" stroke="#ca2636" stroke-width="2.5"/>
+      <rect x="3" y="15" width="5" height="19" rx="1.3" fill="#2d3c50"/>
+      <rect x="11" y="15" width="5" height="19" rx="1.3" fill="#2d3c50"/>
+      <g fill="#3a4d5d"><rect x="21" y="12" width="12" height="22" rx="2"/><rect x="34" y="12" width="12" height="22" rx="2"/><rect x="47" y="12" width="12" height="22" rx="2"/></g>
+    </g>
+  </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h420v147H0z"/>
+<circle cx="306" cy="56" r="28" fill="#fffad7"/>
+<path fill="white" opacity=".8" d="M310 37q6-6 17-6 11-19 34-4 14 0 23 10ZM123 59q34-28 60-7 14-1 21 7Z"/>
+<path fill="#91bbde" opacity=".22" d="M100 90 158 66l22 7 18-6 52 18v18H100Z"/>
+<path fill="#82aacd" opacity=".31" d="M147 103V92h13v-6h8v12h6v-9h8v9h7V83h6v15h23V78h7v19h23v6Z"/>
+<path fill="url(#bay)" d="M70 103h191v44H70z"/>
+<path stroke="white" opacity=".65" stroke-linecap="round" d="M130 108h77m-14 5h43m-90 5h70m-25 8h45m-95 6h70"/>
+<path stroke="#426887" stroke-width="1.6" stroke-linecap="round" fill="none" d="M226 32q6-1 8 4 2-6 8-7m30-7q4-1 6 2 2-5 7-5m-34 25q4-1 6 2 2-5 7-5"/>
+<path fill="#90b6d3" d="M197 102v-9l6-5v-4h-2v-1h3V67h-4v-2h4V54l5-10 5 10v11h4v2h-4v16h3v1h-2v4l6 5v9h-9v-6q-3-6-6 0v6Zm10-20h4V72q-2-5-4 0Z" fill-rule="evenodd"/>
+<circle cx="209" cy="59" r="3.7" fill="white"/>
+<path stroke="#90b6d3" d="M209 39v6m0 11v3l2 1"/>
+<path fill="#93abc7" d="M186 147l234-55v55Z"/>
+<path fill="#304766" d="M201 147l219-52v3l-202 49Zm54 0 165-44v4l-151 40Z"/>
+<path fill="#152739" d="M240 126v10q1 6 42 6l138-36V92Z"/>
+<path fill="url(#metal)" d="M232 129q1-29 8-57 1-10 12-13l168-32v74l-132 35-50-2q-6 0-6-5"/>
+<path fill="#d7dfe6" d="M249 60l171-34v10L291 63Z"/>
+<g transform="matrix(1 -.231 0 1 314 58)">
+  <path fill="url(#car)" d="M0 7h106v54H0z"/>
+  <path stroke="#536170" stroke-width="4" fill="none" d="M70-3q17 2 17 11v56"/>
+</g>
+<path fill="#25303c" d="M298 103l4-23q1-3 4-4l9-2v25Z"/>
+<path stroke="#ca2636" stroke-width="2.5" fill="none" d="M290 118c8-5 7-10 16-12l10-2"/>
+<path fill="#222e39" d="M240 71q2-11 11-11l46 2q-7 2-9 16l-8 34q-1 6-8 6l-27-2q-9-1-7-15Z"/>
+<path fill="url(#glass)" d="m242 77 42 2-5 25-39-2Z"/>
+<path fill="#c6e6f6" opacity=".25" d="m242 77 22 1-22 24h-2Z"/>
+<path stroke="#172636" d="m257 109 18-18"/>
+<text x="252" y="74" fill="#f6cc8c" font-family="Arial" font-weight="bold" font-size="5.5">F. ALTAY</text>
+<path d="M233 107q-1 13 7 14l36 2q8 0 11-8" stroke="#263445" fill="none"/>
+<g fill="#fffbe4"><circle cx="246" cy="111" r="2.5"/><circle cx="272" cy="112" r="2.5"/></g>
+<path fill="#c3363e" d="M252 126h7l3 2h-10Z"/><path fill="#213e79" d="M252 129h10v2h-7Z"/>
+<svg x="22" y="31" width="29" height="29" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#0862db"/>
+  <path fill="#fff" d="M32 4 42 17h-2v11h5v4H19v-4h5V17h-2Z"/>
+  <circle cx="32" cy="21" r="6" fill="#0862db"/>
+  <path d="M32 17v4l3 2" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="16" y="30" width="32" height="22" rx="7" fill="white"/>
+  <rect x="20" y="33" width="24" height="9" rx="3" fill="#0862db"/>
+  <path d="m24 50-6 8m22-8 6 8" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#0862db"><circle cx="23" cy="47" r="2.5"/><circle cx="41" cy="47" r="2.5"/></g>
+</svg>
+<g font-family="Arial, sans-serif" fill="#12213b">
+  <text x="58" y="52" font-weight="bold" font-size="17" letter-spacing="-.5">İzmir Ulaşım</text>
+  <text x="22" y="110" font-weight="900" font-size="40" stroke="#12213b" stroke-width="1.2" letter-spacing="-1.2">METRO</text>
+  <text x="22" y="135" font-size="14" fill="#576377">Metro hattı</text>
+</g>
+</svg>

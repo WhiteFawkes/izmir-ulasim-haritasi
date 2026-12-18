@@ -56,5 +56,5 @@ def build():
 if __name__ == '__main__':
     data = build()
     print(len(data['trips']), 'trips,', len(data['patterns']), 'patterns')
-    (ROOT / 'metro-schedule.json').write_text(
+    (ROOT / 'data' / 'metro-schedule.json').write_text(
         json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

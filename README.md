@@ -12,7 +12,7 @@ Halkapınar ve Hilal aktarma istasyonları iki renkli halkayla işaretlenir. Sef
 
 Yerel tarifenin geçerlilik dönemi 9 Temmuz 2026 – 9 Temmuz 2027. GTFS ile [belediyenin sefer sıklıkları](https://openapi.izmir.bel.tr/api/metro/sefersaatleri) arasında fark var. Evka 3 kalkışlarındaki aralıklar karşılaştırılır ve fark varsa panelde uyarı görünür. Geri sayım GTFS saatlerini kullanır. [İşletmenin sefer planı](https://www.izmirmetro.com.tr/sefer-plani) ayrıca kontrol edilebilir.
 
-Tarifeyi güncellemek için proje kökünde `python tools/update_metro.py` çalıştırıp üretilen `metro-schedule.json` dosyasını yayımlayın. Ray geometrisi bağımsızdır. `metro-track.geojson`, OpenStreetMap M1 ray güzergâhından çıkarılan 23 parçayı içerir.
+Tarifeyi güncellemek için proje kökünde `python tools/update_metro.py` çalıştırıp üretilen `data/metro-schedule.json` dosyasını yayımlayın. Ray geometrisi bağımsızdır. `data/metro-track.geojson`, OpenStreetMap M1 ray güzergâhından çıkarılan 23 parçayı içerir.
 
 ## Yerelde çalıştırma
 
@@ -24,7 +24,18 @@ python -m http.server 8011 --bind 127.0.0.1
 
 [Haritayı tarayıcıda açın](http://127.0.0.1:8011/). Sayfayı doğrudan dosya olarak açmak GeoJSON verilerinin yüklenmesini engelleyebilir. Leaflet ve belediye servisleri için internet bağlantısı gerekir.
 
-Statik sunucuda `index.html`, `style.css`, `izmir-map.js`, `izmir-map.geojson`, `izban-track.geojson`, `izban-banner.png`, `izban-train.svg` ve `favicon.svg` aynı dizinde bulunmalıdır.
+## Proje yapısı
+
+Yayın için kökteki `index.html` ile birlikte aşağıdaki dört klasörü dizin yapısını koruyarak kopyalayın.
+
+- `assets/` — Hat banner’ları ve simgeler (SVG)
+- `data/` — Raylar, harita katmanları ve Metro tarifesi
+- `scripts/` — Uygulama, harita çizimi, ray konum hesabı ve hat servisleri
+- `styles/` — Mobil ve masaüstü arayüzü
+
+`design/originals/` kaynak çizimleri, `tools/` tarife güncelleme aracını, `tests/` ise otomatik kontrolleri içerir. Testler için proje kökünde Node.js 22.7+ ile `node --test` çalıştırın.
+
+İZBAN seçildiğinde [ücret iadesi](https://www.izmir.bel.tr/tr/toplu-ulasim-kartlari/537/82) için inişte kartı turuncu cihaza okutma hatırlatması görünür.
 
 ## Veri kaynakları
 
