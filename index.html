@@ -12,11 +12,10 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=eshot-1">
+  <link rel="stylesheet" href="styles/app.css?v=banners-2">
 </head>
 <body>
   <svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="17" rx="5"/><path d="M4 12h16M9 6h6M9 19l-3 3m9-3 3 3M9 15h.1m5.9 0h.1"/></symbol>
-<symbol id="i-boat" viewBox="0 0 24 24"><path d="M5 18 2 12l10-3 10 3-3 6M6 11V5h12v6M12 2v3m0 4v7M3 20q2 2 5 0 4 2 8 0 3 2 5 0"/></symbol>
 <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 20V4L3 8m14-4v16l4-4"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></symbol>
@@ -49,7 +48,7 @@
     <button id="mobile-map" class="glass" title="Haritayı büyüt" aria-label="Haritayı büyüt"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
     <aside class="panel" id="panel">
       <header>
-        <h1><img class="line-banner" src="assets/banners/izban.svg" width="420" height="147" alt="İzmir Ulaşım — İZBAN Banliyö hattı"></h1>
+        <h1><img class="line-banner" src="assets/banners/izban.svg?v=banners-2" width="420" height="147" alt="İzmir Ulaşım — İZBAN Banliyö hattı"></h1>
       </header>
       <div class="content">
         <div class="sheet-head">
@@ -85,6 +84,6 @@
     <div id="toast" role="status"></div>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=eshot-1"></script>
+  <script type="module" src="scripts/app.js?v=banners-2"></script>
 </body>
 </html>

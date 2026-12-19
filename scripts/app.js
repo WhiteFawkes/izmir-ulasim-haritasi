@@ -394,7 +394,7 @@ function updateTrainMarkers(track, state) {
     const boat = isFerry() && L.divIcon({
       className: '',
       html: '<div class="train-symbol train-pin ' + (kind === 'following' ? 'secondary' : kind) +
-        (train.car ? ' car' : '') + '" style="--heading:' + point.heading + 'deg"></div>',
+        '" style="--heading:' + point.heading + 'deg"></div>',
       iconSize: [40,40]
     });
     const marker = L.marker([point.lat, point.lon], {
@@ -460,7 +460,7 @@ function drawSchedule() {
       escapeHtml(train.via.join(' → ')) + ' üzerinden' : train.ids.length ? 'Direkt vapur' : 'Yolcu vapuru') : train.terminal ? escapeHtml(train.terminal) + ' yönü' + (tramPlan?.platform ? ' · ' + tramPlan.platform + ' peronu' : '') : '';
     const detail = index ? (direction || 'Kalkış → Varış') : train.id && isBus() ? 'Yaklaşan otobüs' : 'Sıradaki sefer';
     return `<div class="trip ${index?'following':'trip-card'}">
-      <span class="train-symbol${train.car?' car':''}${index?' secondary':''}" aria-hidden="true"></span>
+      <span class="train-symbol${index?' secondary':''}" aria-hidden="true"></span>
       <div><b>${times(train)}</b><small>${label}${!index&&direction?'<span class="next-label">'+detail+'</span><span class="compact-direction">'+direction+'</span>':detail}</small>${!index&&direction?'<small class="direction">'+direction+'</small>':''}</div>
       <strong>${waitTime(left)}${left?' kaldı':''}</strong>
     </div>`;
@@ -633,7 +633,7 @@ function switchLine(next) {
   $('main').classList.toggle('izdeniz', isFerry());
   if (isFerry() && !ferryNetwork) initFerries();
   $('#show-stops').lastChild.textContent = isBus() || isTram() ? 'Duraklar' : isFerry() ? 'İskeleler' : 'İstasyonlar';
-  $('#show-train').innerHTML = isBus() ? icon('bus') + 'Otobüsler' : isTram() ? icon('train') + 'Tahmini tramvaylar' : isFerry() ? icon('boat') + 'Tahmini vapurlar' : icon('train') + 'Tahmini trenler';
+  $('#show-train').innerHTML = isBus() ? icon('bus') + 'Otobüsler' : isTram() ? icon('train') + 'Tahmini tramvaylar' : isFerry() ? 'Tahmini vapurlar' : icon('train') + 'Tahmini trenler';
   $('.legend span').lastChild.textContent = isBus() || isTram() ? 'Durak' : isFerry() ? 'İskele' : 'İstasyon';
   $('.source span').textContent = isBus() ?
     'Bildirilen konumların GPS ölçüm zamanı bilinmiyor. Süreler ve varışlar tarifeden tahmin edilir. Yakın aktarmalar yürüyüş gerektirebilir.' : isTram() ?
@@ -642,7 +642,7 @@ function switchLine(next) {
   for (const button of document.querySelectorAll('.modes button')) {
     button.setAttribute('aria-pressed', String(button.id === next));
   }
-  $('.line-banner').src = 'assets/banners/' + mode + '.svg';
+  $('.line-banner').src = 'assets/banners/' + mode + '.svg?v=banners-2';
   $('.line-banner').alt = 'İzmir Ulaşım — ' + (isBus() ? 'ESHOT ' + line.number : line.title);
   document.title = $('.line-banner').alt;
   $('.source a').href = line.url;
