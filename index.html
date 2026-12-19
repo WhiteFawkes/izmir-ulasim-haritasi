@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=fleet-1">
+  <link rel="stylesheet" href="styles/app.css?v=nearby-1">
 </head>
 <body>
   <svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="17" rx="5"/><path d="M4 12h16M9 6h6M9 19l-3 3m9-3 3 3M9 15h.1m5.9 0h.1"/></symbol>
@@ -23,6 +23,7 @@
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
 <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 13h16M10 6h4M7 19v2m10-2v2M8 16h.1m7.9 0h.1"/></symbol>
+<symbol id="i-locate" viewBox="0 0 24 24"><path d="M21 3 3 11l7.5 2.5L13 21Z" fill="currentColor"/></symbol>
 <symbol id="i-fit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
 <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6M4 14v6h6"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 10h6V4m4 0v6h6m0 4h-6v6M4 14h6v6"/></symbol>
@@ -42,6 +43,7 @@
       <button id="plus" title="Yakınlaştır" aria-label="Yakınlaştır"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
       <button id="minus" title="Uzaklaştır" aria-label="Uzaklaştır"><svg aria-hidden="true"><use href="#i-minus"/></svg></button>
       <button id="fit" title="Güzergâha odaklan" aria-label="Güzergâha odaklan"><svg aria-hidden="true"><use href="#i-fit"/></svg></button>
+      <button id="locate" title="Konumuma yakın duraklar" aria-label="Konumuma yakın duraklar"><svg aria-hidden="true"><use href="#i-locate"/></svg></button>
     </div>
     <div class="legend glass">
       <span><i></i>İstasyon</span>
@@ -66,9 +68,12 @@
           </div>
           <button id="sheet-toggle" aria-expanded="false" aria-controls="current-trip"><span>Seferler</span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
         </div>
+        <div class="bus-nav">
         <button id="bus-line" aria-label="Otobüs hattı seç" aria-haspopup="dialog" hidden>
           <b></b><span></span><svg aria-hidden="true"><use href="#i-search"/></svg>
         </button>
+        <button id="near-open"><svg aria-hidden="true"><use href="#i-locate"/></svg>Yakınımda</button>
+        </div>
         <select id="tram-line" aria-label="Tramvay hattı" hidden></select>
         <div class="route">
           <label>Nereden<select id="from"></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
@@ -80,6 +85,23 @@
         <div id="current-trip" role="status"></div>
         <p class="source"><span>Süreler seçtiğin istasyondan kalkışa kalan zamanı gösterir. Tren konumları tarifeden tahmin edilir. Gecikmeler ve iptaller gösterilmez.</span><br><a href="https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri" target="_blank" rel="noreferrer">İzmir Büyükşehir Belediyesi · Açık Veri ↗</a></p>
       </div>
+    </aside>
+    <aside id="near-panel" class="panel" hidden aria-label="Yakınımdaki duraklar">
+      <div id="near-head">
+        <button id="near-back"><svg aria-hidden="true"><use href="#i-arrow"/></svg>Hatlar</button>
+        <h2>Yakınımdaki duraklar</h2>
+        <button id="near-size" aria-label="Panel boyutunu değiştir"><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+      </div>
+      <div id="near-controls">
+        <div id="near-radius" role="group" aria-label="Kuş uçuşu mesafe">
+          <button value="250" aria-pressed="false">250 m</button>
+          <button value="500" aria-pressed="true">500 m</button>
+          <button value="1000" aria-pressed="false">1 km</button>
+        </div>
+        <button id="near-manual" aria-pressed="false">Haritadan seç</button>
+      </div>
+      <p id="near-info" role="status"></p>
+      <div id="near-list"></div>
     </aside>
     <aside id="stop-board" class="panel" hidden aria-label="Durağa yaklaşan otobüsler">
       <div class="board-top">
@@ -104,6 +126,6 @@
     <div id="toast" role="status"></div>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=fleet-1"></script>
+  <script type="module" src="scripts/app.js?v=nearby-1"></script>
 </body>
 </html>

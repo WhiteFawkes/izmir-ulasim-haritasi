@@ -3,6 +3,7 @@ import { addIzmirMap } from './map.js';
 import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js';
 import { createStopBoard } from './stop-board.js';
+import { createNearby } from './nearby.js';
 import { busPicker } from './bus-picker.js';
 import { createTram, planTram } from './tramvay.js';
 import { today, position } from './rail.js';
@@ -201,35 +202,65 @@ const isFerry = () => mode === 'izdeniz';
 
 const requestBus = pacedRequests();
 const fleet = createFleet(map,requestBus);
+function pauseBuses() {
+  fleet(null);
+  busController?.abort();
+  busController = reports = null;
+  nextReport = 0;
+}
 const stopBoard = createStopBoard(map, key => {
   $('#to').value = key;
   loadSchedule();
 }, visible => {
   if (visible) {
-    fleet(null);
-    busController?.abort();
-    busController = null;
-    reports = null;
-    nextReport = 0;
+    pauseBuses();
     if ($('main').classList.contains('details')) setSheet(false);
   } else if (isBus()) {
     updateTrainMarkers(activeTrack);
   }
 });
 
-function paintMap(trip) {
+const nearby = createNearby(map,busBounds,requestBus,restore => {
+  $('#panel').inert = false;
+  if (restore) {
+    buses.cancel();
+    loadSchedule();
+    $('#near-open').focus({preventScroll:true});
+  }
+},(number,code) => buses.openLine(number,code));
+
+function openNearby() {
+  if (!nearby.active) {
+    buses.cancel();
+    stopBoard.close();
+    if ($('main').classList.contains('expanded')) $('#mobile-map').click();
+    setSheet(false);
+    pauseBuses();
+    clearRoute();
+    stopBoard.setRoute(null,[]);
+    cityPlaces.setStations([],false);
+    $('#panel').inert = true;
+  }
+  nearby.open(lines.eshot.index);
+}
+$('#near-open').onclick = $('#locate').onclick = openNearby;
+
+function clearRoute() {
   stationMarkers.forEach(m => m.remove());
   stationMarkers = [];
-  if (routeLine) routeLine.remove();
-  if (routeCasing) routeCasing.remove();
-  routeLine = null;
+  routeLine?.remove();
+  routeCasing?.remove();
+  routeLine = routeCasing = null;
+  for (const path of busPaths) path.remove();
+  busPaths = [];
+}
+function paintMap(trip) {
+  clearRoute();
   const [from, to] = selectRoute();
   if (!from || !to) return;
   const ferry = isFerry();
   ferryRoute = trip;
   const plan = busPlan ?? tramPlan;
-  for (const path of busPaths) path.remove();
-  busPaths = [];
   if (isBus()) {
     busPaths = lines.eshot.patterns.map(p => L.polyline(p.points, {
       color:lines.eshot.color, weight:4, opacity:.38, interactive:false
@@ -403,7 +434,7 @@ function inboundPoint(depart, at) {
 function updateTrainMarkers(track, state) {
   trainMarkers.forEach(m => m.remove());
   trainMarkers = [];
-  const active = isBus() && showTrain && !document.hidden && !stopBoard.visible;
+  const active = isBus() && showTrain && !document.hidden && !stopBoard.visible && !nearby.active;
   fleet(active ? lines.eshot : null,busPlan,active ? state ?? chooseCurrent() : null);
   if (isBus()) return;
   if (!showTrain || (!track && !isFerry()) || (!schedule.length && !reports)) return;
@@ -687,6 +718,10 @@ function busConnections() {
     ['İZDENİZ',lines.izdeniz.stations],['Tramvay',[...(trams?.values() ?? [])].flatMap(l => l.stations)]];
 }
 const buses = busPicker(busConnections, line => {
+  if (nearby.active) {
+    setTrains(true);
+    nearby.close(false);
+  }
   lines.eshot = Object.assign(line, {
     color:'#087952',url:'https://acikveri.bizizmir.com/tr/dataset/hattin-duraga-yaklasan-otobusleri'
   });
@@ -697,7 +732,7 @@ const buses = busPicker(busConnections, line => {
     loadSchedule();
   }
   document.title = $('.line-banner').alt = 'İzmir Ulaşım — ESHOT ' + line.number;
-  requestAnimationFrame(() => { if (isBus()) fitRoute(); });
+  requestAnimationFrame(() => { if (isBus() && !nearby.active) fitRoute(); });
 }, toast);
 
 $('#eshot').onclick = () => {
@@ -707,7 +742,7 @@ $('#eshot').onclick = () => {
 };
 
 async function refreshBuses() {
-  if (document.hidden || stopBoard.visible || !busPlan?.pattern.cuts) return;
+  if (document.hidden || stopBoard.visible || nearby.active || !busPlan?.pattern.cuts) return;
   const controller = busController = new AbortController();
   nextReport = Date.now()+30000;
   const timeout = setTimeout(() => controller.abort(),25000);
@@ -721,13 +756,9 @@ async function refreshBuses() {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (!isBus()) return;
+  if (!isBus() || nearby.active) return;
   if (document.hidden) {
-    fleet(null);
-    busController?.abort();
-    busController = null;
-    reports = null;
-    nextReport = 0;
+    pauseBuses();
   } else if (railDay !== today()) loadSchedule();
   else if (!stopBoard.visible) {
     updateTrainMarkers(activeTrack);
@@ -910,6 +941,7 @@ async function init() {
   refreshStations();
   setInterval(refreshStations, 15 * 60 * 1000);
   setInterval(() => {
+    if (nearby.active) return;
     if (((mode === 'metro' || isTram() || isBus()) && railDay !== today()) || (isFerry() && ferryDay !== ferryDate())) loadSchedule();
     else if (isBus() && !document.hidden && !stopBoard.visible) {
       if (busPlan?.pattern.cuts && Date.now() >= nextReport) refreshBuses();

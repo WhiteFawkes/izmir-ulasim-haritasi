@@ -39,6 +39,14 @@ Yolcu vapuru için Bostanlı → Alsancak, arabalı vapur için Bostanlı → Ü
 
 **ESHOT** sekmesi 446 hattında İlkevler → Bostanlı İskele seçimiyle açılır. Hat başlığına dokunup hat numarası, hat adı, durak adı veya durak kodu girin. Örneğin `21056` İlkevler durağıdır. Dönüşte karşı peronun kodu `21055` olur. Yalnızca seçtiğiniz hattın yol çizgileri yüklenir. Geçerli bir durak çifti seçtiğinizde kalın yeşil çizgi gideceğiniz bölümü gösterir.
 
+### Yakınımda
+
+ESHOT ekranında **Yakınımda** düğmesine veya haritadaki mavi oka dokunun. Konum izni yalnızca bu işlemle istenir. Tarayıcı konumu HTTPS gerektirir. Konum izni vermeden arama yapmak için **Haritadan seç** ile bir noktaya dokunabilirsiniz. Mavi nokta arama merkezidir. Cihaz konumunda mavi çember, bildirilen doğruluk yarıçapını gösterir.
+
+Duraklar 250 m, 500 m veya 1 km içinde kuş uçuşu mesafeye göre sıralanır. Yolun karşısındaki aynı adlı duraklar farklı kodlarla gösterilir. İlk üç durağın yaklaşan otobüsleri sırayla sorgulanır. Bir durak adına dokunarak tüm yaklaşan araçları ve duraktan geçen hatları görebilirsiniz. Bir hat numarasına veya otobüse dokunarak canlı takibe geçin. **Hatlar** ile önceki yolculuğunuza dönün. Telefonda paneli başlığından sürükleyebilir veya ok düğmesiyle boyutunu değiştirebilirsiniz.
+
+Konum cihazda tek seferlik alınır, kalıcı olarak kaydedilmez. Mesafeler tarayıcıda hesaplanır. İZTEK’e gönderilen durak kodları yaklaşık konum hakkında bilgi verebilir. Sonuçlar 30 saniye boyunca bellekte tutulur. İstek sınırları ve bağlantı sorunları yenilemeyi geciktirebilir. Sayfa arka plandayken sorgular durur.
+
 ### Canlı otobüsler
 
 Haritada seçili hattın iki yönünde [İZTEK’in hat servisi](https://acikveri.bizizmir.com/dataset/hatta-ait-otobuslerin-anlik-konum-bilgileri) tarafından bildirilen otobüsler görünür. **Tümü** menüsünden gidiş veya dönüş yönünü seçebilirsiniz. Araç sayısının yanındaki saat son sorgu zamanıdır. Servis GPS ölçüm zamanını vermediği için araçların güncelliği ve filonun eksiksiz olduğu garanti edilemez.
