@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 147">
+<title>İzmir Ulaşım — İZDENİZ</title>
+<defs>
+  <linearGradient id="sky"><stop stop-color="#fff"/><stop offset=".29" stop-color="#fafdff"/><stop offset=".7" stop-color="#c8e8fc"/><stop offset="1" stop-color="#a0e6ef"/></linearGradient>
+  <linearGradient id="bay"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#87ceef"/></linearGradient>
+  <linearGradient id="hull" x2="0" y2="1"><stop stop-color="#fcffff"/><stop offset="1" stop-color="#c4e0e7"/></linearGradient>
+  <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#49b3c5"/><stop offset="1" stop-color="#b8e9f2"/></linearGradient>
+  <pattern id="windows" width="10" height="12" patternUnits="userSpaceOnUse"><rect width="8" height="10" rx="1.5" fill="#173a51"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h420v147H0z"/>
+<circle cx="306" cy="56" r="28" fill="#fffad7"/>
+<path fill="white" opacity=".8" d="M310 37q6-6 17-6 11-19 34-4 14 0 23 10ZM123 59q34-28 60-7 14-1 21 7Z"/>
+<path fill="#91bbde" opacity=".22" d="M100 90 158 66l22 7 18-6 52 18v18H100Z"/>
+<path fill="#82aacd" opacity=".31" d="M147 103V92h13v-6h8v12h6v-9h8v9h7V83h6v15h23V78h7v19h23v6Z"/>
+<path fill="url(#bay)" d="M70 103h191v44H70z"/>
+<path stroke="white" opacity=".65" stroke-linecap="round" d="M130 108h77m-14 5h43m-90 5h70m-25 8h45m-95 6h70"/>
+<path stroke="#426887" stroke-width="1.6" stroke-linecap="round" fill="none" d="M226 32q6-1 8 4 2-6 8-7m30-7q4-1 6 2 2-5 7-5m-34 25q4-1 6 2 2-5 7-5"/>
+<path fill="#90b6d3" d="M197 102v-9l6-5v-4h-2v-1h3V67h-4v-2h4V54l5-10 5 10v11h4v2h-4v16h3v1h-2v4l6 5v9h-9v-6q-3-6-6 0v6Zm10-20h4V72q-2-5-4 0Z" fill-rule="evenodd"/>
+<circle cx="209" cy="59" r="3.7" fill="white"/>
+<path stroke="#90b6d3" d="M209 39v6m0 11v3l2 1"/>
+<path fill="url(#sea)" d="M216 116q47-6 97-4t107-2v37H220Z"/>
+<path fill="#fff" opacity=".65" d="M281 123q34-10 139-10v9l-56-2-80 10Zm-82 18 113-5-38 6Z"/>
+<g stroke="#23516a" stroke-width="1.6" fill="none"><path d="M291 59V30m-8 9h16m-14 6h12m-17 11V42m30 15V39m4 5h-9"/></g>
+<path fill="#f04c40" d="M292 30h13l-2 3 2 3h-13Z"/>
+<path fill="#007f86" d="M345 69l9-22h19l-6 25Z"/>
+<path fill="#183952" d="M352 52l2-5h19l-1 5Z"/>
+<path fill="url(#hull)" d="M250 90l16-30 15-6h41l8 9 59 2 14 33-17 16-113 14Z"/>
+<path fill="#fff" d="M260 61l12-7 46-3 10 4-40 2-26 7Z"/>
+<path fill="#17374f" d="M265 65l26-5-6 13-26 4Zm29-5 25-2 6 11-36 4Z"/>
+<path stroke="#a7d0db" stroke-width="1.5" d="M275 62l-6 15m15-16-6 15m29-17 2 13"/>
+<g transform="matrix(1 -.07 0 1 301 75)">
+<rect width="89" height="11" fill="url(#windows)"/>
+<rect y="18" width="96" height="12" fill="url(#windows)"/>
+<path stroke="#009198" stroke-width="3" d="M0 14h98"/>
+</g>
+<path fill="#1b3f57" d="M252 83l41-7-5 12-42 6Zm-8 17 44-7-4 10-46 6Z"/>
+<path fill="url(#hull)" d="m227 107 54 2 124-12-13 18-119 18-27-3Z"/>
+<path fill="#037c86" d="m227 107 54 2 124-12-3 5-123 12-46-1Z"/>
+<path fill="#16445b" d="m239 120 37 2 122-14-9 9-119 18-21-3Z"/>
+<path fill="white" d="M200 134q37-2 31-10l19 6 21 3 62-6-41 8-47 2Zm111-4 45-8 47 1-23 3Zm-42 11 91-9-41 8Z"/>
+<text x="305" y="119" transform="rotate(-7 305 119)" font-family="Arial" font-size="6" font-weight="bold" fill="#fff">İZDENİZ</text>
+<svg x="22" y="31" width="29" height="29" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#007f86"/>
+  <path fill="#fff" d="M32 4 42 17h-2v11h5v4H19v-4h5V17h-2Z"/>
+  <circle cx="32" cy="21" r="6" fill="#007f86"/>
+  <path d="M32 17v4l3 2" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="16" y="30" width="32" height="22" rx="7" fill="white"/>
+  <rect x="20" y="33" width="24" height="9" rx="3" fill="#007f86"/>
+  <path d="m24 50-6 8m22-8 6 8" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#007f86"><circle cx="23" cy="47" r="2.5"/><circle cx="41" cy="47" r="2.5"/></g>
+</svg>
+<g font-family="Arial, sans-serif" fill="#12213b">
+  <text x="58" y="52" font-weight="bold" font-size="17" letter-spacing="-.5">İzmir Ulaşım</text>
+  <text x="22" y="110" font-weight="900" font-size="38" stroke="#12213b" stroke-width="1.2" letter-spacing="-1.2">İZDENİZ</text>
+  <text x="22" y="135" font-size="14" fill="#576377">Deniz ulaşımı</text>
+</g>
+</svg>

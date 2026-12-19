@@ -5,7 +5,7 @@
 > **Belediyeler, kamu kurumları ve ticari kuruluşlar, önceden yazılı izin almadan projeyi kendi sistemlerinde, ürünlerinde veya hizmetlerinde kullanamaz.**
 > [İzin talep et](mailto:buraksuzmetas@hotmail.com) · [Kullanım koşulları](#license--lisans-ve-kullanım-koşulları)
 
-İZBAN veya Metro M1 hattında iki istasyon seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. İZBAN’da mavi, Metro’da kırmızı simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
+İZBAN, Metro M1 veya İZDENİZ için iki istasyon ya da iskele seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. İZBAN’da mavi, Metro’da kırmızı simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
 
 **Tren konumları tahminidir.** İZBAN için uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
 
@@ -18,6 +18,12 @@ Halkapınar ve Hilal aktarma istasyonları iki renkli halkayla işaretlenir. Sef
 Yerel tarifenin geçerlilik dönemi 9 Temmuz 2026 – 9 Temmuz 2027. GTFS ile [belediyenin sefer sıklıkları](https://openapi.izmir.bel.tr/api/metro/sefersaatleri) arasında fark var. Evka 3 kalkışlarındaki aralıklar karşılaştırılır ve fark varsa panelde uyarı görünür. Geri sayım GTFS saatlerini kullanır. [İşletmenin sefer planı](https://www.izmirmetro.com.tr/sefer-plani) ayrıca kontrol edilebilir.
 
 Tarifeyi güncellemek için proje kökünde `python tools/update_metro.py` çalıştırıp üretilen `data/metro-schedule.json` dosyasını yayımlayın. Ray geometrisi bağımsızdır. `data/metro-track.geojson`, OpenStreetMap M1 ray güzergâhından çıkarılan 23 parçayı içerir.
+
+## İZDENİZ
+
+Yolcu vapuru için Bostanlı → Alsancak, arabalı vapur için Bostanlı → Üçkuyular seçilebilir. Karşı yönde de çalışır. Turkuaz çizgi sıradaki seferin güzergâhını, kesikli çizgiler diğer deniz bağlantılarını gösterir. Her bağlantıda her gün sefer olmayabilir. İskelelerdeki İZBAN ve Metro bağlantıları yürüyüş gerektirebilir.
+
+[İZDENİZ sefer saatleri](https://acikveri.bizizmir.com/tr/dataset/vapur-hareket-saatleri) ve [iskeleler](https://acikveri.bizizmir.com/tr/dataset/izdeniz-vapur-iskeleleri) [belediyenin API’sinden](https://openfiles.izmir.bel.tr/470532/docs/izdeniz-WebServisKullanimDokumani_1.0.pdf) alınır. İskele kalkış listesi, iki iskele arasındaki tarife ve ara iskele saatleri eşleştirilir. Gemi konumu, doğrulanabilen bölümlerde tarifeye göre tahmin edilir. Gerçek GPS veya AIS verisi kullanılmaz. Yalnızca servisin açıkça bildirdiği iptaller geri sayımdan çıkarılır. Özel gün tarifeleri ve anlık değişiklikler eksik olabilir.
 
 ## Yerelde çalıştırma
 
@@ -59,5 +65,5 @@ Bu özel lisans taslaktır. Hukuki geçerliliği ve uygulanabilirliği için bil
 ## Veri kaynakları
 
 - İzmir Büyükşehir Belediyesi [istasyon listesi](https://openapi.izmir.bel.tr/api/izban/istasyonlar) ve [İZBAN sefer saatleri](https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri) servislerini sağlar. [API belgesi](https://openfiles.izmir.bel.tr/471310/docs/izban-WebServisKullanimDokumani_1.0.pdf) ve [Aliağa – Karşıyaka örnek yanıtı](https://openapi.izmir.bel.tr/api/izban/sefersaatleri/1/15) üzerinden veri biçimini inceleyebilirsiniz.
-- Ray geometrisi ve yerel harita verileri © [OpenStreetMap katkıda bulunanlar](https://www.openstreetmap.org/copyright), ODbL 1.0. Arka plan [OpenStreetMap Fransa Ege arşivinden](https://download.openstreetmap.fr/extracts/europe/turkey/) türetilmiştir. Haritadaki kaynak atfı görünür tutulmalıdır.
+- Ray ve vapur güzergâhları ile yerel harita verileri © [OpenStreetMap katkıda bulunanlar](https://www.openstreetmap.org/copyright), ODbL 1.0. Arka plan [OpenStreetMap Fransa Ege arşivinden](https://download.openstreetmap.fr/extracts/europe/turkey/) türetilmiştir. Haritadaki kaynak atfı görünür tutulmalıdır.
 - İzmir çevresindeki kıyılar [Natural Earth 1:10m Land](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) verisiyle tamamlanmıştır.

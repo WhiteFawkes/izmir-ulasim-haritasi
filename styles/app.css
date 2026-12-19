@@ -59,7 +59,7 @@ header h1{max-width:440px;margin:auto}
 }
 .refund{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;padding:8px 4px;background:#fff5e8;color:#8c4106;font-size:13px;font-weight:550;line-height:18px;border-radius:11px}
 .refund svg{stroke:none;width:18px;height:18px;flex:none}
-.metro .refund{display:none}
+.izdeniz .refund,.metro .refund{display:none}
 .source,.empty,.status{color:var(--gray);font-size:13px;line-height:1.5}
 .content{padding:16px 21px 24px}
 .route{position:relative;background:#f3f6fa;border-radius:20px;padding:0 62px 0 40px}
@@ -122,6 +122,19 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .leaflet-tooltip.station-tooltip{max-width:min(37vw,200px);white-space:normal;text-align:center;line-height:1.3;pointer-events:none}
 #toast{display:none;position:absolute;bottom:94px;right:22px;max-width:min(340px,90vw);padding:13px;background:#142945;color:white;border-radius:14px;font-size:14px}
 #mobile-map{display:none}
+.izdeniz{--blue:#007f86;--boat:url(../assets/icons/ferry.svg)}
+.izdeniz .car{--boat:url(../assets/icons/car-ferry.svg)}
+.izdeniz .trip-card,.izdeniz .empty,.izdeniz .tools button:not(.active):hover{background:#e3f6f5}
+.izdeniz .trip-card strong,.izdeniz .direction{color:#006c71}
+.izdeniz .route:before{border-color:#79bfbe}
+.izdeniz .train-symbol:not(.secondary,.passed){background:var(--blue)}
+.izdeniz .train-symbol.secondary{color:var(--blue)}
+.izdeniz .train-symbol::before{-webkit-mask-image:var(--boat);mask-image:var(--boat)}
+.izdeniz .train-pin:after{content:"";position:absolute;inset:-8px;background:var(--blue);clip-path:polygon(50% 0,59% 15%,41% 15%);transform:rotate(var(--heading))}
+.izdeniz .station-pin.outside{border-color:#379ba0;width:13px;height:13px}
+.izdeniz .station-tooltip small{display:block;font-size:10px;letter-spacing:.04em;opacity:.85}
+.izdeniz .station-pin.transfer{outline-color:#2f6571}
+.cancellation{color:#a62d22;background:#fff0ea;border-radius:10px;font-size:13px;padding:8px 10px;margin:0 0 6px}
 @media(max-width:950px){
  main{--edge:14px;--width:340px}
  .content{padding:12px 15px}
@@ -129,7 +142,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 }
 @media(max-width:760px),(max-height:500px) and (max-width:1000px){
  main{--inset:0px;--safe:env(safe-area-inset-bottom,0px);--notice:28px;--sheet:calc(206px + var(--notice) + var(--safe));--top:calc(9px + env(safe-area-inset-top,0px));--right:calc(10px + env(safe-area-inset-right,0px))}
- main.metro{--notice:0px}
+ main.metro,main.izdeniz{--notice:0px}
  .refund{grid-column:1/-1;grid-row:3;font-size:12px;padding:3px;margin:5px 0 0}
  main.expanded{--sheet:0px}
  .panel{top:auto;bottom:0;left:0;width:100%;height:var(--sheet);border-radius:23px 23px 0 0;border:0;overscroll-behavior:contain;box-shadow:0 -3px 24px #142c4824;z-index:2;backdrop-filter:none}
@@ -142,7 +155,13 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:3;padding:14px 0 7px;background:#fff;touch-action:pan-x;user-select:none;-webkit-user-select:none}
  .sheet-head:before{content:"";position:absolute;top:6px;left:calc(50% - 19px);width:38px;height:4px;border-radius:6px;background:#d0d6df}
  .modes{flex:1;max-width:255px;margin:0;padding:3px;border-radius:13px}
- .modes button{min-height:34px;font-size:14px}
+ .modes button{min-height:34px;font-size:13px}
+ .modes button:last-child{flex:1.18}
+ .izdeniz .tools button{padding-inline:7px}
+ .izdeniz .trip-card b{font-size:14px}
+ main.izdeniz:not(.details) .cancellation{font-size:12px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:1/-1}
+ main.izdeniz:not(.details) .cancellation~.cancellation{display:none}
+ main.izdeniz:not(.details):has(.cancellation){--notice:28px}
  #sheet-toggle{display:flex;min-height:44px;min-width:91px;font-size:14px;font-weight:600;color:var(--blue);gap:4px}
  #sheet-toggle svg{width:17px;transform:rotate(180deg)}
  .details #sheet-toggle svg{transform:none}
@@ -190,6 +209,10 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .tools button:not(.active):hover,#mobile-map:hover,.zoom button:hover{background:white}
 }
 @media(max-width:365px){
+ .modes button{font-size:11.5px}
+ .sheet-head{gap:4px}
+ #sheet-toggle{min-width:78px;font-size:13px}
+ .izdeniz .tools button{padding-inline:5px}
  .tools button{padding:0 7px;font-size:12px;gap:4px}
  .tools svg{width:17px}
  .content{padding-inline:10px}

@@ -99,7 +99,8 @@ export async function timetable(from, to, refresh = false) {
     const start = clockMs(row.HareketSaati),
       end = clockMs(row.VarisSaati);
     const duration = (end - start + DAY) % DAY;
-    if (duration) rows.push({
+    // Only short overnight trips can wrap past midnight on the suburban line.
+    if (duration > 0 && duration <= 4 * 3600000) rows.push({
       start,
       end,
       duration

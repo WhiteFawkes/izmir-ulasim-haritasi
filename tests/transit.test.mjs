@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { clockMs, DAY, dailySchedule, localStations } from '../scripts/izban.js';
+import { clockMs, DAY, dailySchedule, localStations, timetable } from '../scripts/izban.js';
 import { getTrack, interpolate } from '../scripts/track.js';
 import { createMetro } from '../scripts/metro.js';
 
@@ -47,4 +47,14 @@ test('Regional roads and water extend beyond the city center', () => {
     assert.ok(points.some(([x]) => x > 27.9), kind);
     assert.ok(points.some(([, y]) => y < 37.7), kind);
   }
+});
+
+test('İZBAN discards reversed daytime arrivals but keeps overnight journeys', async t => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json([
+    {HareketSaati:'15:40', VarisSaati:'15:05'},
+    {HareketSaati:'23:39', VarisSaati:'00:21'}
+  ]));
+  const rows = await timetable({id:1},{id:15},true);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].duration,42*60000);
 });

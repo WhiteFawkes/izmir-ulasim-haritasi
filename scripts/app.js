@@ -2,7 +2,8 @@
 import { addIzmirMap } from './map.js';
 import { createMetro } from './metro.js';
 import { getTrack, interpolate } from './track.js';
-import { DAY, clockMs, dailySchedule, timetable, localStations, fetchStations } from './izban.js';
+import { DAY, clockMs, dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=3';
+import { piers, activePiers, ferryDate, ferrySchedule, ferryPoint } from './izdeniz.js?v=3';
 import { loadData } from './data.js';
 
 let stations = [],
@@ -82,6 +83,7 @@ map.on('zoomend', updateEdges);
 updateLimits();
 const icon = name => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
 const cityPlaces = addIzmirMap(map, toast);
+map.createPane('vessels').style.zIndex = 660;
 
 function makeTrainIcon(kind) {
   return L.divIcon({
@@ -126,13 +128,19 @@ function labelStations() {
       name
     } = marker.options;
     const pos = map.latLngToContainerPoint(marker.getLatLng());
-    const permanent = endpoint || (onRoute && map.getZoom() >= 11 && !occupied.some(p => Math.abs(p.y - pos.y) < 36 && Math.abs(p.x - pos.x) < 130));
-    if (permanent) occupied.push(pos);
+    const ferry = isFerry();
+    const side = marker.options.side;
+    const offset = side === 'top' ? [0, -17] : [side === 'left' ? -16 : 16, 0];
+    const anchor = ferry ? pos.add(side === 'top' ? [0,-38] : [offset[0]*4,0]) : pos;
+    const eligible = onRoute || (ferry && map.getZoom() >= 13);
+    const permanent = endpoint || (eligible && map.getZoom() >= 11 &&
+      !occupied.some(p => Math.abs(p.y - anchor.y) < (ferry ? 46 : 36) && Math.abs(p.x - anchor.x) < 130));
+    if (permanent) occupied.push(anchor);
     if (marker.getTooltip()?.options.permanent === permanent) continue;
     marker.unbindTooltip().bindTooltip(name, {
       permanent,
-      direction: marker.options.side,
-      offset: [marker.options.side === 'left' ? -16 : 16, 0],
+      direction: side,
+      offset,
       className: 'station-tooltip' + (endpoint ? ' endpoint' : ''),
       opacity: 1
     });
@@ -168,7 +176,11 @@ function selectRoute() {
   return [stations.find(s => s.id === Number($('#from').value)), stations.find(s => s.id === Number($('#to').value))]
 }
 
-function paintMap() {
+const transfers = {1:'Metro', 2:'İZBAN', 5:'İZBAN', 7:'Metro'};
+let ferryNetwork, ferryDay, ferryRoute, ferryRefresh = 0, cancellations = [], partial = false;
+const isFerry = () => mode === 'izdeniz';
+
+function paintMap(trip) {
   stationMarkers.forEach(m => m.remove());
   stationMarkers = [];
   if (routeLine) routeLine.remove();
@@ -176,8 +188,11 @@ function paintMap() {
   routeLine = null;
   const [from, to] = selectRoute();
   if (!from || !to) return;
-  const route = stations.filter(s => from.order >= to.order ? s.order <= from.order && s.order >= to.order : s.order >= from.order && s.order <= to.order).sort((a, b) => from.order >= to.order ? b.order - a.order : a.order - b.order);
-  const track = getTrack(route, trackSegments);
+  const ferry = isFerry();
+  ferryRoute = trip;
+  const route = ferry ? (trip?.ids || []).map(id => stations.find(s => s.id === id)).filter(Boolean)
+    : stations.filter(s => from.order >= to.order ? s.order <= from.order && s.order >= to.order : s.order >= from.order && s.order <= to.order).sort((a, b) => from.order >= to.order ? b.order - a.order : a.order - b.order);
+  const track = !ferry || route.length === trip?.ids.length ? getTrack(route, trackSegments) : null;
   if (track) {
     const latLngs = track.coordinates.map(p => [p.lat, p.lon]);
     routeCasing = L.polyline(latLngs, {
@@ -195,23 +210,25 @@ function paintMap() {
       lineCap: 'round',
       lineJoin: 'round'
     }).addTo(map)
-  } else if (route.length > 1) toast('Bu güzergâh için ray geometrisi yüklenemedi.');
+  } else if (!ferry && route.length > 1) toast('Bu güzergâh için ray geometrisi yüklenemedi.');
   for (const s of stations) {
     const endpoint = s === from || s === to,
       onRoute = route.includes(s);
-    const transfer = mode === 'metro' ? [5, 6].includes(s.id) : [21, 35].includes(s.id);
+    const transfer = ferry ? transfers[s.id] : mode === 'metro' ? [5, 6].includes(s.id) : [21, 35].includes(s.id);
     const pin = L.divIcon({
       className: '',
       html: '<span class="station-pin ' + (transfer ? 'transfer ' : '') + (endpoint ? 'selected' : onRoute ? '' : 'outside') + '"></span>',
       iconSize: [24, 24]
     });
-    const marker = L.marker([s.lat, s.lon], {
+    const landing = ferry && track && endpoint ? track.coordinates[s === from ? 0 : track.coordinates.length-1] : s;
+    const marker = L.marker([landing.lat, landing.lon], {
       icon: pin,
       endpoint,
       onRoute,
-      name: escapeHtml(s.name) + (transfer ? ' · Aktarma' : ''),
+      name: escapeHtml(s.name) + (transfer ? ferry ? '<small>' + transfer + '</small>' : ' · Aktarma' : ''),
       title: s.name,
-      side: s.lon > (from.lon + to.lon) / 2 ? 'left' : 'right',
+      side: ferry ? ([2,5].includes(s.id) ? 'top' : [1,3,4,1019].includes(s.id) ? 'left' : 'right') :
+        s.lon > (from.lon + to.lon) / 2 ? 'left' : 'right',
       zIndexOffset: endpoint ? 700 : onRoute ? 100 : 0
     }).addTo(map);
     marker.on('click', () => {
@@ -222,9 +239,10 @@ function paintMap() {
     });
     stationMarkers.push(marker);
   }
-  stationMarkers.sort((a, b) => Number(b.options.endpoint) - Number(a.options.endpoint));
+  stationMarkers.sort((a, b) => Number(b.options.endpoint) - Number(a.options.endpoint) ||
+    Number(b.options.onRoute) - Number(a.options.onRoute));
   labelStations();
-  cityPlaces.setStations(stationMarkers);
+  cityPlaces.setStations(stationMarkers, ferry);
   activeTrack = track;
   updateTrainMarkers(track);
 }
@@ -248,11 +266,11 @@ function chooseCurrent() {
   for (const train of schedule) {
     if (train.depart < at) {
       previous = train;
-      if (at < train.arrive) passed.push(train);
+      if (train.arrive !== null && at < train.arrive) passed.push(train);
       continue;
     }
     if (upcoming.length >= 5 && train.depart - at > approachWindow) break;
-    const point = train.stops ? metro.position(train, at) : train.depart === at && activeTrack ? interpolate(activeTrack, 0) : inboundPoint(train.depart, at);
+    const point = isFerry() ? ferryPoint(train, at) : train.stops ? metro.position(train, at) : train.depart === at && activeTrack ? interpolate(activeTrack, 0) : inboundPoint(train.depart, at);
     if (upcoming.length < 5 || point) upcoming.push({
       ...train,
       point
@@ -328,7 +346,7 @@ function inboundPoint(depart, at) {
 function updateTrainMarkers(track, state) {
   trainMarkers.forEach(m => m.remove());
   trainMarkers = [];
-  if (!showTrain || !track || !schedule.length) return;
+  if (!showTrain || (!track && !isFerry()) || !schedule.length) return;
   const {
     passed,
     upcoming,
@@ -342,11 +360,19 @@ function updateTrainMarkers(track, state) {
       zIndexOffset,
       label
     } = trainStyles[kind];
+    if (!point) return;
+    const boat = isFerry() && L.divIcon({
+      className: '',
+      html: '<div class="train-symbol train-pin ' + (kind === 'following' ? 'secondary' : kind) +
+        (train.car ? ' car' : '') + '" style="--heading:' + point.heading + 'deg"></div>',
+      iconSize: [40,40]
+    });
     const marker = L.marker([point.lat, point.lon], {
-      icon,
+      pane: boat ? 'vessels' : 'markerPane',
+      icon: boat || icon,
       zIndexOffset
     }).addTo(map);
-    const text = label + ' · ' + from.name + ' ' + fmtTime(train.depart) + ' → ' + to.name + ' ' + fmtTime(train.arrive);
+    const text = (isFerry() ? (train.car ? 'Arabalı vapur' : 'Yolcu vapuru') : label) + ' · ' + from.name + ' ' + fmtTime(train.depart) + ' → ' + to.name + ' ' + fmtTime(train.arrive);
     marker.bindTooltip(escapeHtml(text), {
       className: 'train-tip',
       direction: 'top',
@@ -355,7 +381,7 @@ function updateTrainMarkers(track, state) {
     trainMarkers.push(marker);
   }
   for (const train of passed) {
-    mark(train, train.stops ? metro.position(train, at) : interpolate(track, (at - train.depart) / (train.arrive - train.depart)), 'passed');
+    mark(train, isFerry() ? ferryPoint(train, at) : train.stops ? metro.position(train, at) : interpolate(track, (at - train.depart) / (train.arrive - train.depart)), 'passed');
   }
   upcoming.forEach((train, index) => {
     if (train.point) mark(train, train.point, index ? 'following' : 'next');
@@ -365,7 +391,8 @@ function updateTrainMarkers(track, state) {
 let activeTrack = null,
   requestId = 0,
   loadingApproaches = false;
-const times = t => fmtTime(t.depart) + ' ' + icon('arrow') + ' ' + fmtTime(t.arrive);
+const times = t => fmtTime(t.depart) + ' ' + icon('arrow') + ' ' +
+  (t.arrive === null ? '<span title="Varış saati doğrulanamadı">—</span>' : fmtTime(t.arrive));
 const empty = message => '<div class="empty">' + message + '</div>';
 
 function waitTime(ms) {
@@ -382,33 +409,91 @@ function drawSchedule() {
     previous,
     at
   } = state;
+  if (isFerry()) {
+    const target = upcoming[0] || state.passed.at(-1);
+    if (target !== ferryRoute) paintMap(target);
+  }
   const elapsed = previous ? Math.floor((at - previous.depart) / 60000) * 60000 : 0;
   const previousRow = previous ?
     `<div class="previous-trip"><span>Önceki sefer · ${fmtTime(previous.depart)}</span><span>${elapsed?waitTime(elapsed)+' önce kalktı':'Az önce kalktı'}</span></div>` : '';
   const rows = upcoming.slice(0, 5).map((train, index) => {
     const left = train.depart - at;
     const label = train.depart >= DAY ? 'Yarın · ' : '';
-    const direction = train.terminal ? escapeHtml(train.terminal) + ' yönü' : '';
+    const direction = train.arrive === null ? 'Varış belirsiz' : isFerry() ? (train.car ? 'Arabalı vapur' : train.via.length ?
+      escapeHtml(train.via.join(' → ')) + ' üzerinden' : train.ids.length ? 'Direkt vapur' : 'Yolcu vapuru') : train.terminal ? escapeHtml(train.terminal) + ' yönü' : '';
     const detail = index ? (direction || 'Kalkış → Varış') : 'Sıradaki sefer';
     return `<div class="trip ${index?'following':'trip-card'}">
-      <span class="train-symbol${index?' secondary':''}" aria-hidden="true"></span>
+      <span class="train-symbol${train.car?' car':''}${index?' secondary':''}" aria-hidden="true"></span>
       <div><b>${times(train)}</b><small>${label}${!index&&direction?'<span class="next-label">'+detail+'</span><span class="compact-direction">'+direction+'</span>':detail}</small>${!index&&direction?'<small class="direction">'+direction+'</small>':''}</div>
       <strong>${waitTime(left)}${left?' kaldı':''}</strong>
     </div>`;
   });
   const first = upcoming[0];
   const unavailable = first && !loadingApproaches && !first.point;
-  const hint = unavailable ? '<p class="position-note">Sıradaki trenin konumu henüz tahmin edilemiyor.</p>' : '';
+  let hint = '';
+  if (isFerry() && first && !activeTrack) {
+    hint = '<p class="position-note">Bu seferin güzergâhı doğrulanamadı.</p>';
+  } else if (!isFerry() && unavailable) {
+    hint = '<p class="position-note">Sıradaki trenin konumu henüz tahmin edilemiyor.</p>';
+  }
   const warning = mode === 'metro' && metro.hasMismatch && first ? '<p class="position-note">Saatler tahminidir. Bazı saatlerde işletmenin duyurduğu sefer sıklığı farklıdır.</p>' : '';
-  const summary = previousRow + (rows.length ? rows[0] + hint + warning + rows.slice(1).join('') : empty(mode === 'metro' ? 'Bu tarih için geçerli Metro seferi bulunamadı.' : 'Bu güzergâh için sefer bulunamadı.'));
+  const notices = cancellations.filter(t => t.depart >= at - 1800000 && t.depart <= (upcoming[4]?.depart ?? DAY*2))
+    .map(t => '<p class="cancellation">' + (t.depart >= DAY ? 'Yarın ' : '') + fmtTime(t.depart) + ' seferi iptal edildi.' +
+      (t.reason ? ' ' + escapeHtml(t.reason) : '') + '</p>').join('');
+  const incomplete = partial ? '<p class="position-note">Bazı sefer bilgileri alınamadı. Yenilemeyi dene.</p>' : '';
+  const noTrips = isFerry() ? 'Bu iskeleler arasında uygun sefer bulunamadı.' :
+    mode === 'metro' ? 'Bu tarih için geçerli Metro seferi bulunamadı.' : 'Bu güzergâh için sefer bulunamadı.';
+  const summary = previousRow + notices + incomplete +
+    (rows.length ? rows[0] + hint + warning + rows.slice(1).join('') : empty(noTrips));
   if ($('#current-trip').innerHTML !== summary) $('#current-trip').innerHTML = summary;
   updateTrainMarkers(activeTrack, state);
 }
+async function loadFerries(from, to, id, refresh) {
+  ferryDay = ferryDate();
+  ferryRefresh = Date.now() + 120000;
+  const at = clockMs(izmirTime.format(new Date()));
+  const show = result => {
+    if (id !== requestId) return false;
+    displayFerries(result, from);
+    return true;
+  };
+  const result = await ferrySchedule(from, to, stations, trackSegments, ferryDay, at, refresh, undefined, show);
+  if (result && id === requestId) {
+    partial = result.partial;
+    drawSchedule();
+  }
+}
+
+function displayFerries(result, from) {
+  schedule = result.trips.filter(t => !t.cancelled);
+  cancellations = result.trips.filter(t => t.cancelled);
+  partial = result.partial;
+  approachWindow = 3600000;
+  for (const option of $('#to').options) {
+    const id = Number(option.value);
+    option.disabled = id === from.id || (!partial && result.destinations.size > 0 && !result.destinations.has(id));
+  }
+  drawSchedule();
+}
+
 async function loadSchedule(event) {
   const [from, to] = selectRoute();
   if (!from || !to) return;
+  if (isFerry() && from === to) {
+    const last = lines.izdeniz.selection[0];
+    $('#to').value = last !== String(from.id) ? last : stations.find(s => s !== from).id;
+    return loadSchedule();
+  }
+  if (isFerry()) lines.izdeniz.selection = [String(from.id), String(to.id)];
   const id = ++requestId;
   if (mode === 'metro') metroDay = metro.today();
+  cancellations = [];
+  partial = false;
+  if (isFerry()) {
+    for (const option of $('#to').options) {
+      option.disabled = false;
+    }
+  }
   schedule = [];
   approaches = [];
   approachWindow = 0;
@@ -426,7 +511,10 @@ async function loadSchedule(event) {
   }
   $('#current-trip').innerHTML = empty('Sefer saatleri yükleniyor…');
   try {
-    const rows = await timetable(from, to, event?.currentTarget === $('#refresh'));
+    const refresh = event?.currentTarget === $('#refresh');
+    if (isFerry() && refresh && !ferryNetwork) initFerries();
+    if (isFerry()) return await loadFerries(from, to, id, refresh);
+    const rows = await timetable(from, to, refresh);
     if (id !== requestId) return;
     schedule = dailySchedule(rows);
     const origin = from.order > to.order ? stations[0] : stations.at(-1);
@@ -439,7 +527,16 @@ async function loadSchedule(event) {
     $('#current-trip').innerHTML = empty('Sefer saatleri alınamadı. Yenile düğmesiyle tekrar deneyebilirsin.');
   }
 }
+const railSource = $('.source span').textContent;
 const lines = {
+  izdeniz: {
+    stations: piers(),
+    features: [],
+    selection: ['3', '5'],
+    color: '#007f86',
+    title: 'İZDENİZ',
+    url: 'https://acikveri.bizizmir.com/tr/dataset/vapur-hareket-saatleri'
+  },
   izban: {
     selection: ['1', '15'],
     color: '#0965df',
@@ -464,6 +561,13 @@ function switchLine(next) {
   stations = line.stations;
   trackSegments = line.features;
   $('main').classList.toggle('metro', mode === 'metro');
+  $('main').classList.toggle('izdeniz', isFerry());
+  if (isFerry() && !ferryNetwork) initFerries();
+  $('#show-stops').lastChild.textContent = isFerry() ? 'İskeleler' : 'İstasyonlar';
+  $('#show-train').innerHTML = isFerry() ? icon('boat') + 'Tahmini vapurlar' : icon('train') + 'Tahmini trenler';
+  $('.legend span').lastChild.textContent = isFerry() ? 'İskele' : 'İstasyon';
+  $('.source span').textContent = isFerry() ?
+    'Süreler seçtiğin iskeleden kalkışa kalan zamanı gösterir. Vapur konumları tarifeden tahmin edilir. Yalnızca bildirilen iptaller gösterilir. İZBAN ve Metro bağlantıları yürüyüş gerektirebilir.' : railSource;
   for (const button of document.querySelectorAll('.modes button')) {
     button.setAttribute('aria-pressed', String(button.id === next));
   }
@@ -501,15 +605,68 @@ async function initMetro() {
     toast('Metro verileri yüklenemedi. Sayfayı yenileyin.')
   }
 }
+let loadingFerries = false;
+async function initFerries() {
+  if (loadingFerries) return;
+  loadingFerries = true;
+  const line = lines.izdeniz;
+  try {
+    const geo = await loadData('izdeniz-track.geojson');
+    if (!geo.features?.length) throw Error('Missing ferry routes');
+    const local = piers(geo.features);
+    ferryNetwork = L.geoJSON(geo, {interactive:false, style:{
+      color:'#268e96', weight:2.2, opacity:.38, dashArray:'5 6'
+    }}).addTo(map).bringToBack();
+    line.features = geo.features;
+    for (const pier of line.stations) {
+      const landing = local.find(p => p.id === pier.id);
+      if (landing) Object.assign(pier, {lat:landing.lat, lon:landing.lon});
+    }
+    if (isFerry()) {
+      trackSegments = line.features;
+      loadSchedule();
+    }
+  } catch {
+    if (isFerry()) toast('Vapur rotaları yüklenemedi. Sefer saatlerini görüntüleyebilirsin.');
+  } finally {
+    loadingFerries = false;
+  }
+}
+
+async function refreshPiers() {
+  const line = lines.izdeniz;
+  try {
+    const updated = await activePiers(line.features);
+    if (updated.length < 2) return;
+    line.stations = updated;
+    if (!line.selection.every(id => updated.some(p => p.id === Number(id)))) {
+      line.selection = updated.slice(0,2).map(p => String(p.id));
+    }
+    if (isFerry()) {
+      stations = updated;
+      fillSelects();
+      loadSchedule();
+    }
+  } catch {
+    // Keep the bundled pier list when the municipality service is offline.
+  }
+}
+$('#izdeniz').onclick = () => switchLine('izdeniz');
 $('#metro').onclick = () => switchLine('metro');
 $('#izban').onclick = () => switchLine('izban');
 async function init() {
   stations = localStations();
+  Object.assign(lines.izban, {stations, features:trackSegments});
+  fillSelects();
+  initFerries();
+  refreshPiers();
+  initMetro();
+  const railStations = stations;
   try {
     const geo = await loadData('izban-track.geojson');
-    trackSegments = geo.features;
+    lines.izban.features = geo.features;
     drawNetwork(geo, '#589bf1');
-    for (const feature of trackSegments) {
+    for (const feature of geo.features) {
       const {
         fromId,
         toId
@@ -519,7 +676,7 @@ async function init() {
           [fromId, coords[0]],
           [toId, coords.at(-1)]
         ]) {
-        const station = stations.find(s => s.id === id);
+        const station = railStations.find(s => s.id === id);
         if (station) Object.assign(station, {
           lon,
           lat
@@ -529,13 +686,10 @@ async function init() {
   } catch {
     toast('Ray hattı yüklenemedi. Haritayı web sunucusu üzerinden açın.')
   }
-  Object.assign(lines.izban, {
-    stations,
-    features: trackSegments
-  });
-  fillSelects();
-  loadSchedule();
-  initMetro();
+  if (mode === 'izban') {
+    trackSegments = lines.izban.features;
+    loadSchedule();
+  }
   async function refreshStations() {
     try {
       const updated = await fetchStations();
@@ -554,8 +708,16 @@ async function init() {
   refreshStations();
   setInterval(refreshStations, 15 * 60 * 1000);
   setInterval(() => {
-    if (mode === 'metro' && metroDay !== metro.today()) loadSchedule();
-    else if (schedule.length) drawSchedule();
+    if ((mode === 'metro' && metroDay !== metro.today()) || (isFerry() && ferryDay !== ferryDate())) loadSchedule();
+    else if (isFerry() && !document.hidden && Date.now() >= ferryRefresh) {
+      const [from,to] = selectRoute();
+      const id = ++requestId;
+      loadFerries(from,to,id,false).catch(() => {
+        if (requestId !== id) return;
+        partial = true;
+        drawSchedule();
+      });
+    } else if (schedule.length) drawSchedule();
   }, 5000);
 }
 $('#from').onchange = $('#to').onchange = $('#refresh').onclick = loadSchedule;

@@ -230,6 +230,7 @@ export function addIzmirMap(map, notify) {
   const fixedTypes = new Set(['gar', 'clock', 'park', 'square']);
   const fixedMarkers = new Map();
 
+  let ferryMode = false;
   function pinLandmarks(z, used, all) {
     const sizes = new Map();
     // Reserve the exact coordinates of fixed landmarks before arranging nearby icons.
@@ -239,6 +240,11 @@ export function addIzmirMap(map, notify) {
       const [min, lat, lon, name, type] = place;
       const fixed = fixedTypes.has(type);
       const existing = fixedMarkers.get(place);
+      if (ferryMode && type === 'pier') {
+        existing?.remove();
+        fixedMarkers.delete(place);
+        continue;
+      }
       const p = map.project([lat, lon], z);
       const size = Math.min(type === 'pier' ? 21 : 38, Math.max(7, Math.round(16 * 2 ** ((z - 10) / (z < 10 ? 1 : 4)))));
       const height = Math.round(size * 1.2);
@@ -361,13 +367,14 @@ export function addIzmirMap(map, notify) {
       });
       if (marker.getTooltip()?.options.permanent) {
         const width = marker.options.title.length * 8 + 24;
-        const l = marker.options.side === 'left' ? x - width - 16 : x + 16;
+        const above = marker.options.side === 'top';
+        const l = above ? x - width / 2 : marker.options.side === 'left' ? x - width - 16 : x + 16;
         used.push({
           station: true,
           l,
           r: l + width,
-          t: y - 16,
-          b: y + 16
+          t: above ? y - 61 : y - 16,
+          b: above ? y - 16 : y + 16
         });
       }
     }
@@ -376,6 +383,7 @@ export function addIzmirMap(map, notify) {
     const visible = new Set();
     for (const place of places) {
       const [min, lat, lon, name, type] = place;
+      if (ferryMode && type === 'pier') continue;
       const picture = drawings[type],
         pier = type === 'pier',
         gulf = type === 'gulf';
@@ -427,7 +435,8 @@ export function addIzmirMap(map, notify) {
   map.on('zoomend', () => requestAnimationFrame(showPlaces));
   showPlaces();
   return {
-    setStations(markers) {
+    setStations(markers, ferry = false) {
+      ferryMode = ferry;
       stations = markers;
       showPlaces()
     }
