@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 147">
+<title>İzmir Ulaşım — ESHOT</title>
+<defs>
+  <linearGradient id="sky"><stop stop-color="#fff"/><stop offset=".29" stop-color="#fafdff"/><stop offset=".7" stop-color="#c8e8fc"/><stop offset="1" stop-color="#c0e6ff"/></linearGradient>
+  <linearGradient id="bay"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#87ceef"/></linearGradient>
+  <linearGradient id="metal"><stop stop-color="#fff"/><stop offset=".22" stop-color="#e9eff3"/><stop offset=".4" stop-color="#c5cfd9"/><stop offset="1" stop-color="#cdd5de"/></linearGradient>
+  <linearGradient id="glass" x2=".6" y2="1"><stop stop-color="#7392a6"/><stop offset="1" stop-color="#314458"/></linearGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0h420v147H0z"/>
+<circle cx="306" cy="56" r="28" fill="#fffad7"/>
+<path fill="white" opacity=".8" d="M310 37q6-6 17-6 11-19 34-4 14 0 23 10ZM123 59q34-28 60-7 14-1 21 7Z"/>
+<path fill="#91bbde" opacity=".22" d="M100 90 158 66l22 7 18-6 52 18v18H100Z"/>
+<path fill="#82aacd" opacity=".31" d="M147 103V92h13v-6h8v12h6v-9h8v9h7V83h6v15h23V78h7v19h23v6Z"/>
+<path fill="url(#bay)" d="M70 103h191v44H70z"/>
+<path stroke="white" opacity=".65" stroke-linecap="round" d="M130 108h77m-14 5h43m-90 5h70m-25 8h45m-95 6h70"/>
+<path stroke="#426887" stroke-width="1.6" stroke-linecap="round" fill="none" d="M226 32q6-1 8 4 2-6 8-7m30-7q4-1 6 2 2-5 7-5m-34 25q4-1 6 2 2-5 7-5"/>
+<path fill="#90b6d3" d="M197 102v-9l6-5v-4h-2v-1h3V67h-4v-2h4V54l5-10 5 10v11h4v2h-4v16h3v1h-2v4l6 5v9h-9v-6q-3-6-6 0v6Zm10-20h4V72q-2-5-4 0Z" fill-rule="evenodd"/>
+<circle cx="209" cy="59" r="3.7" fill="white"/>
+<path stroke="#90b6d3" d="M209 39v6m0 11v3l2 1"/>
+<path fill="#a9bac5" d="M126 147 420 94v53Z"/>
+<path fill="#fff" d="M186 147l234-49v2l-211 47Zm122 0 57-15v3l-41 12Zm85-22 27-7v3l-26 7Z"/>
+<path fill="#425370" opacity=".38" d="m208 141 212-42v15l-120 31Z"/>
+<path fill="#142b3c" d="M233 125v10q1 5 53 5l134-34V87Z"/>
+<path fill="url(#metal)" d="M227 127V62q0-10 13-11l165-22 15 1v72l-134 33h-47q-12-1-12-8"/>
+<path fill="#168367" d="M229 58q2-7 11-7l165-23 15 1v8L289 59Z"/>
+<g transform="matrix(1 -.224 0 1 290 59)">
+ <path fill="#118260" d="M0 35h130v35H0z"/>
+ <path fill="#1d3342" d="M0 3h130v37H0z"/>
+ <path fill="url(#glass)" d="M30 7h22v29H30zm25 0h22v29H55zm25 0h20v29H80zm23 0h27v29h-27z"/>
+ <path stroke="#82b3c8" d="M30 16h70m3 0h27"/>
+ <path fill="#162b3b" d="M3 6h24v60H3zm98 0h23v60h-23Z"/>
+ <path fill="#466478" d="M6 9h8v46H6zm10 0h8v46h-8zm88 0h8v46h-8zm10 0h7v46h-7Z"/>
+ <path fill="#eaf7ed" d="M27 43h74v4H27z"/>
+ <text fill="white" font-size="7" font-weight="bold" font-family="Arial" x="53" y="59">ESHOT</text>
+ <g fill="#182433" stroke="#38475a" stroke-width="2">
+  <ellipse cx="39" cy="69" rx="8" ry="12"/><ellipse cx="92" cy="69" rx="8" ry="12"/>
+ </g>
+ <g fill="#acbec9"><ellipse cx="39" cy="69" rx="4" ry="7"/><ellipse cx="92" cy="69" rx="4" ry="7"/></g>
+</g>
+<rect x="226" y="52" width="64" height="83" rx="9" fill="#0f8765"/>
+<rect x="227" y="56" width="62" height="58" rx="7" fill="#172f40"/>
+<path fill="url(#glass)" d="M231 71h54v34q-27 5-54 0Z"/>
+<path fill="#d4f5ff" opacity=".23" d="M231 71h34l-31 34h-3Z"/>
+<path stroke="#192f3f" stroke-width="1.5" d="m239 105 13-12m13 12 13-12"/>
+<path fill="none" stroke="#263f51" stroke-width="3" stroke-linecap="round" d="M230 69h-9v8m67-8h7v8"/>
+<text x="235" y="66" font-family="Arial" font-size="5.5" letter-spacing=".4" font-weight="bold" fill="#ffd58f">446 BOSTANLI</text>
+<path fill="#e9f2f4" d="M226 112q29 9 64 0v12h-64Z"/>
+<path stroke="#143a43" stroke-width="6" stroke-linecap="round" d="m232 118 9 2m34 0 9-2"/>
+<path stroke="#fffdd3" stroke-width="2.5" stroke-linecap="round" d="m232 118 8 2m36 0 8-2"/>
+<rect x="250" y="127" width="16" height="4" rx="1" fill="white"/>
+<svg x="22" y="31" width="29" height="29" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#087952"/>
+  <path fill="#fff" d="M32 4 42 17h-2v11h5v4H19v-4h5V17h-2Z"/>
+  <circle cx="32" cy="21" r="6" fill="#087952"/>
+  <path d="M32 17v4l3 2" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="16" y="30" width="32" height="22" rx="7" fill="white"/>
+  <rect x="20" y="33" width="24" height="9" rx="3" fill="#087952"/>
+  <path d="m24 50-6 8m22-8 6 8" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#087952"><circle cx="23" cy="47" r="2.5"/><circle cx="41" cy="47" r="2.5"/></g>
+</svg>
+<g font-family="Arial, sans-serif" fill="#12213b">
+  <text x="58" y="52" font-weight="bold" font-size="17" letter-spacing="-.5">İzmir Ulaşım</text>
+  <text x="22" y="110" font-weight="900" font-size="40" stroke="#12213b" stroke-width="1.2" letter-spacing="-1.2">ESHOT</text>
+  <text x="22" y="135" font-size="14" fill="#576377">Otobüs hatları</text>
+</g>
+</svg>

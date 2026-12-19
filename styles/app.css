@@ -147,6 +147,31 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .tramvay .station-tooltip small,.izdeniz .station-tooltip small{display:block;font-size:10px;letter-spacing:.04em;opacity:.85}
 .izdeniz .station-pin.transfer{outline-color:#2f6571}
 .cancellation{color:#a62d22;background:#fff0ea;border-radius:10px;font-size:13px;padding:8px 10px;margin:0 0 6px}
+.eshot{--blue:#087952}
+.eshot .refund,#bus-line[hidden]{display:none}
+.eshot .train-symbol:not(.secondary,.passed){background:var(--blue)}
+.eshot .train-symbol.secondary,.eshot .trip-card strong,.eshot .direction{color:var(--blue)}
+.eshot .train-symbol::before{-webkit-mask-image:url(../assets/icons/bus.svg);mask-image:url(../assets/icons/bus.svg)}
+.eshot .station-pin.transfer{outline-color:#405b74}
+.eshot .station-pin.outside,.eshot .route:before{border-color:#70b39c}
+.eshot .station-tooltip small{display:block;font-size:10px}
+.eshot .trip-card,.eshot .empty,.eshot button:hover:not(.active){background:#e6f6ef}
+.eshot .trip b{font-size:14px}
+.eshot .trip strong{flex-shrink:0;max-width:31%}
+#bus-line,.bus-results button{width:100%;justify-content:flex-start;text-align:left;gap:10px;font-size:13px;font-weight:650}
+#bus-line{grid-column:1/-1;height:44px;border-radius:14px;border:1px solid #d3e7df;margin-bottom:10px;padding:0 12px 0 7px}
+#bus-line span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bus-line svg{margin-left:auto;color:var(--blue);width:18px;flex:none}
+#bus-line b,.bus-results b{color:white;background:var(--blue);padding:5px 6px;min-width:42px;text-align:center;border-radius:9px;font-size:14px}
+#bus-picker{color:var(--ink);width:min(460px,94vw);padding:0 18px 12px;border:0;border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+#bus-picker::backdrop{background:#10243d55;backdrop-filter:blur(4px)}
+.bus-head{display:flex;align-items:center;justify-content:space-between;height:60px}
+.bus-close{height:44px;color:var(--blue);font-weight:600}
+#bus-picker input{display:block;width:100%;padding:12px;border:0;border-radius:13px;background:#f0f4f7;font:inherit;color:inherit}
+.bus-results{height:min(53dvh,460px);overflow:auto;overscroll-behavior:contain;margin-top:12px;font-size:14px}
+.bus-results button{min-height:56px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.bus-results small{display:block;font-size:12px;font-weight:500;color:var(--gray);margin-top:4px}
+#bus-picker[aria-busy] .bus-results,#bus-line[aria-busy]{opacity:.6;cursor:progress}
 @media(max-width:950px){
  main{--edge:14px;--width:340px}
  .content{padding:12px 15px}
@@ -154,8 +179,8 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 }
 @media(max-width:760px),(max-height:500px) and (max-width:1000px){
  main{--inset:0px;--safe:env(safe-area-inset-bottom,0px);--notice:28px;--sheet:calc(206px + var(--notice) + var(--safe));--top:calc(9px + env(safe-area-inset-top,0px));--right:calc(10px + env(safe-area-inset-right,0px))}
- main.tramvay{--notice:46px}
- #tram-line{height:39px;margin-bottom:7px}
+ main.tramvay,main.eshot{--notice:46px}
+ #tram-line,#bus-line:not([hidden]){height:39px;margin-bottom:7px}
  .tramvay .tools button{padding-inline:5px;font-size:12px}
  main.metro,main.izdeniz{--notice:0px}
  .refund{grid-column:1/-1;grid-row:3;font-size:12px;padding:3px;margin:5px 0 0}
@@ -171,7 +196,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .sheet-head:before{content:"";position:absolute;top:6px;left:calc(50% - 19px);width:38px;height:4px;border-radius:6px;background:#d0d6df}
  .modes{flex:1;max-width:340px;margin:0;padding:3px;border-radius:13px}
  .modes button{min-height:34px;font-size:13px}
- .modes button:last-child{flex:1.18}
+ .modes button:nth-child(4){flex:1.18}
  .izdeniz .tools button{padding-inline:7px}
  .izdeniz .trip-card b{font-size:14px}
  main.izdeniz:not(.details) .cancellation{font-size:12px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:1/-1}
@@ -223,7 +248,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .tools,.zoom,#mobile-map{background:white}
  .tools button:not(.active):hover,#mobile-map:hover,.zoom button:hover{background:white}
 }
-@media(max-width:425px){
+@media(max-width:480px){
  .sheet-head{gap:5px}
  #sheet-toggle{min-width:40px}
  #sheet-toggle span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -232,7 +257,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 @media(max-width:365px){
  .modes button{font-size:11.5px}
  .sheet-head{gap:4px}
- .tramvay .trip-card .train-symbol{display:none}
+ .eshot .trip-card .train-symbol,.tramvay .trip-card .train-symbol{display:none}
  .izdeniz .tools button{padding-inline:5px}
  .tools button{padding:0 7px;font-size:12px;gap:4px}
  .tools svg{width:17px}
@@ -249,5 +274,11 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  main:not(.details) #current-trip{margin-top:0}
  .details .panel{height:95%}
  .metro .trip-card .train-symbol{display:none}
+}
+@media(max-width:350px){
+ .modes button{font-size:10.5px}
+ .modes{padding:2px}
+ .content{padding-inline:9px}
+ #sheet-toggle{min-width:32px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}

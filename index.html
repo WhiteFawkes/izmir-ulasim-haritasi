@@ -7,12 +7,12 @@
   <meta name="color-scheme" content="only light">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="İZBAN, Metro, İZDENİZ ve Tramvay seferlerini ve tahmini araç konumlarını haritada takip edin.">
+  <meta name="description" content="İZBAN, Metro, İZDENİZ, Tramvay ve ESHOT seferlerini ve tahmini araç konumlarını haritada takip edin.">
   <title>İzmir Ulaşım — İZBAN</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=tram-1">
+  <link rel="stylesheet" href="styles/app.css?v=eshot-1">
 </head>
 <body>
   <svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="17" rx="5"/><path d="M4 12h16M9 6h6M9 19l-3 3m9-3 3 3M9 15h.1m5.9 0h.1"/></symbol>
@@ -22,13 +22,15 @@
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 13h16M10 6h4M7 19v2m10-2v2M8 16h.1m7.9 0h.1"/></symbol>
 <symbol id="i-fit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
 <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6M4 14v6h6"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 10h6V4m4 0v6h6m0 4h-6v6M4 14h6v6"/></symbol>
 <symbol id="i-stops" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="7" r="3"/><path d="M9 17h8a2.5 2.5 0 0 0 0-5H7a2.5 2.5 0 0 1 0-5h8"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></symbol></svg>
   <main>
-    <div id="map" aria-label="İZBAN, Metro, İZDENİZ ve Tramvay hatları ve tahmini araç konumları"></div>
+    <div id="map" aria-label="İZBAN, Metro, İZDENİZ, Tramvay ve ESHOT hatları ve tahmini araç konumları"></div>
     <div class="tools glass">
       <button id="show-stops" aria-pressed="false"><svg aria-hidden="true"><use href="#i-stops"/></svg>İstasyonlar</button>
       <button id="show-train" class="active" aria-pressed="true"><svg aria-hidden="true"><use href="#i-train"/></svg>Tahmini trenler</button>
@@ -56,9 +58,13 @@
             <button id="metro" aria-pressed="false" disabled>Metro</button>
             <button id="izdeniz" aria-pressed="false">İZDENİZ</button>
             <button id="tramvay" aria-pressed="false">Tramvay</button>
+            <button id="eshot" aria-pressed="false">ESHOT</button>
           </div>
           <button id="sheet-toggle" aria-expanded="false" aria-controls="current-trip"><span>Seferler</span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
         </div>
+        <button id="bus-line" aria-label="Otobüs hattı seç" aria-haspopup="dialog" hidden>
+          <b></b><span></span><svg aria-hidden="true"><use href="#i-search"/></svg>
+        </button>
         <select id="tram-line" aria-label="Tramvay hattı" hidden></select>
         <div class="route">
           <label>Nereden<select id="from"></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
@@ -71,9 +77,14 @@
         <p class="source"><span>Süreler seçtiğin istasyondan kalkışa kalan zamanı gösterir. Tren konumları tarifeden tahmin edilir. Gecikmeler ve iptaller gösterilmez.</span><br><a href="https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri" target="_blank" rel="noreferrer">İzmir Büyükşehir Belediyesi · Açık Veri ↗</a></p>
       </div>
     </aside>
+    <dialog id="bus-picker" aria-labelledby="bus-title">
+      <div class="bus-head"><h2 id="bus-title">Otobüs hatları</h2><button class="bus-close">Kapat</button></div>
+      <input type="search" placeholder="Hat numarası, hat adı veya durak" aria-label="Hat veya durak ara" autocomplete="off" autofocus>
+      <div class="bus-results"></div>
+    </dialog>
     <div id="toast" role="status"></div>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=tram-1"></script>
+  <script type="module" src="scripts/app.js?v=eshot-1"></script>
 </body>
 </html>

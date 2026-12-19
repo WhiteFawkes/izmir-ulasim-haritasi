@@ -5,7 +5,7 @@
 > **Belediyeler, kamu kurumları ve ticari kuruluşlar, önceden yazılı izin almadan projeyi kendi sistemlerinde, ürünlerinde veya hizmetlerinde kullanamaz.**
 > [İzin talep et](mailto:buraksuzmetas@hotmail.com) · [Kullanım koşulları](#license--lisans-ve-kullanım-koşulları)
 
-İZBAN, Metro M1, İZDENİZ veya Tramvay için iki istasyon ya da iskele seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. İZBAN’da mavi, Metro’da kırmızı simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
+İZBAN, Metro M1, İZDENİZ, Tramvay veya ESHOT için iki istasyon ya da iskele seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. İZBAN’da mavi, Metro’da kırmızı simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
 
 **Tren konumları tahminidir.** İZBAN için uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
 
@@ -34,6 +34,16 @@ Proje kökünde `python tools/update_tramvay.py` komutu `data/tramvay-schedule.j
 Yolcu vapuru için Bostanlı → Alsancak, arabalı vapur için Bostanlı → Üçkuyular seçilebilir. Karşı yönde de çalışır. Turkuaz çizgi sıradaki seferin güzergâhını, kesikli çizgiler diğer deniz bağlantılarını gösterir. Her bağlantıda her gün sefer olmayabilir. İskelelerdeki İZBAN ve Metro bağlantıları yürüyüş gerektirebilir.
 
 [İZDENİZ sefer saatleri](https://acikveri.bizizmir.com/tr/dataset/vapur-hareket-saatleri) ve [iskeleler](https://acikveri.bizizmir.com/tr/dataset/izdeniz-vapur-iskeleleri) [belediyenin API’sinden](https://openfiles.izmir.bel.tr/470532/docs/izdeniz-WebServisKullanimDokumani_1.0.pdf) alınır. İskele kalkış listesi, iki iskele arasındaki tarife ve ara iskele saatleri eşleştirilir. Gemi konumu, doğrulanabilen bölümlerde tarifeye göre tahmin edilir. Gerçek GPS veya AIS verisi kullanılmaz. Yalnızca servisin açıkça bildirdiği iptaller geri sayımdan çıkarılır. Özel gün tarifeleri ve anlık değişiklikler eksik olabilir.
+
+## ESHOT
+
+**ESHOT** sekmesi 446 hattında İlkevler → Bostanlı İskele seçimiyle açılır. Hat başlığına dokunup hat numarası, hat adı, durak adı veya durak kodu girin. Örneğin `21056` İlkevler durağıdır. Dönüşte karşı peronun kodu `21055` olur. Yalnızca seçtiğiniz hattın yol çizgileri yüklenir. Geçerli bir durak çifti seçtiğinizde kalın yeşil çizgi gideceğiniz bölümü gösterir.
+
+[Belediyenin yaklaşan otobüs servisi](https://acikveri.bizizmir.com/tr/dataset/hattin-duraga-yaklasan-otobusleri) seçili hat ve iki durak için sayfa görünürken yaklaşık 30 saniyede bir sorgulanır. **Kalan durak sayısı belediyeden gelir. Dakika ve varış saatleri tahminidir.** Uygulama araç koordinatını beklenen güzergâh kesimiyle karşılaştırır ve kalan süreyi GTFS durak sürelerinden çıkarır. Servis GPS ölçüm saatini vermediği için paneldeki güncelleme süresi yanıtın alınma zamanını gösterir. Trafik ve sefer iptalleri hesaba katılmaz.
+
+Geçersiz koordinatlar, çelişen araç kayıtları ve beklenen kesime 100 metreden uzak noktalar elenir. Yaklaşan araç doğrulanamadığında tarife tahminleri gösterilir. Aktarma etiketleri yakındaki durakları belirtir ve yürüme mesafesi değişebilir. 768 hattının iki yönünde durak sırası ve güzergâh uyuşmadığından tüm yol çizgisi ve tarife gösterilir, araç konumu hesaplanmaz.
+
+[Resmî ESHOT GTFS arşivinden](https://www.eshot.gov.tr/gtfs/bus-eshot-gtfs.zip) işlenen veri 439 hat, 11.894 durak ve 871 yön kaydı içerir. Hafta içi takvimi 7 Şubat, cumartesi takvimi 12 Şubat ve pazar takvimi 13 Şubat 2027 tarihinde sona erer. Tarife güncellemek için proje kökünde `python tools/update_eshot.py` çalıştırın. İndirilmiş dosya için `--archive dosya.zip` kullanılabilir. Araç, seferleri doğrulayıp `data/eshot/index.json` arama dizinini ve hat dosyalarını üretir. `node --test` ile doğruladıktan sonra güncel verileri birlikte yayımlayın.
 
 ## Yerelde çalıştırma
 
