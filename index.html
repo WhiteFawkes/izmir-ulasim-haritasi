@@ -7,12 +7,12 @@
   <meta name="color-scheme" content="only light">
   <meta name="darkreader-lock">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="İZBAN, Metro ve İZDENİZ seferlerini ve tahmini araç konumlarını haritada takip edin.">
+  <meta name="description" content="İZBAN, Metro, İZDENİZ ve Tramvay seferlerini ve tahmini araç konumlarını haritada takip edin.">
   <title>İzmir Ulaşım — İZBAN</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=izdeniz-2">
+  <link rel="stylesheet" href="styles/app.css?v=tram-1">
 </head>
 <body>
   <svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="17" rx="5"/><path d="M4 12h16M9 6h6M9 19l-3 3m9-3 3 3M9 15h.1m5.9 0h.1"/></symbol>
@@ -28,7 +28,7 @@
 <symbol id="i-stops" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="7" r="3"/><path d="M9 17h8a2.5 2.5 0 0 0 0-5H7a2.5 2.5 0 0 1 0-5h8"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></symbol></svg>
   <main>
-    <div id="map" aria-label="İZBAN, Metro ve İZDENİZ hatları ve tahmini araç konumları"></div>
+    <div id="map" aria-label="İZBAN, Metro, İZDENİZ ve Tramvay hatları ve tahmini araç konumları"></div>
     <div class="tools glass">
       <button id="show-stops" aria-pressed="false"><svg aria-hidden="true"><use href="#i-stops"/></svg>İstasyonlar</button>
       <button id="show-train" class="active" aria-pressed="true"><svg aria-hidden="true"><use href="#i-train"/></svg>Tahmini trenler</button>
@@ -55,9 +55,11 @@
             <button id="izban" aria-pressed="true">İZBAN</button>
             <button id="metro" aria-pressed="false" disabled>Metro</button>
             <button id="izdeniz" aria-pressed="false">İZDENİZ</button>
+            <button id="tramvay" aria-pressed="false">Tramvay</button>
           </div>
           <button id="sheet-toggle" aria-expanded="false" aria-controls="current-trip"><span>Seferler</span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
         </div>
+        <select id="tram-line" aria-label="Tramvay hattı" hidden></select>
         <div class="route">
           <label>Nereden<select id="from"></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
           <label>Nereye<select id="to"></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
@@ -72,6 +74,6 @@
     <div id="toast" role="status"></div>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=izdeniz-4"></script>
+  <script type="module" src="scripts/app.js?v=tram-1"></script>
 </body>
 </html>

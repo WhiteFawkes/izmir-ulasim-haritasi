@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { getTrack, interpolate } from './track.js';
+import { today, serviceDays, position } from './rail.js';
+import { getTrack } from './track.js';
 
 // GTFS service days may extend past midnight. Keep offsets in seconds until display.
 export function createMetro(feed, features) {
@@ -29,25 +30,11 @@ export function createMetro(feed, features) {
       track
     };
   }));
-  const localDate = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Europe/Istanbul'
-  });
-  const today = () => localDate.format(new Date());
-  const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
   const seconds = time => time.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
 
   function departures(from, to, date) {
     const result = [];
-    for (const offset of [-1, 0, 1]) {
-      const day = new Date(Date.parse(date) + offset * 86400000);
-      const key = day.toISOString().slice(0, 10).replaceAll('-', '');
-      const weekday = weekdays[day.getUTCDay()];
-      const services = new Set(feed.calendar.filter(c => c.start_date <= key && key <= c.end_date && c[weekday] === '1').map(c => c.service_id));
-      for (const e of feed.exceptions) {
-        if (e.date !== key) continue;
-        if (e.exception_type === '1') services.add(e.service_id);
-        else services.delete(e.service_id);
-      }
+    for (const {offset, services} of serviceDays(feed, date)) {
       for (const [service, pattern, origin] of feed.trips) {
         if (!services.has(service)) continue;
         const stops = patterns[pattern];
@@ -65,16 +52,6 @@ export function createMetro(feed, features) {
       }
     }
     return result.sort((a, b) => a.depart - b.depart);
-  }
-
-  function position(train, at) {
-    const elapsed = (at - train.start) / 1000;
-    if (elapsed < 0) return null;
-    const i = train.stops.findIndex(s => s.arrival > elapsed);
-    if (i <= 0) return null;
-    const prev = train.stops[i - 1],
-      next = train.stops[i];
-    return interpolate(prev.track, (elapsed - prev.departure) / (next.arrival - prev.departure));
   }
 
   // Compare shared-corridor departures with published headways at Evka 3.

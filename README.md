@@ -5,7 +5,7 @@
 > **Belediyeler, kamu kurumları ve ticari kuruluşlar, önceden yazılı izin almadan projeyi kendi sistemlerinde, ürünlerinde veya hizmetlerinde kullanamaz.**
 > [İzin talep et](mailto:buraksuzmetas@hotmail.com) · [Kullanım koşulları](#license--lisans-ve-kullanım-koşulları)
 
-İZBAN, Metro M1 veya İZDENİZ için iki istasyon ya da iskele seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. İZBAN’da mavi, Metro’da kırmızı simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
+İZBAN, Metro M1, İZDENİZ veya Tramvay için iki istasyon ya da iskele seçerek önceki kalkışı ve sıradaki seferlerin kalkışına kalan süreyi görebilirsiniz. Geri sayım İzmir saatine göre yapılır. İZBAN’da mavi, Metro’da kırmızı simge sıradaki treni, beyaz simgeler daha sonraki trenleri, soluk simgeler ise kalkış istasyonunu geçmiş trenleri gösterir.
 
 **Tren konumları tahminidir.** İZBAN için uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
 
@@ -18,6 +18,16 @@ Halkapınar ve Hilal aktarma istasyonları iki renkli halkayla işaretlenir. Sef
 Yerel tarifenin geçerlilik dönemi 9 Temmuz 2026 – 9 Temmuz 2027. GTFS ile [belediyenin sefer sıklıkları](https://openapi.izmir.bel.tr/api/metro/sefersaatleri) arasında fark var. Evka 3 kalkışlarındaki aralıklar karşılaştırılır ve fark varsa panelde uyarı görünür. Geri sayım GTFS saatlerini kullanır. [İşletmenin sefer planı](https://www.izmirmetro.com.tr/sefer-plani) ayrıca kontrol edilebilir.
 
 Tarifeyi güncellemek için proje kökünde `python tools/update_metro.py` çalıştırıp üretilen `data/metro-schedule.json` dosyasını yayımlayın. Ray geometrisi bağımsızdır. `data/metro-track.geojson`, OpenStreetMap M1 ray güzergâhından çıkarılan 23 parçayı içerir.
+
+## Tramvay
+
+Tramvay sekmesinden Konak, Karşıyaka, Çiğli İç Hat (Mavi), Çiğli Dış Hat (Kırmızı) veya Karşıyaka Ring (Turuncu) seçilebilir. Her hat kendi durak seçimini hatırlar. Kara ve deniz peronları yön seçimine göre belirlenir. Konak’ta tek yönlü duraklar nedeniyle doğrudan gidilemeyen durak çiftlerinde sefer gösterilmez.
+
+**Saatler ve araç konumları tahminidir.** [Tram İzmir GTFS](https://www.tramizmir.com/gtfs/rail-tramizmir-gtfs.zip) takvimi 16 Temmuz 2026 – 16 Temmuz 2027 dönemini kapsar. [Belediyenin sefer aralıkları](https://openapi.izmir.bel.tr/api/tramvay/seferler/1) ile GTFS kalkışları farklıysa ilk kalkıştan itibaren her saat diliminin sıklığı kullanılır. Mavişehir → Ataşehir için sıklık verisi bulunmadığından GTFS kullanılır. Ara durak süreleri GTFS kesit sürelerinin medyanından hesaplanır. Özel gün değişiklikleri ve gerçek zamanlı aksamalar yansımayabilir.
+
+Çiğli’de GTFS sırası ile belediyenin [iç hat](https://openapi.izmir.bel.tr/api/tramvay/istasyonlar/5) ve [dış hat](https://openapi.izmir.bel.tr/api/tramvay/istasyonlar/6) durak sıraları farklıdır. Harita belediyenin yönünü izler. GTFS’te eksik olan Flamingo – Nazım Hikmet Ran süresi ray uzunluğu ve hattın medyan hızından tahmin edilir. Flamingo üzerinden devam etmek gerektiğinde aynı aracın devamı varsayılmaz. Varış hesabına bir sonraki uygun kalkışa kadar bekleme eklenir. Araç simgesi Flamingo’da sona erer.
+
+Proje kökünde `python tools/update_tramvay.py` komutu `data/tramvay-schedule.json` dosyasını yeniler. Araç sekiz yönün duraklarını `data/tramvay-track.geojson` ile karşılaştırır. Durak sırası değiştiğinde ray kesitlerini yeniden doğrulamak gerekir.
 
 ## İZDENİZ
 
@@ -40,11 +50,11 @@ python -m http.server 8011 --bind 127.0.0.1
 [Lisans](LICENSE) kapsamında izin verilen yayınlarda kökteki `index.html`, `LICENSE` ve `NOTICE` dosyaları ile aşağıdaki dört klasörü dizin yapısını koruyarak kopyalayın.
 
 - `assets/` — Hat banner’ları ve simgeler (SVG)
-- `data/` — Raylar, harita katmanları ve Metro tarifesi
+- `data/` — Raylar, harita katmanları ve yerel tarifeler
 - `scripts/` — Uygulama, harita çizimi, ray konum hesabı ve hat servisleri
 - `styles/` — Mobil ve masaüstü arayüzü
 
-`design/originals/` kaynak çizimleri, `tools/` tarife güncelleme aracını, `tests/` ise otomatik kontrolleri içerir. Testler için proje kökünde Node.js 22.7+ ile `node --test` çalıştırın.
+`design/originals/` kaynak çizimleri, `tools/` tarife güncelleme araçlarını, `tests/` ise otomatik kontrolleri içerir. Testler için proje kökünde Node.js 22.7+ ile `node --test` çalıştırın.
 
 İZBAN seçildiğinde [ücret iadesi](https://www.izmir.bel.tr/tr/toplu-ulasim-kartlari/537/82) için inişte kartı turuncu cihaza okutma hatırlatması görünür.
 
