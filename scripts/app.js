@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { addIzmirMap } from './map.js';
 import { planBus, busReports } from './eshot.js';
+import { createFleet, pacedRequests } from './fleet.js';
 import { createStopBoard } from './stop-board.js';
 import { busPicker } from './bus-picker.js';
 import { createTram, planTram } from './tramvay.js';
@@ -68,7 +69,7 @@ function routePadding() {
   const mobile = compactLayout.matches;
   const panel = $('#panel').getBoundingClientRect();
   return {
-    paddingTopLeft: L.point(mobile ? 44 : panel.right + 48, mobile ? 80 : 104),
+    paddingTopLeft: L.point(mobile ? 44 : panel.right + 48, (mobile ? 80 : 104) + ($('#fleet').hidden ? 0 : 40)),
     paddingBottomRight: L.point(mobile ? 70 : 90, mobile && panel.height ? 69 : 88)
   };
 }
@@ -118,9 +119,11 @@ const trainStyles = {
 };
 
 function fitRoute() {
-  const path = routeLine ?? busPaths[0];
+  const path = busPaths[0] ?? routeLine;
   if (!path) return;
-  map.fitBounds(path.getBounds(), {
+  const bounds = L.latLngBounds(path.getBounds().getSouthWest(),path.getBounds().getNorthEast());
+  for (const other of busPaths.slice(1)) bounds.extend(other.getBounds());
+  map.fitBounds(bounds, {
     ...routePadding(),
     maxZoom: 15,
     animate: false
@@ -196,18 +199,21 @@ const isBus = () => mode === 'eshot';
 const isTram = () => mode === 'tramvay';
 const isFerry = () => mode === 'izdeniz';
 
+const requestBus = pacedRequests();
+const fleet = createFleet(map,requestBus);
 const stopBoard = createStopBoard(map, key => {
   $('#to').value = key;
   loadSchedule();
 }, visible => {
   if (visible) {
+    fleet(null);
     busController?.abort();
     busController = null;
     reports = null;
     nextReport = 0;
     if ($('main').classList.contains('details')) setSheet(false);
-  } else if (isBus() && busPlan) {
-    drawSchedule();
+  } else if (isBus()) {
+    updateTrainMarkers(activeTrack);
   }
 });
 
@@ -397,6 +403,9 @@ function inboundPoint(depart, at) {
 function updateTrainMarkers(track, state) {
   trainMarkers.forEach(m => m.remove());
   trainMarkers = [];
+  const active = isBus() && showTrain && !document.hidden && !stopBoard.visible;
+  fleet(active ? lines.eshot : null,busPlan,active ? state ?? chooseCurrent() : null);
+  if (isBus()) return;
   if (!showTrain || (!track && !isFerry()) || (!schedule.length && !reports)) return;
   const {
     passed,
@@ -423,13 +432,7 @@ function updateTrainMarkers(track, state) {
       icon: boat || icon,
       zIndexOffset
     }).addTo(map);
-    const text = (isBus() ? (train.id ? 'Bildirilen konum' : 'Tarife tahmini') + ' · ' + lines.eshot.number : isFerry() ? (train.car ? 'Arabalı vapur' : 'Yolcu vapuru') : isTram() ? label.replace('tren', 'tramvay') : label) + ' · ' + from.name + ' ' + fmtTime(train.depart) + ' → ' + to.name + ' ' + fmtTime(train.arrive);
-    if (isBus()) marker.on('click', () => {
-      const point = map.latLngToContainerPoint(marker.getLatLng());
-      const nearby = stationMarkers.find(station =>
-        map.latLngToContainerPoint(station.getLatLng()).distanceTo(point) <= 20);
-      nearby?.fire('click');
-    });
+    const text = (isFerry() ? (train.car ? 'Arabalı vapur' : 'Yolcu vapuru') : isTram() ? label.replace('tren', 'tramvay') : label) + ' · ' + from.name + ' ' + fmtTime(train.depart) + ' → ' + to.name + ' ' + fmtTime(train.arrive);
     marker.bindTooltip(escapeHtml(text), {
       className: 'train-tip',
       direction: 'top',
@@ -496,9 +499,9 @@ function drawSchedule() {
   const unavailable = first && !loadingApproaches && !first.point;
   let hint = '';
   if (isBus() && busPlan) {
-    const message = !busPlan.pattern.cuts ? 'Durak sırası ile yol çizgisi uyuşmuyor. Tüm hat ve tarife gösteriliyor.' :
+    const message = !busPlan.pattern.cuts ? 'Durak sırası doğrulanamadı. Saatler tarifeden alındı.' :
       state.reported ? 'Konumlar ' + Math.floor((Date.now()-reports.received)/1000) + ' sn önce alındı. Süreler tahmini.' :
-      reports?.failed ? 'Konum servisine ulaşılamadı. Saatler tarifeden hesaplandı.' :
+      reports?.failed ? 'Durak verisi alınamadı. Saatler tarifeden hesaplandı.' :
       reports ? 'Yaklaşan araç doğrulanamadı. Saatler tarifeden hesaplandı.' : 'Araç konumları kontrol ediliyor…';
     const boarding = busPlan.pattern.stops[busPlan.board].id;
     hint = '<p class="position-note">Durak ' + boarding + ' · ' + message + '</p>';
@@ -661,7 +664,7 @@ function switchLine(next) {
   $('main').classList.toggle('izdeniz', isFerry());
   if (isFerry() && !ferryNetwork) initFerries();
   $('#show-stops').lastChild.textContent = isBus() || isTram() ? 'Duraklar' : isFerry() ? 'İskeleler' : 'İstasyonlar';
-  $('#show-train').innerHTML = isBus() ? icon('bus') + 'Otobüsler' : isTram() ? icon('train') + 'Tahmini tramvaylar' : isFerry() ? 'Tahmini vapurlar' : icon('train') + 'Tahmini trenler';
+  $('#show-train').innerHTML = isBus() ? icon('bus') + 'Canlı otobüsler' : isTram() ? icon('train') + 'Tahmini tramvaylar' : isFerry() ? 'Tahmini vapurlar' : icon('train') + 'Tahmini trenler';
   $('.legend span').lastChild.textContent = isBus() || isTram() ? 'Durak' : isFerry() ? 'İskele' : 'İstasyon';
   $('.source span').textContent = isBus() ?
     'Yaklaşan tüm otobüsleri görmek için haritada bir durağa dokun. Diğer hatların durakları için yakınlaştır. Bildirilen konumların GPS ölçüm zamanı bilinmiyor. Süreler ve varışlar tarifeden tahmin edilir. Yakın aktarmalar yürüyüş gerektirebilir.' : isTram() ?
@@ -707,9 +710,9 @@ async function refreshBuses() {
   if (document.hidden || stopBoard.visible || !busPlan?.pattern.cuts) return;
   const controller = busController = new AbortController();
   nextReport = Date.now()+30000;
-  const timeout = setTimeout(() => controller.abort(),10000);
+  const timeout = setTimeout(() => controller.abort(),25000);
   try {
-    const result = await busReports(busPlan,controller.signal,() => clockMs(izmirTime.format(new Date())));
+    const result = await busReports(busPlan,controller.signal,() => clockMs(izmirTime.format(new Date())),requestBus);
     if (controller !== busController || !isBus() || document.hidden) return;
     reports = result;
     drawSchedule();
@@ -720,13 +723,14 @@ async function refreshBuses() {
 document.addEventListener('visibilitychange', () => {
   if (!isBus()) return;
   if (document.hidden) {
+    fleet(null);
     busController?.abort();
     busController = null;
     reports = null;
     nextReport = 0;
   } else if (railDay !== today()) loadSchedule();
-  else if (busPlan) {
-    drawSchedule();
+  else if (!stopBoard.visible) {
+    updateTrainMarkers(activeTrack);
     refreshBuses();
   }
 });

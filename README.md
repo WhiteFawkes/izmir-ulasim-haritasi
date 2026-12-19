@@ -39,6 +39,14 @@ Yolcu vapuru için Bostanlı → Alsancak, arabalı vapur için Bostanlı → Ü
 
 **ESHOT** sekmesi 446 hattında İlkevler → Bostanlı İskele seçimiyle açılır. Hat başlığına dokunup hat numarası, hat adı, durak adı veya durak kodu girin. Örneğin `21056` İlkevler durağıdır. Dönüşte karşı peronun kodu `21055` olur. Yalnızca seçtiğiniz hattın yol çizgileri yüklenir. Geçerli bir durak çifti seçtiğinizde kalın yeşil çizgi gideceğiniz bölümü gösterir.
 
+### Canlı otobüsler
+
+Haritada seçili hattın iki yönünde [İZTEK’in hat servisi](https://acikveri.bizizmir.com/dataset/hatta-ait-otobuslerin-anlik-konum-bilgileri) tarafından bildirilen otobüsler görünür. **Tümü** menüsünden gidiş veya dönüş yönünü seçebilirsiniz. Araç sayısının yanındaki saat son sorgu zamanıdır. Servis GPS ölçüm zamanını vermediği için araçların güncelliği ve filonun eksiksiz olduğu garanti edilemez.
+
+Araca dokunarak araç numarasını ve tahmini yönünü görebilirsiniz. Yön, servis kodu, yol çizgisi ve ardışık konumlardan çıkarılır. Özellikle ortak yollarda yanılabilir. Biniş durağındaki kayıtla eşleşen araçlarda kalan durak sayısı ve tahmini süre de gösterilir. Durak simgesini bir otobüs kapatıyorsa **Duraklar** görünümüne geçin.
+
+Konumlar yaklaşık 30 saniyede bir sorgulanır. Akıllı durak ekranında, arka planda ve **Duraklar** görünümünde hat konumu sorguları durur. Hatalarda işaretçiler kaldırılır ve sorgu aralığı uzatılır. Haritada tarife tahminleri canlı araç olarak gösterilmez.
+
 ### Durakta beklerken
 
 ESHOT haritasında bir durağa dokunun. Durak ekranı [İZTEK durak servisinin](https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler/21050) bildirdiği tüm hatları, en az durak kalandan başlayarak listeler. Aynı hatta birden fazla otobüs varsa ayrı satırlarda görünür. Seçili hattın durakları her ölçekte, diğer hatların durakları ise yakınlaştırma seviyesi 15 ve üzerinde görünür. Aynı yerdeki peronları durak koduyla ayırt etmek için yakındaki duraklar listesini kullanın.
@@ -49,7 +57,7 @@ Liste açıkken 30 saniyede bir yenilenir. Görünen saat sorgu zamanıdır. Se�
 
 [Belediyenin yaklaşan otobüs servisi](https://acikveri.bizizmir.com/tr/dataset/hattin-duraga-yaklasan-otobusleri) seçili hat ve iki durak için sayfa görünürken yaklaşık 30 saniyede bir sorgulanır. **Kalan durak sayısı belediyeden gelir. Dakika ve varış saatleri tahminidir.** Uygulama araç koordinatını beklenen güzergâh kesimiyle karşılaştırır ve kalan süreyi GTFS durak sürelerinden çıkarır. Servis GPS ölçüm saatini vermediği için paneldeki güncelleme süresi yanıtın alınma zamanını gösterir. Trafik ve sefer iptalleri hesaba katılmaz.
 
-Geçersiz koordinatlar, çelişen araç kayıtları ve beklenen kesime 100 metreden uzak noktalar elenir. Yaklaşan araç doğrulanamadığında tarife tahminleri gösterilir. Aktarma etiketleri yakındaki durakları belirtir ve yürüme mesafesi değişebilir. 768 hattının iki yönünde durak sırası ve güzergâh uyuşmadığından tüm yol çizgisi ve tarife gösterilir, araç konumu hesaplanmaz.
+Geçersiz koordinatlar, çelişen araç kayıtları ve beklenen kesime 100 metreden uzak noktalar elenir. Yaklaşan araç doğrulanamadığında sefer listesinde tarife tahminleri gösterilir. Aktarma etiketleri yakındaki durakları belirtir ve yürüme mesafesi değişebilir. 768 hattında durak sırası ve güzergâh uyuşmadığından bildirilen araçlar haritada gösterilebilir ancak konuma dayalı varış hesabı yapılmaz.
 
 [Resmî ESHOT GTFS arşivinden](https://www.eshot.gov.tr/gtfs/bus-eshot-gtfs.zip) işlenen veri 439 hat, 11.894 durak ve 871 yön kaydı içerir. Hafta içi takvimi 7 Şubat, cumartesi takvimi 12 Şubat ve pazar takvimi 13 Şubat 2027 tarihinde sona erer. Tarife güncellemek için proje kökünde `python tools/update_eshot.py` çalıştırın. İndirilmiş dosya için `--archive dosya.zip` kullanılabilir. Araç, seferleri doğrulayıp `data/eshot/index.json` arama dizinini, `data/eshot/locations.json` durak koordinatlarını ve hat dosyalarını üretir. `node --test` ile doğruladıktan sonra güncel verileri birlikte yayımlayın.
 

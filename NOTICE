@@ -49,6 +49,7 @@ Bu kaynaklar kendi koşullarına tabidir. The custom license excludes them.
   https://acikveri.bizizmir.com/dataset/toplu-ulasim-gtfs-verileri/resource/822f89be-48bf-4b36-8ed8-1912511032c4
   https://www.eshot.gov.tr/gtfs/bus-eshot-gtfs.zip
   https://acikveri.bizizmir.com/tr/dataset/hattin-duraga-yaklasan-otobusleri
+  https://acikveri.bizizmir.com/dataset/hatta-ait-otobuslerin-anlik-konum-bilgileri
   https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler/21050
   https://acikveri.bizizmir.com/tr/license
   GTFS files are split by line. Stop projections and travel time estimates

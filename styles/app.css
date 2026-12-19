@@ -153,6 +153,25 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .eshot .train-symbol.secondary,.eshot .trip-card strong,.eshot .direction{color:var(--blue)}
 .eshot .train-symbol::before{-webkit-mask-image:url(../assets/icons/bus.svg);mask-image:url(../assets/icons/bus.svg)}
 .eshot .station-pin.transfer{outline-color:#405b74}
+#fleet:not([hidden]){display:flex;align-items:center;gap:9px;width:max-content;margin:auto;left:var(--inset);right:var(--edge);top:calc(var(--edge) + 56px);padding:3px 12px;border-radius:14px;font-size:12px;font-weight:600}
+#fleet select{appearance:auto;-webkit-appearance:menulist;width:auto;height:34px;font-size:14px;font-weight:650;color:var(--blue);-webkit-text-fill-color:var(--blue);border:0;background:transparent;padding:0 3px}
+#fleet select[hidden]{display:none}
+#fleet output{line-height:30px;color:var(--gray)}
+.legend .fleet-key{display:none}
+.eshot .legend{gap:10px;font-size:12px;padding:10px}
+.eshot .fleet-key{display:flex}
+.eshot .train-symbol.reverse{background:#617884}
+.eshot .train-symbol.regular{background:#279575}
+.fleet-pin .regular,.fleet-pin .reverse{width:28px;height:28px;border-width:2px}
+.fleet-pin b:after{content:"";position:absolute;inset:-10px;background:#075643;clip-path:polygon(50% 0,60% 16%,40% 16%);transform:rotate(var(--heading))}
+.fleet-card{display:grid;gap:4px;font:13px/1.35 system-ui;color:var(--ink)}
+.fleet-card strong{color:var(--blue);font-size:15px}
+.fleet-card span:last-child{color:var(--gray);font-size:12px}
+@media(max-width:760px),(max-height:500px) and (max-width:1000px){
+ #fleet:not([hidden]){top:calc(var(--top) + 52px);left:calc(10px + env(safe-area-inset-left));right:auto}
+ .eshot .tools button{padding-inline:6px;font-size:12px;gap:4px}
+ #fleet select{font-size:16px}
+}
 .eshot .station-pin.outside,.eshot .route:before{border-color:#70b39c}
 .eshot .station-tooltip small{display:block;font-size:10px}
 .eshot .trip-card,.eshot .empty,.eshot button:hover:not(.active){background:#e6f6ef}
