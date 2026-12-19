@@ -116,6 +116,7 @@ def build(archive):
         line = lines[number]
         search.append([number, line['title'], list(line['stops'])])
     names = {c: stops[c][0] for line in lines.values() for c in line['stops']}
+    lines['locations'] = [[c, round(stops[c][1], 6), round(stops[c][2], 6)] for c in sorted(names)]
     lines['index'] = dict(calendar=calendar, exceptions=exceptions, lines=search, names=names)
     return lines
 
@@ -134,7 +135,7 @@ def main():
     for name, data in lines.items():
         (OUT / (name+'.json')).write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':'))+'\n',
                                          encoding='utf8', newline='\n')
-    print(f"Built {len(lines)-1} lines with {len(lines['index']['names'])} stops")
+    print(f"Built {len(lines)-2} lines with {len(lines['index']['names'])} stops")
 
 
 if __name__ == '__main__':

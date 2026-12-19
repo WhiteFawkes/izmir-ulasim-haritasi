@@ -282,3 +282,43 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  #sheet-toggle{min-width:32px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+#panel[inert]{visibility:hidden}
+#stop-board:not([hidden]){display:flex;flex-direction:column;padding:16px 20px;z-index:3}
+#stop-board[hidden],#stop-board [hidden],#stop-expand{display:none}
+.board-top,.board-title,.board-meta{display:flex;align-items:center;gap:10px;flex:none}
+.board-top,.board-meta{justify-content:space-between}
+.board-top button,#stop-target{height:42px;font-size:14px;font-weight:620;color:var(--blue)}
+.board-top svg{width:18px}
+.board-title{padding:12px 0 18px}
+.board-title>div{min-width:0}
+#stop-title{line-height:1.2;overflow-wrap:anywhere}
+#stop-code,#stop-time{color:var(--gray);font-size:12px}
+#stop-target{margin-left:auto;flex:none;padding:0 10px;font-size:12px;height:36px;border-radius:12px;background:#e6f6ef}
+#stop-near{appearance:auto;border-radius:10px;background:#f0f5f4;padding:8px;height:40px;flex:none;font-size:15px}
+.board-meta{padding:14px 0 10px;border-bottom:1px solid var(--line);font-size:14px}
+#stop-list{overflow:auto;overscroll-behavior:contain;min-height:0}
+#stop-list p{padding:16px 0;color:var(--gray);line-height:1.5;font-size:14px}
+#stop-list>div{display:flex;gap:10px;align-items:center;padding:14px 6px;border-bottom:1px solid var(--line)}
+#stop-list b{background:var(--blue);color:white;min-width:42px;border-radius:9px;padding:6px;text-align:center;font-size:14px}
+#stop-list span{font-weight:580;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#stop-list strong{margin-left:auto;white-space:nowrap;color:var(--blue);font-size:14px}
+.bus-stop-pin{display:grid;place-items:center}
+.bus-stop-pin:before{content:"";width:16px;height:16px;border:1px solid #087952;background:white;border-radius:6px;box-shadow:0 1px 4px #18345138}
+.bus-stop-pin:after{content:"";position:absolute;width:18px;height:18px;background:#087952;-webkit-mask:url(../assets/icons/bus.svg) center/contain no-repeat;mask:url(../assets/icons/bus.svg) center/contain no-repeat}
+@media(max-width:760px),(max-height:500px) and (max-width:1000px){
+ main:has(#stop-board:not([hidden])) .zoom{bottom:calc(min(58dvh,350px) + 8px)}
+ main:has(#stop-board.full:not([hidden])) .zoom{display:none}
+ #stop-board:not([hidden]){padding:5px 14px max(8px,var(--safe));height:min(58dvh,350px)}
+ #stop-board.full:not([hidden]){height:85dvh}
+ #stop-expand{display:flex;margin-left:auto}
+ .board-title{padding:3px 0 9px}
+ #stop-title{font-size:16px}
+ .board-meta{font-size:13px;padding:8px 0}
+ #stop-list>div{padding:10px 2px}
+}
+
+@media(max-height:500px) and (max-width:1000px){
+ #stop-board:not([hidden]){height:85dvh}
+ #stop-expand{display:none}
+}

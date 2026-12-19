@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=banners-2">
+  <link rel="stylesheet" href="styles/app.css?v=stop-board-1">
 </head>
 <body>
   <svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="17" rx="5"/><path d="M4 12h16M9 6h6M9 19l-3 3m9-3 3 3M9 15h.1m5.9 0h.1"/></symbol>
@@ -48,7 +48,7 @@
     <button id="mobile-map" class="glass" title="Haritayı büyüt" aria-label="Haritayı büyüt"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
     <aside class="panel" id="panel">
       <header>
-        <h1><img class="line-banner" src="assets/banners/izban.svg?v=banners-2" width="420" height="147" alt="İzmir Ulaşım — İZBAN Banliyö hattı"></h1>
+        <h1><img class="line-banner" src="assets/banners/izban.svg?v=stop-board-1" width="420" height="147" alt="İzmir Ulaşım — İZBAN Banliyö hattı"></h1>
       </header>
       <div class="content">
         <div class="sheet-head">
@@ -76,6 +76,21 @@
         <p class="source"><span>Süreler seçtiğin istasyondan kalkışa kalan zamanı gösterir. Tren konumları tarifeden tahmin edilir. Gecikmeler ve iptaller gösterilmez.</span><br><a href="https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri" target="_blank" rel="noreferrer">İzmir Büyükşehir Belediyesi · Açık Veri ↗</a></p>
       </div>
     </aside>
+    <aside id="stop-board" class="panel" hidden aria-label="Durağa yaklaşan otobüsler">
+      <div class="board-top">
+        <button id="stop-close"><svg aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Hat ekranı</button>
+        <button id="stop-expand" aria-expanded="false">Tümünü gör</button>
+        <button id="stop-refresh" class="round" aria-label="Yaklaşan otobüsleri yenile"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="board-title">
+        <span class="train-symbol" aria-hidden="true"></span>
+        <div><h2 id="stop-title"></h2><span id="stop-code"></span></div>
+        <button id="stop-target">Varış yap</button>
+      </div>
+      <select id="stop-near" aria-label="Yakındaki duraklar" hidden></select>
+      <div class="board-meta"><strong>Yaklaşan otobüsler</strong><span id="stop-time"></span></div>
+      <div id="stop-list" role="status"></div>
+    </aside>
     <dialog id="bus-picker" aria-labelledby="bus-title">
       <div class="bus-head"><h2 id="bus-title">Otobüs hatları</h2><button class="bus-close">Kapat</button></div>
       <input type="search" placeholder="Hat numarası, hat adı veya durak" aria-label="Hat veya durak ara" autocomplete="off" autofocus>
@@ -84,6 +99,6 @@
     <div id="toast" role="status"></div>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=banners-2"></script>
+  <script type="module" src="scripts/app.js?v=stop-board-1"></script>
 </body>
 </html>

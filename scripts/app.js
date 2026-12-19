@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { addIzmirMap } from './map.js';
 import { planBus, busReports } from './eshot.js';
+import { createStopBoard } from './stop-board.js';
 import { busPicker } from './bus-picker.js';
 import { createTram, planTram } from './tramvay.js';
 import { today, position } from './rail.js';
@@ -195,6 +196,21 @@ const isBus = () => mode === 'eshot';
 const isTram = () => mode === 'tramvay';
 const isFerry = () => mode === 'izdeniz';
 
+const stopBoard = createStopBoard(map, key => {
+  $('#to').value = key;
+  loadSchedule();
+}, visible => {
+  if (visible) {
+    busController?.abort();
+    busController = null;
+    reports = null;
+    nextReport = 0;
+    if ($('main').classList.contains('details')) setSheet(false);
+  } else if (isBus() && busPlan) {
+    drawSchedule();
+  }
+});
+
 function paintMap(trip) {
   stationMarkers.forEach(m => m.remove());
   stationMarkers = [];
@@ -234,7 +250,11 @@ function paintMap(trip) {
       lineJoin: 'round'
     }).addTo(map)
   } else if (!ferry && !isBus() && route.length > 1) toast('Bu güzergâh için ray geometrisi yüklenemedi.');
+  const busStops = isBus() ? busPlan?.pattern.stops ?? stations.map(s => ({id:s.id,key:s.id})) : [];
+  stopBoard.setRoute(isBus() ? lines.eshot : null,busStops);
+  const physicalCodes = new Map(busStops.map(s => [s.key,s.id]));
   for (const s of plan?.markers ?? stations) {
+    const code = physicalCodes.get(s.id);
     const endpoint = s.id === from.id || s.id === to.id,
       onRoute = isBus() ? route.some(p => p.key === s.id) : isTram() ? route.some(p => p.station.id === s.id) : route.includes(s);
     const transfer = isTram() || isBus() ? s.transfer : ferry ? transfers[s.id] : mode === 'metro' ? [5, 6].includes(s.id) : [21, 35].includes(s.id);
@@ -249,12 +269,13 @@ function paintMap(trip) {
       endpoint,
       onRoute,
       name: escapeHtml(s.name) + (transfer ? ferry || isTram() || isBus() ? '<small>' + transfer + '</small>' : ' · Aktarma' : ''),
-      title: s.name,
+      title: isBus() ? s.name+' · '+code : s.name,
       side: ferry ? ([2,5].includes(s.id) ? 'top' : [1,3,4,1019].includes(s.id) ? 'left' : 'right') :
         s.lon > (from.lon + to.lon) / 2 ? 'left' : 'right',
       zIndexOffset: endpoint ? 700 : onRoute ? 100 : 0
     }).addTo(map);
     marker.on('click', () => {
+      if (isBus()) return stopBoard.open({...s,code});
       if (s.id !== from.id) {
         $('#to').value = s.id;
         loadSchedule()
@@ -403,6 +424,12 @@ function updateTrainMarkers(track, state) {
       zIndexOffset
     }).addTo(map);
     const text = (isBus() ? (train.id ? 'Bildirilen konum' : 'Tarife tahmini') + ' · ' + lines.eshot.number : isFerry() ? (train.car ? 'Arabalı vapur' : 'Yolcu vapuru') : isTram() ? label.replace('tren', 'tramvay') : label) + ' · ' + from.name + ' ' + fmtTime(train.depart) + ' → ' + to.name + ' ' + fmtTime(train.arrive);
+    if (isBus()) marker.on('click', () => {
+      const point = map.latLngToContainerPoint(marker.getLatLng());
+      const nearby = stationMarkers.find(station =>
+        map.latLngToContainerPoint(station.getLatLng()).distanceTo(point) <= 20);
+      nearby?.fire('click');
+    });
     marker.bindTooltip(escapeHtml(text), {
       className: 'train-tip',
       direction: 'top',
@@ -619,6 +646,7 @@ function switchLine(next) {
   buses.cancel();
   pendingTram = false;
   if (mode === next || !lines[next]?.stations) return;
+  stopBoard.close();
   lines[mode].selection = [$('#from').value, $('#to').value];
   mode = next;
   const line = lines[next];
@@ -636,7 +664,7 @@ function switchLine(next) {
   $('#show-train').innerHTML = isBus() ? icon('bus') + 'Otobüsler' : isTram() ? icon('train') + 'Tahmini tramvaylar' : isFerry() ? 'Tahmini vapurlar' : icon('train') + 'Tahmini trenler';
   $('.legend span').lastChild.textContent = isBus() || isTram() ? 'Durak' : isFerry() ? 'İskele' : 'İstasyon';
   $('.source span').textContent = isBus() ?
-    'Bildirilen konumların GPS ölçüm zamanı bilinmiyor. Süreler ve varışlar tarifeden tahmin edilir. Yakın aktarmalar yürüyüş gerektirebilir.' : isTram() ?
+    'Yaklaşan tüm otobüsleri görmek için haritada bir durağa dokun. Diğer hatların durakları için yakınlaştır. Bildirilen konumların GPS ölçüm zamanı bilinmiyor. Süreler ve varışlar tarifeden tahmin edilir. Yakın aktarmalar yürüyüş gerektirebilir.' : isTram() ?
     'Kalan süre seçilen duraktan kalkışa göredir. Saatler ve konumlar tahminidir. Gecikmeler ve iptaller gösterilmez. Aktarmalar yürüyüş gerektirebilir.' : isFerry() ?
     'Süreler seçtiğin iskeleden kalkışa kalan zamanı gösterir. Vapur konumları tarifeden tahmin edilir. Yalnızca bildirilen iptaller gösterilir. İZBAN ve Metro bağlantıları yürüyüş gerektirebilir.' : railSource;
   for (const button of document.querySelectorAll('.modes button')) {
@@ -676,7 +704,7 @@ $('#eshot').onclick = () => {
 };
 
 async function refreshBuses() {
-  if (document.hidden || !busPlan?.pattern.cuts) return;
+  if (document.hidden || stopBoard.visible || !busPlan?.pattern.cuts) return;
   const controller = busController = new AbortController();
   nextReport = Date.now()+30000;
   const timeout = setTimeout(() => controller.abort(),10000);
@@ -879,7 +907,7 @@ async function init() {
   setInterval(refreshStations, 15 * 60 * 1000);
   setInterval(() => {
     if (((mode === 'metro' || isTram() || isBus()) && railDay !== today()) || (isFerry() && ferryDay !== ferryDate())) loadSchedule();
-    else if (isBus() && !document.hidden) {
+    else if (isBus() && !document.hidden && !stopBoard.visible) {
       if (busPlan?.pattern.cuts && Date.now() >= nextReport) refreshBuses();
       if (busPlan) drawSchedule();
     } else if (isFerry() && !document.hidden && Date.now() >= ferryRefresh) {
@@ -968,6 +996,7 @@ map.on('click', () => {
   if ($('main').classList.contains('details')) setSheet(false)
 });
 $('#mobile-map').onclick = () => {
+  stopBoard.close();
   setSheet(false);
   const expanded = $('main').classList.toggle('expanded');
   const button = $('#mobile-map');
