@@ -23,6 +23,13 @@ test('all published tiles decode and stop links reference real network nodes', (
   assert.equal(index.size,500000);
   assert.deepEqual(readdirSync(dir).sort(),[...files,'index.json'].sort());
   const missing = new Set(Object.values(index.stops).map(([id])=>id));
+  for (const {entrance,links} of Object.values(index.access)) {
+    assert.ok(links.length);
+    for (const [id,gap] of links) {
+      assert.ok(entrance ? gap===0 : gap>=0 && gap<=4000);
+      missing.add(id);
+    }
+  }
   for (const file of files) {
     const data=tile(file);
     for (let i=0;i<data.length;i+=7) {
@@ -55,6 +62,27 @@ test('İlkevler ranks all nearby stops and matches reference walking distances',
 });
 
 const origin={lat:38.5,lng:27};
+test('a single search keeps mode IDs separate and chooses the quickest entrance', () => {
+  const directory={stops:{1:[1,0]},access:{
+    'metro/1':{links:[[3,0],[2,0]],entrance:true},
+    'izban/1':{links:[[3,210]],entrance:false}
+  }};
+  const routes=routeStops(directory,[[1,0,0,2,5000,0,3,2,5000,0,3,9000,0,3]],
+    origin,['izban/1','metro/1','eshot/1','izdeniz/1']);
+  assert.deepEqual(routes.map(r=>[r.code,r.distance,r.entrance]),
+    [['eshot/1',0,false],['metro/1',50,true],['izban/1',90,false]]);
+});
+
+test('Konak and Karşıyaka reach adjacent networks from a shared walking origin', () => {
+  for (const [start,keys] of [
+    [{lat:38.4182,lng:27.128},['metro/2','izdeniz/1','eshot/10102','tramvay/7']],
+    [{lat:38.4579,lng:27.1134},['izban/15']]
+  ]) {
+    const result=routeStops(index,tilesFor(index,start).map(tile),start,keys);
+    assert.deepEqual(result.map(r=>r.code).sort(),[...keys].sort());
+    assert.ok(result.some(r=>r.entrance));
+  }
+});
 const network={stops:{a:[1,0],b:[2,120],c:[3,0],d:[3,100]}};
 const search=(tiles,start=origin)=>routeStops(network,tiles,start,['a','b','c','d','missing']);
 

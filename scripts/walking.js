@@ -15,7 +15,7 @@ export function walkingService() {
   function compare({lat,lng},codes,signal) {
     return new Promise((resolve,reject) => {
       signal.throwIfAborted();
-      worker ??= new Worker(new URL('./walking-worker.js',import.meta.url),{type:'module'});
+      worker ??= new Worker(new URL('./walking-worker.js?v=7',import.meta.url),{type:'module'});
       function finish(routes) {
         signal.removeEventListener('abort',abort);
         worker.onmessage = worker.onerror = worker.onmessageerror = null;

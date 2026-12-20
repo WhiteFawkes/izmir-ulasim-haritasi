@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="assets/leaflet/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=local-1">
+  <link rel="stylesheet" href="styles/app.css?v=7">
 </head>
 <body>
   <svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="17" rx="5"/><path d="M4 12h16M9 6h6M9 19l-3 3m9-3 3 3M9 15h.1m5.9 0h.1"/></symbol>
@@ -86,10 +86,10 @@
         <p class="source"><span>Süreler seçtiğin istasyondan kalkışa kalan zamanı gösterir. Tren konumları tarifeden tahmin edilir. Gecikmeler ve iptaller gösterilmez.</span><br><a href="https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri" target="_blank" rel="noreferrer">İzmir Büyükşehir Belediyesi · Açık Veri ↗</a></p>
       </div>
     </aside>
-    <aside id="near-panel" class="panel" hidden aria-label="Yakınımdaki duraklar">
+    <aside id="near-panel" class="panel" hidden aria-label="Yakınımda">
       <div id="near-head">
         <button id="near-back"><svg aria-hidden="true"><use href="#i-arrow"/></svg>Hatlar</button>
-        <h2>Yakınımdaki duraklar</h2>
+        <h2>Yakınımda</h2>
         <button id="near-size" aria-label="Panel boyutunu değiştir"><svg aria-hidden="true"><use href="#i-down"/></svg></button>
       </div>
       <div id="near-controls">
@@ -99,6 +99,14 @@
           <button value="1000" aria-pressed="false">1 km</button>
         </div>
         <button id="near-manual" aria-pressed="false">Haritadan seç</button>
+      </div>
+      <div id="near-modes" role="group" aria-label="Ulaşım türü">
+        <button value="all" aria-pressed="true">Tümü</button>
+        <button value="izban" aria-pressed="false">İZBAN</button>
+        <button value="metro" aria-pressed="false">Metro</button>
+        <button value="tramvay" aria-pressed="false">Tramvay</button>
+        <button value="izdeniz" aria-pressed="false">Vapur</button>
+        <button value="eshot" aria-pressed="false">Otobüs</button>
       </div>
       <div id="near-summary">
         <p id="near-info" role="status"></p>
@@ -134,6 +142,6 @@
     <div id="toast" role="status"></div>
   </main>
   <script src="assets/leaflet/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=6"></script>
+  <script type="module" src="scripts/app.js?v=7"></script>
 </body>
 </html>

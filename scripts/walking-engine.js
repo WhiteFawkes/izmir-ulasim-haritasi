@@ -92,19 +92,22 @@ function pop(heap) {
 export function routeStops(index,tiles,origin,codes) {
   const net=graph(tiles,origin);
   if (!net) return [];
-  const targets = new Map();
+  const targets = new Map(), remaining = new Set();
   for (const code of codes) {
-    const link=index.stops[code];
-    if (!link) continue;
-    const node=net.nodes.get(link[0]);
-    if (!node) continue;
-    if (!targets.has(node)) targets.set(node,[]);
-    targets.get(node).push({code,stopGap:link[1]/100});
+    const access = index.access?.[code];
+    const bus = index.stops[String(code).replace(/^eshot\//,'')];
+    for (const [id,gap] of access?.links ?? (bus ? [bus] : [])) {
+      const node=net.nodes.get(id);
+      if (!node) continue;
+      if (!targets.has(node)) targets.set(node,[]);
+      targets.get(node).push({code,stopGap:gap/100,entrance:!!access?.entrance});
+      remaining.add(code);
+    }
   }
   const heap=[], routes=[];
   net.start.time=net.start.distance=0;
   push(heap,net.start);
-  while (heap.length && targets.size) {
+  while (heap.length && remaining.size) {
     const {time,node}=pop(heap);
     if (time!==node.time) continue;
     if (targets.has(node)) {
@@ -112,6 +115,8 @@ export function routeStops(index,tiles,origin,codes) {
       for (let p=node;p;p=p.previous) points.push(coordinates(p));
       points.reverse();
       for (const target of targets.get(node)) {
+        // The first settled entrance is the quickest reachable one.
+        if (!remaining.delete(target.code)) continue;
         routes.push({...target,points,duration:time,distance:node.distance,
           originGap:net.gap,steps:!!node.steps});
       }

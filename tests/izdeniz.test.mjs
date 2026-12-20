@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ferrySchedule, ferryPoint, matchFerries, piers } from '../scripts/izdeniz.js';
+import { ferrySchedule, ferryPoint, matchFerries, piers, pierDepartures } from '../scripts/izdeniz.js';
 import { clockMs, DAY } from '../scripts/izban.js';
 import { getTrack } from '../scripts/track.js';
 
@@ -16,6 +16,19 @@ const entry = (start,ids,car=false) => ({
   KalkisSaati:start, VarisYerleri:ids.map(id => ({iskeleAdi:pier(id).name})), arabaliVapurSeferi:car
 });
 const board = [entry('07:20',[1]),entry('07:20',[7],true),entry('07:20',[4,5])];
+test('Sunday evening pier lookup continues with the Monday timetable', async () => {
+  const trips=await pierDepartures(3,ports,'2026-12-20',clockMs('23:55'),
+    async path=>({seferler:path.endsWith('/1') ? [entry('06:10',[1])] : board}));
+  assert.equal(trips[0].depart,DAY+clockMs('06:10'));
+});
+test('nearby pier board excludes stale and cancelled trips and labels car ferries', async () => {
+  const trips=await pierDepartures(3,ports,'2026-12-21',clockMs('07:19'),async path=>{
+    assert.equal(path,'iskelesefersaatleri/3/1');
+    return {seferler:[...board,entry('06:15',[1]),{...entry('07:40',[1]),IptalMi:true}]};
+  });
+  assert.deepEqual(trips.map(r=>r.to),[1,7,5]);
+  assert.match(trips[1].title,/Arabalı/);
+});
 const pair = sailing('07:20','07:45');
 const fixture = {
   'iskelesefersaatleri/3/1': {seferler:board},

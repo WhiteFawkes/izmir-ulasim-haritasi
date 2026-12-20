@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import struct
+import subprocess
 from collections import defaultdict
 from pathlib import Path
 
@@ -69,7 +70,8 @@ def profile(tags):
 
 
 def network(source):
-    nodes, ways, rings, barriers, crossings = extract(source, blocked)
+    entrances = []
+    nodes, ways, rings, barriers, crossings = extract(source, blocked, entrances)
     area = geo.build_area(geo.MultiLineString(rings)).buffer(120000)
     if not area.is_valid or area.is_empty:
         raise ValueError('Invalid province boundary')
@@ -89,7 +91,7 @@ def network(source):
             extra = CROSSING if a in crossings or b in crossings else 0
             edges.append((ids[a],ids[b],flags | extra))
     xy = np.rint((np.asarray(coords)-BASE)*SCALE).astype('i4')
-    return xy, np.asarray(edges,dtype='i4')
+    return xy, np.asarray(edges,dtype='i4'), [ids[n] for n in entrances if n in ids]
 
 
 def attach(xy, edges, stops):
@@ -132,10 +134,29 @@ def attach(xy, edges, stops):
             links[code] = [prev,gap]
         if prev != b:
             splits.append((prev,b,flags))
-    return np.vstack((xy,extra)), np.vstack((edges[keep],splits)), links
+    return (np.vstack((xy,extra)) if extra else xy,
+            np.vstack((edges[keep],splits)) if splits else edges, links)
 
 
-def save(out, xy, edges, links):
+def station_access(xy, edges, entrances):
+    points = json.loads(subprocess.check_output(['node',str(ROOT/'tools/station_points.mjs')]))
+    rail = {key: (np.array([p['lon'],p['lat']])*1e7-BASE)*SCALE
+            for key,p in points.items() if key.startswith(('metro/','izban/'))}
+    gates = defaultdict(list)
+    for node in entrances:
+        # Only use original walkable entrance nodes near an unambiguous station.
+        nearest, second = sorted((np.linalg.norm(xy[node]-pos),key) for key,pos in rail.items())[:2]
+        if nearest[0] <= 15000 and second[0]-nearest[0] >= 2500:
+            gates[nearest[1]].append([node,0])
+    fallback = [(key,p['lat'],p['lon']) for key,p in points.items() if key not in gates]
+    xy, edges, links = attach(xy,edges,fallback)
+    access = {key:dict(entrance=True,links=nodes) for key,nodes in gates.items()}
+    access.update({key:dict(entrance=False,links=[link]) for key,link in links.items()})
+    print(len(gates),'stations with entrances. Unmatched:',sorted(points.keys()-access.keys()))
+    return xy,edges,access
+
+
+def save(out, xy, edges, links, access):
     # Each record is seven little-endian int32 values. Repeat seam segments
     # in each touched tile, keeping the same node IDs across tiles.
     tiles = defaultdict(bytearray)
@@ -155,7 +176,7 @@ def save(out, xy, edges, links):
         suffix = hashlib.sha256(blob).hexdigest()[:12]
         files[key] = f'{key}.{suffix}.bin'
         (out/files[key]).write_bytes(blob)
-    manifest = dict(version=1,size=TILE,tiles=files,stops=links)
+    manifest = dict(version=1,size=TILE,tiles=files,stops=links,access=access)
     (out/'index.json').write_text(json.dumps(manifest,separators=(',',':'),sort_keys=True)+'\n',encoding='utf8')
     print(len(xy),'nodes,',len(edges),'segments,',len(tiles),'tiles,',len(links),'matched stops')
 
@@ -166,4 +187,7 @@ if __name__ == '__main__':
     parser.add_argument('--output',type=Path,default=ROOT/'data/walking')
     args = parser.parse_args()
     records = json.loads((ROOT/'data/eshot/locations.json').read_text(encoding='utf8'))
-    save(args.output,*attach(*network(args.source),records))
+    xy, edges, entrances = network(args.source)
+    xy, edges, links = attach(xy,edges,records)
+    xy, edges, access = station_access(xy,edges,entrances)
+    save(args.output,xy,edges,links,access)

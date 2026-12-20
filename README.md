@@ -41,15 +41,21 @@ Yolcu vapuru için Bostanlı → Alsancak, arabalı vapur için Bostanlı → Ü
 
 ### Yakınımda
 
-ESHOT ekranında **Yakınımda** düğmesine veya haritadaki mavi oka dokunun. Konum izni yalnızca bu işlemle istenir. Tarayıcı konumu HTTPS gerektirir. Konum izni vermeden arama yapmak için **Haritadan seç** ile bir noktaya dokunabilirsiniz. Mavi nokta arama merkezidir. Cihaz konumunda mavi çember, bildirilen doğruluk yarıçapını gösterir.
+Herhangi bir ulaşım sekmesinde haritadaki mavi oka veya ESHOT ekranında **Yakınımda** düğmesine dokunun. Konum izni yalnızca bu işlemle istenir. Tarayıcı konumu HTTPS gerektirir. Konum izni vermeden arama yapmak için **Haritadan seç** ile bir noktaya dokunabilirsiniz. Mavi nokta arama merkezidir. Cihaz konumunda mavi çember, bildirilen doğruluk yarıçapını gösterir.
 
-Duraklar 250 m, 500 m veya 1 km içinde kuş uçuşu mesafeye göre sıralanır. Yolun karşısındaki aynı adlı duraklar farklı kodlarla gösterilir. İlk üç durağın yaklaşan otobüsleri sırayla sorgulanır. Bir durak adına dokunarak tüm yaklaşan araçları ve duraktan geçen hatları görebilirsiniz. Bir hat numarasına veya otobüse dokunarak canlı takibe geçin. **Hatlar** ile önceki yolculuğunuza dönün. Telefonda paneli başlığından sürükleyebilir veya ok düğmesiyle boyutunu değiştirebilirsiniz.
+**Tümü** seçeneği 250 m, 500 m veya 1 km içindeki istasyon, iskele ve durakları kuş uçuşu mesafeyle sıralar. Listeyi İZBAN, Metro, Tramvay, Vapur veya Otobüs ile filtreleyin. İlk üç sonuç ve seçilen nokta için sefer bilgisi gösterilir. Durağa dokununca diğer yönler de açılır. Bir yönü seçtiğinizde ilgili hatta geçilir. **Hatlar** ile önceki harita görünümüne dönün. Telefonda başlığı sürükleyerek paneli boyutlandırabilirsiniz.
 
-Konum cihazda tek seferlik alınır, kalıcı olarak kaydedilmez. Mesafeler tarayıcıda hesaplanır. İZTEK’e gönderilen durak kodları yaklaşık konum hakkında bilgi verebilir. Sonuçlar 30 saniye boyunca bellekte tutulur. İstek sınırları ve bağlantı sorunları yenilemeyi geciktirebilir. Sayfa arka plandayken sorgular durur.
+- İZBAN, Metro ve Tramvay için bir sonraki durağa göre yön ve tahmini kalkış gösterilir. Raylı sistemlerde süreler tarifeden hesaplanır.
+- Vapur kartında iskele tarifesindeki iptal edilmemiş kalkışlar gösterilir. Bugün sefer kalmadıysa yarının tarifesi kontrol edilir.
+- ESHOT kartlarında yaklaşan araçların kalan durak sayısı gösterilir. Hat numarasına dokunarak canlı takibe geçebilirsiniz.
 
-### Yürüyüş rotası (Faz 5B)
+Konum tek seferlik alınır ve kalıcı olarak kaydedilmez. Belediye servislerine gönderilen durak, istasyon ve iskele kodları yaklaşık konumu gösterebilir. İstek sınırları ve bağlantı sorunları yenilemeyi geciktirebilir. Sayfa arka plandayken periyodik yenilemeler durur.
 
-**ESHOT → Yakınımda → Yürüyüş** ile seçilen yarıçap içindeki tüm duraklar için cihazda rota aranır. Yarıçap kuş uçuşu mesafeye uygulanır. Bulunan rotalar tahmini yürüyüş süresine göre sıralanır. Rota bulunamayan duraklar listenin sonunda kuş uçuşu mesafeyle kalır. Durağa dokunarak mavi noktalı güzergâhı görebilirsiniz. **Duraklara dön** listeyi, **Kuş uçuşu** ilk sıralamayı geri getirir. Başlangıç veya yarıçap değiştiğinde yürüyüş modu kapanır.
+### Yürüyüş rotası
+
+**Yakınımda → Yürüyüş** ile seçilen yarıçap içindeki tüm duraklar için cihazda rota aranır. Yarıçap kuş uçuşu mesafeye uygulanır. Bulunan rotalar tahmini yürüyüş süresine göre sıralanır. Rota bulunamayan duraklar listenin sonunda kuş uçuşu mesafeyle kalır. Durağa dokunarak mavi noktalı güzergâhı görebilirsiniz. **Duraklara dön** listeyi, **Kuş uçuşu** ilk sıralamayı geri getirir. Filtre ve yarıçap değiştiğinde yürüyüş sıralaması yeniden hesaplanır.
+
+Yaya ağına bağlı OpenStreetMap girişleri, en yakın raylı sistem istasyonu 150 m içinde ve ikinci istasyon en az 25 m daha uzaktaysa o istasyonla eşleştirilir. Birden fazla girişte yürüyüş süresi en kısa olan erişilebilir düğüm kullanılır. Bu eşleme tahminidir. İstasyon içindeki yürüyüş, güvenlik kontrolü ve perona ulaşma süresi hesaba katılmaz. Giriş bulunamazsa istasyon, durak veya iskele koordinatına yakın bir yaya yolu aranır.
 
 Hesaplama tarayıcıdaki bir Web Worker içinde yapılır. Kendi sunucunuzdan veya GitHub Pages üzerinden ağ dizini ve gerekli 5 × 5 km’lik sıkıştırılmış parçalar indirilir. Dosya istekleri yaklaşık bölgeyi gösterebilir. Rota hesabı için koordinatlar harici bir servise gönderilmez. Son 12 parça bellekte tutulur. Ağ verileri yüklenemezse kuş uçuşu listesi çalışmaya devam eder.
 
@@ -57,7 +63,7 @@ Tek bir Dijkstra araması, normal yolda 1,25 m/sn, geçitte 1 m/sn, patikada 0,9
 
 #### Yaya ağını yeniden üretme
 
-Python 3.10+, NumPy ve Shapely 2 (GEOS 3.10+) ile [OpenStreetMap France Ege dosyasını](https://download.openstreetmap.fr/extracts/europe/turkey/) kullanın. ESHOT durak koordinatları değiştiğinde de ağı yeniden üretin.
+Node.js 22.7+, Python 3.10+, NumPy ve Shapely 2 (GEOS 3.10+) ile [OpenStreetMap France Ege dosyasını](https://download.openstreetmap.fr/extracts/europe/turkey/) kullanın. Durak, istasyon veya iskele koordinatları değiştiğinde ağı yeniden üretin. Üretici raylı sistem ve iskele noktalarını `tools/station_points.mjs` üzerinden okur.
 
 ```sh
 python tools/update_walking.py aegean.osm.pbf
@@ -102,7 +108,7 @@ python -m http.server 8011 --bind 127.0.0.1
 
 ## Konum ve veri paylaşımı
 
-`scripts/locations.js` İZBAN, Metro, Tramvay ve İZDENİZ noktalarını hat verileri hazır olduğunda dizine ekler. ESHOT durakları, durak katmanı veya Yakınımda ekranı ilk kez ihtiyaç duyduğunda yüklenir. Aynı numaralı duraklar ulaşım türüne göre ayrılır. Ortak dizin yakındaki noktaları kuş uçuşu mesafeyle sıralar. Kullanıcıya açık Yakınımda ekranı ve yürüyüş rotaları şu aşamada ESHOT kapsamındadır.
+`scripts/locations.js` İZBAN, Metro, Tramvay ve İZDENİZ noktalarını hat verileri hazır olduğunda dizine ekler. ESHOT durakları, durak katmanı veya Yakınımda ekranı ilk kez ihtiyaç duyduğunda yüklenir. Aynı numaralı duraklar ulaşım türüne göre ayrılır. Ortak dizin yakındaki noktaları kuş uçuşu mesafeyle sıralar. Yakınımda ekranı ve yürüyüş rotaları beş ulaşım türünü destekler.
 
 `scripts/requests.js` aynı kaynağa yönelik eşzamanlı istekleri birleştirir. İZBAN tarifeleri 15 dakika, İZDENİZ yanıtları 2 dakika boyunca sınırlı bir önbellekte tutulur. Sekme gizlendiğinde periyodik sefer yenilemesi durur.
 

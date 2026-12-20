@@ -3,13 +3,13 @@ import { addIzmirMap } from './map.js?v=6';
 import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js?v=6';
 import { createStopBoard } from './stop-board.js?v=6';
-import { busPicker } from './bus-picker.js?v=6';
+import { busPicker } from './bus-picker.js?v=7';
 import { createTram, planTram } from './tramvay.js';
 import { today, position } from './rail.js';
 import { createMetro } from './metro.js';
 import { getTrack, interpolate } from './track.js';
 import { DAY, clockMs, dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=6';
-import { piers, activePiers, ferryDate, ferrySchedule, ferryPoint } from './izdeniz.js?v=6';
+import { piers, activePiers, ferryDate, ferrySchedule, ferryPoint } from './izdeniz.js?v=7';
 import { loadData } from './data.js?v=6';
 import { transportLocations } from './locations.js';
 const networks = transportLocations();
@@ -226,18 +226,41 @@ function exitNearby(restore) {
   if (restore) {
     buses.cancel();
     loadSchedule();
-    $('#near-open').focus({preventScroll:true});
+    $(isBus() ? '#near-open' : '#locate').focus({preventScroll:true});
   }
 }
 
+function openStation(stop,choice) {
+  const next = stop.mode;
+  const line = choice.tram ? trams.get(choice.tram) : lines[next];
+  if (!line?.stations.some(s=>s.id===stop.code)) return toast('Durak artık aktif değil.');
+  const destination = line.stations.find(s=>s.id===choice.to && s.id!==stop.code) ??
+    line.stations.find(s=>s.id!==stop.code && String(s.id)===line.selection[1]) ??
+    line.stations.find(s=>s.id!==stop.code);
+  if (!destination) return;
+  nearby.close(false);
+  line.selection = [String(stop.code),String(destination.id)];
+  if (choice.tram) {
+    $('#tram-line').value = choice.tram;
+    selectTramLine();
+  }
+  if (mode !== next) switchLine(next);
+  else if (!choice.tram) {
+    fillSelects();
+    loadSchedule();
+  }
+  $('#to').focus({preventScroll:true});
+}
+
 async function openNearby() {
-  if (!isBus() || openingNearby) return;
+  if (openingNearby) return;
   if (!nearby) {
     openingNearby = true;
     try {
-      const { createNearby } = await import('./nearby.js?v=6');
-      if (!isBus()) return;
-      nearby = createNearby(map,province,networks,requestBus,exitNearby,buses.openLine);
+      const { createNearby } = await import('./nearby.js?v=7');
+      nearby = createNearby(map,province,networks,requestBus,exitNearby,{
+        buses,openStation,ready:()=>networksReady,context:()=>({lines,trams,metro})
+      });
     } catch {
       toast('Yakındaki duraklar yüklenemedi. Sayfayı yenileyin.');
       return;
@@ -246,6 +269,10 @@ async function openNearby() {
     }
   }
   if (!nearby?.active) {
+    pendingTram = false;
+    requestId++;
+    trainMarkers.forEach(m=>m.remove());
+    trainMarkers.clear();
     buses.cancel();
     stopBoard.close();
     if ($('main').classList.contains('expanded')) $('#mobile-map').click();
@@ -256,7 +283,7 @@ async function openNearby() {
     cityPlaces.setStations([],false);
     $('#panel').inert = true;
   }
-  nearby.open(lines.eshot.index);
+  nearby.open();
 }
 $('#near-open').onclick = $('#locate').onclick = openNearby;
 
@@ -270,6 +297,7 @@ function clearRoute() {
   busPaths = [];
 }
 function paintMap(trip) {
+  if (nearby?.active) return;
   clearRoute();
   const [from, to] = selectRoute();
   if (!from || !to) return;
@@ -627,6 +655,7 @@ function displayFerries(result, from) {
 }
 
 async function loadSchedule(event) {
+  if (nearby?.active) return;
   const [from, to] = selectRoute();
   if (!from || !to) return;
   if (isFerry() && from === to) {
@@ -758,8 +787,8 @@ function switchLine(next) {
 
 const buses = busPicker(networks.connections, line => {
   if (nearby?.active) {
-    setTrains(true);
     nearby.close(false);
+    setTrains(true);
   }
   lines.eshot = Object.assign(line, {
     color:'#087952',url:'https://acikveri.bizizmir.com/tr/dataset/hattin-duraga-yaklasan-otobusleri'
@@ -829,7 +858,7 @@ function selectTramLine() {
   loadSchedule();
 }
 
-let tramLoading, pendingTram = false;
+let networksReady, tramLoading, pendingTram = false;
 async function initTram() {
   try {
     const [feed, geo] = await Promise.all(['tramvay-schedule.json', 'tramvay-track.geojson'].map(loadData));
@@ -940,12 +969,12 @@ async function init() {
   fillSelects();
   networks.register('izdeniz',lines.izdeniz.stations);
   networks.register('izban',stations);
-  initFerries();
-  initMetro();
   tramLoading = initTram();
+  const railTrack = loadData('izban-track.geojson');
+  networksReady = Promise.allSettled([initFerries(),initMetro(),tramLoading,railTrack]);
   const railStations = stations;
   try {
-    const geo = await loadData('izban-track.geojson');
+    const geo = await railTrack;
     lines.izban.features = geo.features;
     drawNetwork(geo, '#589bf1');
     for (const feature of geo.features) {

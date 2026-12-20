@@ -1,7 +1,16 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { locateDevice } from './locations.js';
 import { fetchArrivals } from './stop-board.js?v=6';
-import { walkingLabel, walkingService } from './walking.js?v=local-1';
+import { walkingLabel, walkingService } from './walking.js?v=7';
+
+import { departures, directions, departureLabel, nowMs } from './near-departures.js';
+
+const modes={
+  izban:['İZBAN','#0965df','izban-train'],metro:['Metro','#cf2544','metro-train'],
+  tramvay:['Tramvay','#ac145b','tram'],izdeniz:['İZDENİZ','#007f86','ferry'],
+  eshot:['ESHOT','#087952','bus']
+};
+const hint = card => card.stop.mode==='eshot' ? 'Yaklaşan otobüsler için dokunun' : 'Seferler için dokunun';
 
 // Keep only one lookup in flight. A newly opened card gets the next slot.
 export function arrivalQueue(request,display) {
@@ -55,22 +64,24 @@ export function arrivalQueue(request,display) {
   };
 }
 
-export function createNearby(map,bounds,networks,request,onExit,onLine) {
+export function createNearby(map,bounds,networks,request,onExit,{buses,openStation,ready,context}) {
   const $ = selector => document.querySelector(selector);
   const main = $('main'), panel = $('#near-panel'), list = $('#near-list'), info = $('#near-info');
   const manual = $('#near-manual'), head = $('#near-head');
   const clock = new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',timeStyle:'medium'});
   const cards = new Map(), layer = L.layerGroup();
-  const context = L.layerGroup();
+  const surroundingPins = L.layerGroup();
   const queue = arrivalQueue(request,display);
-  let index, locations, origin, selected, saved, startY, accuracy, picking;
+  let filter = 'all', refreshTimer, locations, origin, selected, saved, startY, accuracy, picking;
   let generation = 0, radius = 500;
   const walking = walkingService();
   const walkMode = $('#walk-mode'), detail = $('#walk-detail');
   const path = L.layerGroup(), routes = new Map();
-  let walkingRequest, ranked = false, originalInfo, airOrder = [], overview;
+  let walkingRequest, ranked = false, originalInfo, airOrder = [], overview, entrancePin;
 
   function clearPath() {
+    if (entrancePin) entrancePin.pin.setLatLng(entrancePin.stop);
+    entrancePin = null;
     walkingRequest?.abort();
     walkingRequest = null;
     path.clearLayers();
@@ -96,8 +107,11 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
       card.meters.textContent = score ? walkingLabel(score) :
         Math.round(card.stop.distance)+' m'+(ranked ? ' kuş uçuşu' : '');
       card.button.setAttribute('aria-expanded','false');
-      if (!card.preview) card.arrivals.textContent = 'Yaklaşan otobüsler için dokunun';
-      else if (!card.arrivals.childElementCount) card.arrivals.textContent = 'Otobüsler sorgulanıyor…';
+      if (!card.preview) {
+        card.until = 0;
+        card.arrivals.textContent = hint(card);
+      }
+      else if (!card.arrivals.childElementCount) card.arrivals.textContent = 'Seferler sorgulanıyor…';
       list.append(card.section);
       cards.delete(code);
       cards.set(code,card);
@@ -108,6 +122,7 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     clearPath();
     if (overview) map.setView(overview.center,overview.zoom,{animate:false});
     overview = null;
+    watch();
     const card = cards.get(selected);
     if (card) {
       card.button.setAttribute('aria-expanded','false');
@@ -116,13 +131,17 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     }
   }
   function drawPath(route,card) {
-    if (route.points.length < 2) return focus(card.stop,17);
+    if (route.entrance) {
+      entrancePin = card;
+      card.pin.setLatLng(route.points.at(-1));
+    }
+    if (route.points.length < 2) return focus(card.pin.getLatLng(),17);
     const options = {interactive:false,lineCap:'round'};
     path.addTo(map);
     L.polyline(route.points,{...options,color:'white',weight:9}).addTo(path);
     const line = L.polyline(route.points,{...options,color:'#0868de',weight:6,dashArray:'1 10'}).addTo(path);
     card.pin.bringToFront();
-    const bounds = line.getBounds().extend(origin).extend(card.stop);
+    const bounds = line.getBounds().extend(origin).extend(card.pin.getLatLng());
     const rect = panel.getBoundingClientRect();
     map.fitBounds(bounds,{paddingTopLeft:[rect.left ? rect.right+60 : 50,70],
       paddingBottomRight:[70,60],maxZoom:17,animate:false});
@@ -139,7 +158,7 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     for (const other of cards.values()) other.section.hidden = card !== other;
     list.scrollTop = 0;
     $('#walk-back').focus({preventScroll:true});
-    const route = routes.get(card.stop.code);
+    const route = routes.get(card.stop.key);
     const note = $('#walk-note');
     if (!route) {
       panel.classList.add('walk-failed');
@@ -153,7 +172,8 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     const gaps = [];
     if (route.originGap >= 2) gaps.push('başlangıçta '+Math.round(route.originGap)+' m');
     if (route.stopGap >= 2) gaps.push('durakta '+Math.round(route.stopGap)+' m');
-    note.textContent = (route.steps ? 'Merdiven var. ' : '') + (gaps.length ?
+    const access = card.stop.mode==='eshot' ? '' : route.entrance ? 'İstasyon girişine kadar. ' : 'Yakındaki yola kadar. ';
+    note.textContent = access + (route.steps ? 'Merdiven var. ' : '') + (gaps.length ?
       'Yola uzaklık süreye dahil değil ('+gaps.join(', ')+').' : 'Süre yol ağı üzerinden tahmin edilir.');
   }
 
@@ -205,8 +225,9 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     walkMode.hidden = true;
     airOrder = [];
     queue.stop();
+    clearTimeout(refreshTimer);
     layer.clearLayers();
-    context.clearLayers();
+    surroundingPins.clearLayers();
     cards.clear();
     list.replaceChildren();
     origin = selected = accuracy = null;
@@ -238,34 +259,81 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     map.setView(map.unproject(map.project(point,zoom).subtract([width/2,0]),zoom),zoom,{animate:false});
   }
   function surroundings() {
-    context.clearLayers();
-    if (!origin || !locations || map.getZoom()<15) return;
+    surroundingPins.clearLayers();
+    if (!origin || !locations || !['all','eshot'].includes(filter) || map.getZoom()<15) return;
     const view = map.getBounds();
     for (const {code,lat,lng} of locations.within(view.getSouth(),view.getWest(),view.getNorth(),view.getEast())) {
-      if (cards.has(code)) continue;
+      if (cards.has('eshot/'+code)) continue;
       L.circleMarker([lat,lng],{radius:4,weight:1,color:'#8897a2',opacity:.6,
-        fillColor:'white',fillOpacity:.7,interactive:false}).addTo(context);
+        fillColor:'white',fillOpacity:.7,interactive:false}).addTo(surroundingPins);
     }
   }
   map.on('moveend',surroundings);
+  async function updateBoard(card) {
+    if (card.loading || card.until>Date.now()) return;
+    card.loading = true;
+    const {stop,arrivals,links} = card;
+    try {
+      const rows = await departures(stop,context());
+      if (cards.get(stop.key)!==card || document.hidden || (!card.preview && selected!==stop.key)) return;
+      const at = nowMs();
+      const upcoming = rows.filter(row=>row.depart>=at);
+      for (const link of links.children) {
+        link.hidden = upcoming.some(item=>item.title===link.textContent);
+      }
+      arrivals.replaceChildren();
+      if (!upcoming.length) arrivals.textContent = 'Yaklaşan sefer bulunamadı.';
+      for (const item of upcoming) {
+        const row = button('',()=>openStation(stop,item));
+        const title = document.createElement('span'), time = document.createElement('strong');
+        title.textContent = item.title;
+        time.textContent = departureLabel(item.depart,at);
+        row.append(title,time);
+        arrivals.append(row);
+      }
+      if (upcoming.length) {
+        const note = document.createElement('small');
+        note.textContent = stop.mode==='izdeniz' ? 'İskele tarifesi' : 'Tarifeye göre tahmini kalkış';
+        arrivals.append(note);
+      }
+    } catch {
+      for (const link of links.children) link.hidden = false;
+      arrivals.textContent = 'Seferler alınamadı.';
+    } finally {
+      card.loading = false;
+      card.until = Date.now()+15000;
+    }
+  }
   function watch() {
-    if (document.hidden) return;
-    queue.watch([selected,...[...cards.keys()].slice(0,3)].filter(Boolean));
+    clearTimeout(refreshTimer);
+    if (document.hidden || !cards.size) return;
+    const visible = [...cards.values()].filter(c=>c.stop.key===selected || (detail.hidden && c.preview));
+    const busCodes = [];
+    for (const card of visible) {
+      if (card.stop.mode==='eshot') {
+        if (card.stop.key===selected) busCodes.unshift(card.stop.code);
+        else busCodes.push(card.stop.code);
+      } else updateBoard(card);
+    }
+    if (busCodes.length) queue.watch(busCodes);
+    else queue.stop();
+    if (visible.length>busCodes.length) refreshTimer = setTimeout(watch,20000);
   }
   function select(code,fromMap,initial = false) {
     const old = cards.get(selected);
     if (old) {
       old.pin.closeTooltip();
       old.button.setAttribute('aria-expanded','false');
-      old.pin.setStyle({radius:7,fillColor:'white',color:'#087952'});
+      old.pin.setStyle({radius:7,fillColor:'white',color:modes[old.stop.mode][1]});
     }
     selected = code;
     const card = cards.get(code);
     card.button.setAttribute('aria-expanded',String(!initial));
     if (old && old !== card && !old.preview) {
-      old.arrivals.textContent = 'Yaklaşan otobüsler için dokunun';
+      old.arrivals.textContent = hint(old);
+      old.until = 0;
     }
-    card.pin.setStyle({radius:10,fillColor:'#087952',color:'white'}).bringToFront();
+    card.pin.setStyle({radius:10,fillColor:modes[card.stop.mode][1],color:'white'}).bringToFront();
     if (!initial && !ranked) card.pin.openTooltip();
     if (fromMap && !initial) size('mid');
     else if (main.dataset.nearSize === 'small') size('mid');
@@ -273,7 +341,7 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     if (!initial) {
       if (ranked) showWalk(card);
       else if (!fromMap) focus(card.pin.getLatLng(),Math.max(16,map.getZoom()));
-      if (!card.arrivals.childElementCount) card.arrivals.textContent = 'Otobüsler sorgulanıyor…';
+      if (!card.arrivals.childElementCount) card.arrivals.textContent = 'Seferler sorgulanıyor…';
     }
     watch();
   }
@@ -284,13 +352,13 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     return el;
   }
   function display(code,{rows,time}) {
-    const card = cards.get(code);
+    const card = cards.get('eshot/'+code);
     if (!card) return;
     const container = card.arrivals;
     container.replaceChildren();
     if (!rows?.length) container.textContent = rows ? 'Yaklaşan araç bildirilmedi.' : 'Durak verisi alınamadı. Tekrar denenecek.';
     for (const bus of rows ?? []) {
-      const row = button('',() => onLine(bus.line,code));
+      const row = button('',() => buses.openLine(bus.line,code));
       row.disabled = !locations.numbers.has(bus.line);
       const number = document.createElement('b'), route = document.createElement('span'), count = document.createElement('strong');
       number.textContent = bus.line;
@@ -304,35 +372,52 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     container.append(note);
   }
   function add(stop) {
-    const {code,distance} = stop;
-    const title = index.names[code]+' · '+code;
-    const pin = L.circleMarker(stop,{radius:7,weight:3,fillOpacity:1,color:'#087952',fillColor:'white',
+    const {key:code,distance,mode} = stop;
+    const [label,color,icon] = modes[mode];
+    const title = stop.name+(mode==='eshot' ? ' · '+stop.code : '');
+    const pin = L.circleMarker(stop,{radius:7,weight:3,fillOpacity:1,color,fillColor:'white',
       bubblingMouseEvents:false}).addTo(layer).on('click',() => select(code,true));
     const tooltip = document.createElement('span');
-    tooltip.textContent = title;
+    tooltip.textContent = label+' · '+title;
     pin.bindTooltip(tooltip,{direction:'top',offset:[0,-9]});
     const section = document.createElement('section');
     section.onclick = event => {
       if (detail.hidden && !event.target.closest('button')) select(code,false);
     };
-    const header = button(title,() => { if (detail.hidden) select(code,false); });
+    section.dataset.mode = mode;
+    section.style.setProperty('--blue',color);
+    const header = button('',() => { if (detail.hidden) select(code,false); });
     header.setAttribute('aria-expanded','false');
+    const badge = document.createElement('i'), name = document.createElement('span');
+    badge.style.setProperty('--vehicle','url("'+new URL('../assets/icons/'+icon+'.svg',import.meta.url)+'")');
+    badge.setAttribute('aria-hidden','true');
+    name.textContent = title;
+    const tag = document.createElement('small');
+    tag.textContent = label;
+    name.prepend(tag);
+    header.append(badge,name);
     const meters = document.createElement('strong');
     meters.textContent = Math.round(distance)+' m';
     header.append(meters);
     const arrivals = document.createElement('div');
-    arrivals.textContent = cards.size < 3 ? 'Otobüsler sorgulanıyor…' : 'Yaklaşan otobüsler için dokunun';
+    arrivals.textContent = cards.size < 3 ? 'Seferler sorgulanıyor…' : hint({stop});
     const links = document.createElement('footer');
-    const lines = locations.linesByStop.get(code) ?? [];
-    if (lines.length) links.append('Hatlar ');
-    for (const number of lines) links.append(button(number,() => onLine(number,code)));
+    if (mode==='eshot') {
+      const lines = locations.linesByStop.get(stop.code) ?? [];
+      if (lines.length) links.append('Hatlar ');
+      for (const number of lines) links.append(button(number,() => buses.openLine(number,stop.code)));
+    } else {
+      const choices=directions(stop,context());
+      if (mode==='izdeniz') links.append(button('İskeleden seferler',()=>openStation(stop,{})));
+      for (const choice of choices) links.append(button(choice.title,()=>openStation(stop,choice)));
+    }
     section.append(header,arrivals,links);
     list.append(section);
-    cards.set(code,{preview:cards.size < 3,pin,button:header,arrivals,stop,section,meters});
+    cards.set(code,{preview:cards.size < 3,pin,button:header,arrivals,links,stop,section,meters});
   }
-  async function search(point,precision) {
+  async function search(point,precision,walkingOrder=false) {
     reset();
-    if (!bounds.contains(point)) return pick('Konum ESHOT haritasının dışında.');
+    if (!bounds.contains(point)) return pick('Konum İzmir haritasının dışında.');
     origin = point;
     accuracy = precision;
     info.textContent = 'Duraklar aranıyor…';
@@ -340,30 +425,47 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     focus(point,map.getBoundsZoom(point.toBounds(radius*2),false,[panel.getBoundingClientRect().left ? panel.getBoundingClientRect().right+80 : 60,70]));
     if (precision) L.circle(point,{radius:precision,color:'#1575df',weight:1,fillOpacity:.1,interactive:false}).addTo(layer);
     L.circleMarker(point,{radius:9,weight:3,color:'white',fillColor:'#1575df',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(layer);
-    try {
-      locations ??= await networks.buses(index);
-    } catch {
-      if (id === generation) info.textContent = 'Duraklar yüklenemedi. Tekrar denemek için mesafe seçin.';
-      return;
-    }
+    const includeBus = filter==='all' || filter==='eshot';
+    const load = async () => {
+      if (includeBus) locations ??= await networks.buses(await buses.directory());
+    };
+    await Promise.allSettled([ready(),load()]);
     if (id !== generation) return;
-    const stops = locations.nearby(point,radius);
+    const stops = networks.nearby(point,radius,filter==='all' ? undefined : [filter]);
+    const missing = [];
+    if (includeBus && !locations) missing.push('ESHOT');
+    if (['all','metro'].includes(filter) && !context().metro) missing.push('Metro');
+    if (['all','tramvay'].includes(filter) && !context().trams) missing.push('Tramvay');
     info.textContent = (stops.length ? stops.length+' durak · Kuş uçuşu' : 'Yakında durak bulunamadı')+
       (precision ? ' · Konum ±'+Math.round(precision)+' m' : ' · Seçilen nokta');
+    if (missing.length) info.textContent=(stops.length ? info.textContent+' · ' : '')+missing.join(', ')+' yüklenemedi.';
     for (const stop of stops) add(stop);
-    airOrder = stops.map(stop => stop.code);
+    airOrder = stops.map(stop => stop.key);
     originalInfo = info.textContent;
     walkMode.hidden = !stops.length;
     surroundings();
-    if (stops.length) select(stops[0].code,true,true);
+    if (stops.length) {
+      select(stops[0].key,true,true);
+      if (walkingOrder) compareWalks();
+    }
   }
+  const filters = $('#near-modes');
+  function setFilter(value) {
+    filter = value;
+    for (const button of filters.children) button.setAttribute('aria-pressed',String(button.value===value));
+  }
+  for (const option of filters.children) option.onclick = () => {
+    if (filter===option.value) return;
+    setFilter(option.value);
+    if (origin) search(origin,accuracy,ranked || !!walkingRequest);
+  };
   function close(restore = true) {
     if (panel.hidden) return;
     reset();
     queue.stop(true);
     walking.close();
     layer.remove();
-    context.remove();
+    surroundingPins.remove();
     panel.hidden = true;
     main.classList.remove('nearby');
     delete main.dataset.nearSize;
@@ -378,7 +480,7 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
   for (const option of document.querySelectorAll('#near-radius button')) option.onclick = () => {
     radius = Number(option.value);
     for (const el of option.parentElement.children) el.setAttribute('aria-pressed',String(el === option));
-    if (origin) search(origin,accuracy);
+    if (origin) search(origin,accuracy,ranked || !!walkingRequest);
   };
   const sizes = ['small','mid','large'];
   $('#near-size').onclick = () => size(sizes[(sizes.indexOf(main.dataset.nearSize)+1)%3]);
@@ -399,8 +501,10 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
     if (panel.hidden) return;
     if (document.hidden) {
       queue.stop();
+      clearTimeout(refreshTimer);
       for (const card of cards.values()) {
-        if (card.arrivals.childElementCount) card.arrivals.textContent = 'Otobüsler sorgulanıyor…';
+        card.until = 0;
+        if (card.arrivals.childElementCount) card.arrivals.textContent = 'Seferler sorgulanıyor…';
       }
     }
     else watch();
@@ -412,13 +516,13 @@ export function createNearby(map,bounds,networks,request,onExit,onLine) {
   });
   return {
     get active() { return !panel.hidden; },
-    open(data) {
+    open() {
       if (panel.hidden) {
-        index = data;
+        setFilter('all');
         saved = {center:map.getCenter(),zoom:map.getZoom()};
         panel.hidden = false;
         main.classList.add('nearby');
-        context.addTo(map);
+        surroundingPins.addTo(map);
         layer.addTo(map);
         $('#near-back').focus({preventScroll:true});
       }

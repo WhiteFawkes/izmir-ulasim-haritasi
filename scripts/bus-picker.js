@@ -84,5 +84,7 @@ export function busPicker(connections, select, notify) {
   input.onkeydown = event => {
     if (event.key === 'Enter') results.querySelector('button')?.click();
   };
-  return {openLine,cancel};
+  return {openLine,cancel,async directory() {
+    return index ??= await loadData('eshot/index.json');
+  }};
 }

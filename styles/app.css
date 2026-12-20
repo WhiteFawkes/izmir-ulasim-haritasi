@@ -112,7 +112,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .tools{top:var(--edge);padding:4px;gap:3px}
 .tools button{font-size:14px;font-weight:600;border-radius:13px;padding:0 15px;height:40px}
 .tools .active{background:var(--blue);color:white}
-.zoom{right:var(--edge);top:calc(50% - 69px);display:grid;padding:3px}
+.zoom{right:var(--edge);top:calc(50% - 91px);display:grid;padding:3px}
 .zoom button{width:44px;height:44px;border-radius:14px}
 .zoom button:disabled{opacity:.35;cursor:default;background:none;transform:none}
 .zoom button+button{border-top:1px solid var(--line)}
@@ -148,17 +148,25 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .izdeniz .station-pin.transfer{outline-color:#2f6571}
 .cancellation{color:#a62d22;background:#fff0ea;border-radius:10px;font-size:13px;padding:8px 10px;margin:0 0 6px}
 .eshot{--blue:#087952}
-.bus-nav,#locate,#near-size{display:none}
+.bus-nav,#near-size{display:none}
 .eshot .bus-nav{display:flex;gap:7px;grid-column:1/-1;min-width:0}
 .bus-nav #bus-line{min-width:0;flex:1}
 #near-open{background:#e5f5ef;color:var(--blue);align-self:flex-start;height:44px;padding:0 10px;border-radius:14px;font-size:13px;font-weight:650;gap:4px}
 #near-open svg{width:16px}
-.eshot #locate{display:flex;color:#0965df}
+#locate{display:flex;color:#0965df}
 .nearby :is(.tools,.legend,#fit,#mobile-map){display:none}
 .nearby #locate{background:#e7f2ff}
 .picking #map{cursor:crosshair}
 .picking .leaflet-interactive{pointer-events:none}
 #near-panel:not([hidden]){display:flex;flex-direction:column;overflow:hidden;padding:12px 16px 0}
+#near-panel{--blue:#0965df}
+#near-modes{display:flex;gap:3px;margin:8px 0 0;flex:none;overflow:auto;scrollbar-width:none}
+#near-modes button{flex:1 0 auto;font-size:12px;min-height:34px;font-weight:600;padding:0 5px;border-radius:11px;color:var(--gray)}
+#near-modes [aria-pressed=true]{background:var(--blue);color:white}
+#near-modes [value=metro]{--blue:#cf2544}
+#near-modes [value=izdeniz]{--blue:#007f86}
+#near-modes [value=tramvay]{--blue:#ac145b}
+#near-modes [value=eshot]{--blue:#087952}
 #near-head,#near-controls,#near-radius{display:flex;align-items:center;gap:8px}
 #near-head{touch-action:none;user-select:none;min-height:44px;justify-content:space-between}
 #near-head h2{font-size:17px;letter-spacing:-.4px}
@@ -171,7 +179,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 #near-manual[aria-pressed=true]{text-decoration:underline}
 #near-info{color:var(--gray);font-size:12px;line-height:18px;padding:10px 1px}
 #near-summary,#walk-detail:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
-#walk-mode[hidden],#walk-detail[hidden],#near-panel.routing :is(#near-summary,#near-controls){display:none}
+#walk-mode[hidden],#walk-detail[hidden],#near-panel.routing :is(#near-summary,#near-controls,#near-modes){display:none}
 #walk-mode,#walk-back{flex:none;background:#eaf3ff;color:#075bb5;font-weight:650;font-size:13px;padding:0 10px;min-height:34px;border-radius:11px}
 #walk-detail{margin:6px 0 12px}
 #walk-note{display:none}
@@ -187,8 +195,12 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .leaflet-tooltip-top.walk-tip:before{border-top-color:#095dbe}
 #near-list{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:16px;overflow-anchor:none}
 #near-list section{cursor:pointer;border:1px solid var(--line);border-radius:17px;margin-bottom:10px;padding:0 12px;color:var(--gray);font-size:12px}
-#near-list section:has([aria-expanded=true]){border-color:#92d3bb;background:#f3fbf8}
-#near-list section>button{justify-content:space-between;width:100%;min-height:44px;font-size:15px;text-align:left;font-weight:650;color:var(--ink)}
+#near-list section:has([aria-expanded=true]){border-color:color-mix(in srgb,var(--blue) 42%,white);background:color-mix(in srgb,var(--blue) 4%,white)}
+#near-list section>button i{width:30px;height:30px;border-radius:10px;background:var(--blue);flex:none;display:grid;place-items:center}
+#near-list section>button i:after{content:"";width:20px;height:20px;background:white;-webkit-mask:var(--vehicle) center/contain no-repeat;mask:var(--vehicle) center/contain no-repeat}
+#near-list section>button span{flex:1;min-width:85px;overflow-wrap:anywhere}
+#near-list section>button span small{display:block;margin:0 0 2px;color:var(--blue);font-weight:650}
+#near-list section>button{gap:9px;padding:10px 0;justify-content:space-between;width:100%;min-height:44px;font-size:15px;text-align:left;font-weight:650;color:var(--ink)}
 #near-list strong{flex:none;color:var(--blue);font-size:13px}
 #near-list section>div{padding-bottom:10px}
 #near-list div button{width:100%;min-height:42px;text-align:left;border-top:1px solid #dcebe5;font-size:12px;gap:8px}
@@ -196,8 +208,10 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 #near-list b{background:var(--blue);color:white;font-size:13px;min-width:37px;text-align:center;border-radius:8px;padding:5px}
 #near-list small{display:block;margin-top:5px;font-size:11px}
 #near-list footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-bottom:10px}
-#near-list footer button{padding:6px 9px;background:#e1f2ec;color:var(--blue);font-weight:650;border-radius:8px}
+#near-list footer button{padding:6px 9px;background:color-mix(in srgb,var(--blue) 9%,white);color:var(--blue);font-weight:650;border-radius:8px}
 #near-list [aria-expanded=false]~footer,#near-list [aria-expanded=false]+div button:not(:first-child){display:none}
+#near-list footer button[hidden],#near-list footer:not(:has(button:not([hidden]))){display:none}
+#near-list div button:hover{background:transparent}
 .eshot .refund,#bus-line[hidden]{display:none}
 .eshot .train-symbol:not(.secondary,.passed){background:var(--blue)}
 .eshot .train-symbol.secondary,.eshot .trip-card strong,.eshot .direction{color:var(--blue)}
@@ -254,21 +268,23 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  #near-panel:not([hidden]){padding:8px 12px var(--safe)}
  #near-head:before{content:"";position:absolute;top:6px;left:calc(50% - 19px);width:38px;height:4px;background:#c9d4df;border-radius:6px}
  #near-head h2{font-size:16px}
- main.nearby{--sheet:clamp(260px,46dvh,430px)}
+ main.nearby{--sheet:clamp(292px,48dvh,430px)}
+ #near-modes button{padding:0 4px}
+ #near-panel #near-list section>button span small{display:block}
  main[data-near-size=large]{--sheet:80dvh}
  main[data-near-size=large] #near-size svg{transform:none}
  main[data-near-size=large] .zoom{display:none}
  main[data-near-size=small]{--sheet:calc(166px + var(--safe))}
- main[data-near-size=small]:has(#near-list section) :is(#near-controls,#near-summary){display:none}
+ main[data-near-size=small]:has(#near-list section) :is(#near-controls,#near-summary,#near-modes){display:none}
  main[data-near-size=small] #near-list :is(footer,small,div button:not(:first-child)){display:none}
- main[data-near-size=small] #near-list section:not(:first-child){display:none}
+ main[data-near-size=small] #near-panel:not(.routing) #near-list section:not(:first-child){display:none}
  main[data-near-size=mid] #near-list section{margin-bottom:5px}
  main[data-near-size=mid] #near-list [aria-expanded=false]{min-height:34px;font-size:14px}
  main[data-near-size=mid] #near-list [aria-expanded=false]+div{padding-bottom:4px}
  main[data-near-size=mid] #near-list [aria-expanded=false]+div button{min-height:36px}
  main[data-near-size=mid] #near-list [aria-expanded=false]+div small{display:none}
  main.nearby #map{bottom:min(48dvh,calc(var(--sheet) - 25px))}
- .nearby .zoom{bottom:calc(min(48dvh,var(--sheet)) + 10px)}
+ .nearby .zoom{bottom:calc(var(--sheet) + 14px)}
  #tram-line,#bus-line:not([hidden]){height:39px;margin-bottom:7px}
  .tramvay .tools button{padding-inline:5px;font-size:12px}
  main.metro,main.izdeniz{--notice:0px}
@@ -355,7 +371,20 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .trip-card strong{font-size:14px}
 }
 @media(max-height:500px) and (min-width:540px) and (max-width:1000px){
- .zoom{display:none}
+ .zoom button:not(#locate){display:none}
+ .zoom #locate{border:0}
+ main.nearby[data-near-size=mid]{--sheet:clamp(174px,55dvh,245px)}
+ main.nearby #map{bottom:min(55dvh,var(--sheet))}
+ .nearby .zoom{bottom:calc(var(--sheet) + 28px)}
+ #near-head{min-height:36px}
+ #near-controls,#near-modes{margin-top:0}
+ #near-info{padding:4px 1px}
+ #near-panel:not([hidden]):not(.routing){display:grid;grid-template-columns:1fr 1.3fr;grid-template-rows:auto auto auto 1fr;column-gap:8px}
+ #near-head,#near-summary,#near-list{grid-column:1/-1}
+ #near-controls{gap:4px}
+ #near-radius button,#near-manual{font-size:11px}
+ #near-modes button{padding:0 2px;font-size:11px}
+ #near-list{min-height:0}
  main{--sheet:calc(134px + var(--notice) + var(--safe))}
  .content{max-width:760px}
  main:not(.details) .content{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:center}
@@ -365,6 +394,8 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .metro .trip-card .train-symbol{display:none}
 }
 @media(max-width:350px){
+ #near-modes{gap:1px}
+ #near-modes button{font-size:11px;padding:0 3px}
  .modes button{font-size:10.5px}
  .modes{padding:2px}
  .content{padding-inline:9px}

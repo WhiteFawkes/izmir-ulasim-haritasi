@@ -97,6 +97,26 @@ function itinerary(entry, ports) {
   return entry.VarisYerleri.map(v => ports.find(p => p.name === v.iskeleAdi.trim())?.id);
 }
 
+export async function pierDepartures(id,ports,date,at,read=request) {
+  const day = new Date(date+'T12:00:00Z').getUTCDay() || 7;
+  const trips=[];
+  for (const offset of [0,1]) {
+    const weekday=(day-1+offset)%7+1;
+    const board = await read('iskelesefersaatleri/'+id+'/'+weekday);
+    if (!Array.isArray(board?.seferler)) throw Error('Invalid pier board');
+    for (const entry of board.seferler) {
+      const start=parseTime(entry.KalkisSaati);
+      if (entry.IptalMi || start===null || start+offset*DAY<at || !Array.isArray(entry.VarisYerleri)) continue;
+      const to=itinerary(entry,ports).at(-1);
+      const port=ports.find(p=>p.id===to);
+      const car=entry.arabaliVapurSeferi ?? carRoute(id,to);
+      if (port && to!==id) trips.push({to,depart:start+offset*DAY,title:port.name+(car ? ' · Arabalı' : '')});
+    }
+    if (trips.length) break;
+  }
+  return trips.sort((a,b)=>a.depart-b.depart);
+}
+
 export function matchFerries(from, to, ports, board, data, offset = 0) {
   // Several unrelated boats often leave at the same minute. Match the destination too.
   const rows = sailings(data,from.id,to.id);

@@ -62,7 +62,7 @@ def groups(path):
                     yield strings, group
 
 
-def extract(path, node_filter):
+def extract(path, node_filter, entrances):
     # Keep original node identities. Equal coordinates on different levels
     # (e.g. a bridge over a street) must never create an intersection.
     nodes, boundaries, ways, blocked, crossings = {}, {}, [], set(), set()
@@ -84,6 +84,8 @@ def extract(path, node_filter):
                             tags[strings[key]] = strings[next(items)]
                         if node_filter(tags):
                             blocked.add(node)
+                        elif tags.get('railway') in ('subway_entrance','train_station_entrance') and tags.get('entrance') != 'exit':
+                            entrances.append(node)
                         if tags.get('highway') == 'crossing' or tags.get('railway') in ('crossing','level_crossing'):
                             crossings.add(node)
             elif kind == 3:
