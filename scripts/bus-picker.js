@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { busSearch, createBus } from './eshot.js';
-import { loadData } from './data.js';
+import { loadData } from './data.js?v=6';
 
 export function busPicker(connections, select, notify) {
   const dialog = document.querySelector('#bus-picker');

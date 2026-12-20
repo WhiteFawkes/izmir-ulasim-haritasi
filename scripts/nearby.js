@@ -1,20 +1,7 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { loadData } from './data.js';
-import { fetchArrivals } from './stop-board.js';
+import { locateDevice } from './locations.js';
+import { fetchArrivals } from './stop-board.js?v=6';
 import { walkingLabel, walkingService } from './walking.js?v=local-1';
-
-const radians = Math.PI/180;
-export function nearbyStops(locations,origin,radius) {
-  const result = [];
-  for (const [code,lat,lng] of locations) {
-    if (Math.abs(lat-origin.lat)*110000 > radius) continue;
-    const a = Math.sin((lat-origin.lat)*radians/2)**2 +
-      Math.cos(lat*radians)*Math.cos(origin.lat*radians)*Math.sin((lng-origin.lng)*radians/2)**2;
-    const distance = 12742000*Math.asin(Math.sqrt(a));
-    if (distance <= radius) result.push({code,lat,lng,distance});
-  }
-  return result.sort((a,b) => a.distance-b.distance || a.code-b.code);
-}
 
 // Keep only one lookup in flight. A newly opened card gets the next slot.
 export function arrivalQueue(request,display) {
@@ -68,7 +55,7 @@ export function arrivalQueue(request,display) {
   };
 }
 
-export function createNearby(map,bounds,request,onExit,onLine) {
+export function createNearby(map,bounds,networks,request,onExit,onLine) {
   const $ = selector => document.querySelector(selector);
   const main = $('main'), panel = $('#near-panel'), list = $('#near-list'), info = $('#near-info');
   const manual = $('#near-manual'), head = $('#near-head');
@@ -235,16 +222,16 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     main.classList.add('picking');
     info.textContent = reason+' Haritada bir noktaya dokunun.';
   }
-  function locate() {
+  async function locate() {
     reset();
     const id = generation;
     info.textContent = 'Konumunuz alınıyor…';
-    if (!window.isSecureContext || !navigator.geolocation) return pick('Konum için HTTPS ve tarayıcı desteği gerekiyor.');
-    navigator.geolocation.getCurrentPosition(({coords}) => {
-      if (id === generation) search(L.latLng(coords.latitude,coords.longitude),coords.accuracy);
-    },error => {
-      if (id === generation) pick(error.code === 1 ? 'Konum izni verilmedi.' : 'Konum alınamadı.');
-    },{enableHighAccuracy:true,maximumAge:15000,timeout:10000});
+    try {
+      const point = await locateDevice();
+      if (id === generation) search(L.latLng(point),point.accuracy);
+    } catch (error) {
+      if (id === generation) pick(error.message);
+    }
   }
   function focus(point,zoom) {
     const width = panel.getBoundingClientRect().left ? panel.getBoundingClientRect().right : 0;
@@ -254,8 +241,8 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     context.clearLayers();
     if (!origin || !locations || map.getZoom()<15) return;
     const view = map.getBounds();
-    for (const [code,lat,lng] of locations) {
-      if (cards.has(code) || !view.contains([lat,lng])) continue;
+    for (const {code,lat,lng} of locations.within(view.getSouth(),view.getWest(),view.getNorth(),view.getEast())) {
+      if (cards.has(code)) continue;
       L.circleMarker([lat,lng],{radius:4,weight:1,color:'#8897a2',opacity:.6,
         fillColor:'white',fillOpacity:.7,interactive:false}).addTo(context);
     }
@@ -304,7 +291,7 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     if (!rows?.length) container.textContent = rows ? 'Yaklaşan araç bildirilmedi.' : 'Durak verisi alınamadı. Tekrar denenecek.';
     for (const bus of rows ?? []) {
       const row = button('',() => onLine(bus.line,code));
-      row.disabled = !index.lines.some(([line]) => String(line) === bus.line);
+      row.disabled = !locations.numbers.has(bus.line);
       const number = document.createElement('b'), route = document.createElement('span'), count = document.createElement('strong');
       number.textContent = bus.line;
       route.textContent = bus.name || 'ESHOT';
@@ -336,7 +323,7 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     const arrivals = document.createElement('div');
     arrivals.textContent = cards.size < 3 ? 'Otobüsler sorgulanıyor…' : 'Yaklaşan otobüsler için dokunun';
     const links = document.createElement('footer');
-    const lines = index.lines.filter(([, ,codes]) => codes.includes(code)).map(([number]) => String(number));
+    const lines = locations.linesByStop.get(code) ?? [];
     if (lines.length) links.append('Hatlar ');
     for (const number of lines) links.append(button(number,() => onLine(number,code)));
     section.append(header,arrivals,links);
@@ -354,13 +341,13 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     if (precision) L.circle(point,{radius:precision,color:'#1575df',weight:1,fillOpacity:.1,interactive:false}).addTo(layer);
     L.circleMarker(point,{radius:9,weight:3,color:'white',fillColor:'#1575df',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(layer);
     try {
-      locations ??= await loadData('eshot/locations.json');
+      locations ??= await networks.buses(index);
     } catch {
       if (id === generation) info.textContent = 'Duraklar yüklenemedi. Tekrar denemek için mesafe seçin.';
       return;
     }
     if (id !== generation) return;
-    const stops = nearbyStops(locations,point,radius);
+    const stops = locations.nearby(point,radius);
     info.textContent = (stops.length ? stops.length+' durak · Kuş uçuşu' : 'Yakında durak bulunamadı')+
       (precision ? ' · Konum ±'+Math.round(precision)+' m' : ' · Seçilen nokta');
     for (const stop of stops) add(stop);

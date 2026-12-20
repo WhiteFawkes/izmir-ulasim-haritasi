@@ -157,6 +157,11 @@ export function createFleet(map,request) {
         pin = {marker,bus,card};
         pins.set(id,pin);
       } else if (pin.bus !== bus) move(pin,bus);
+      const minutes = next?.left ? Math.max(0,Math.ceil((next.depart-journey.at)/60000)) : 0;
+      const label = [kind,same,next?.left,minutes,passed,received].join('|');
+      if (pin.label === label && pin.lastBus === bus) continue;
+      pin.label = label;
+      pin.lastBus = bus;
       const element = pin.marker.getElement();
       element.title = line.number+' · '+path.terminal+' yönü · #'+id;
       element.setAttribute('aria-label',element.title);
@@ -165,7 +170,7 @@ export function createFleet(map,request) {
       symbol.style.setProperty('--heading',bus.heading+'deg');
       pin.marker.setZIndexOffset(next ? 1300 : same ? 1000 : 800);
       const rows = [line.number+' · Araç #'+id,path.terminal+' yönü'];
-      if (next) rows.push(next.left ? next.left+' durak kaldı · ≈ '+Math.max(0,Math.ceil((next.depart-journey.at)/60000))+' dk' : 'Durakta');
+      if (next) rows.push(next.left ? next.left+' durak kaldı · ≈ '+minutes+' dk' : 'Durakta');
       if (passed) rows.push('Durağınızı geçti');
       rows.push('Son sorgu '+clock.format(received));
       pin.card.replaceChildren(...rows.map((text,i) => {
@@ -175,7 +180,8 @@ export function createFleet(map,request) {
       }));
       if (pin.marker.isPopupOpen()) pin.marker.getPopup().options.autoPan = false;
     }
-    status.textContent = message || (pins.size ? pins.size+' araç · '+clock.format(received) : 'Araç bildirilmedi');
+    const text = message || (pins.size ? pins.size+' araç · '+clock.format(received) : 'Araç bildirilmedi');
+    if (status.textContent !== text) status.textContent = text;
   }
 
   async function poll() {

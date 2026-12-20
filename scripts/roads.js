@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { loadData } from './data.js';
+import { loadData } from './data.js?v=6';
 
 // Order matches tools/update_roads.py. Widths are CSS pixels, independent of screen density.
 export function roadWidths(zoom) {

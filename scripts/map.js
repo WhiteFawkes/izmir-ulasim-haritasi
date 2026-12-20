@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { loadData } from './data.js';
-import { streetLayer } from './roads.js';
+import { loadData } from './data.js?v=6';
+import { streetLayer } from './roads.js?v=6';
 
 // Static İzmir background. Coordinates in the place list are latitude, longitude.
 export function addIzmirMap(map, notify) {
@@ -47,6 +47,7 @@ export function addIzmirMap(map, notify) {
         const paths = new Map();
 
         function pathAt(level) {
+          if (key === 'water') level = referenceZoom;
           if (paths.has(level)) return paths.get(level);
           const path = new Path2D();
           for (const ring of rings) {
@@ -57,6 +58,7 @@ export function addIzmirMap(map, notify) {
             for (let i = 1; i < points.length; i++) path.lineTo(points[i].x, points[i].y);
             if (polygon) path.closePath();
           }
+          if (paths.size >= 3) paths.delete(paths.keys().next().value);
           paths.set(level, path);
           return path;
         }

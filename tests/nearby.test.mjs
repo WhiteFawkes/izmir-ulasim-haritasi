@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setImmediate as flush } from 'node:timers/promises';
-import { nearbyStops, arrivalQueue } from '../scripts/nearby.js';
+import { stopIndex, busLocations } from '../scripts/locations.js';
+import { arrivalQueue } from '../scripts/nearby.js';
 
 const locations = JSON.parse(readFileSync(new URL('../data/eshot/locations.json',import.meta.url)));
+const nearbyStops = (rows,origin,radius) => stopIndex('eshot',busLocations(rows)).nearby(origin,radius);
 const origin = {lat:38.515,lng:27.0534};
 
 test('Nearby search keeps both İlkevler platforms and orders all radii by distance', () => {

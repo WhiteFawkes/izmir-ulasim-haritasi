@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { sharedRequests } from './requests.js';
 const BASE = 'https://openapi.izmir.bel.tr/api/izban';
 const FALLBACK = [
   [1, 'Aliağa', 38, 38.7889, 26.9669],
@@ -50,7 +51,7 @@ export function localStations() {
 }
 
 export async function fetchStations() {
-  const response = await fetch(BASE + '/istasyonlar');
+  const response = await fetch(BASE + '/istasyonlar',{signal:AbortSignal.timeout(12000)});
   if (!response.ok) throw Error('Station data unavailable');
   const raw = await response.json();
   return raw.map(s => ({
@@ -81,11 +82,12 @@ export function dailySchedule(rows) {
   })));
 }
 
-const timetableCache = new Map();
+const readTimetable = sharedRequests(fetchTimetable,15*60000);
 export async function timetable(from, to, refresh = false) {
-  const key = from.id + '/' + to.id;
-  const cached = timetableCache.get(key);
-  if (!refresh && cached && cached.until > Date.now()) return cached.rows;
+  return readTimetable(from.id + '/' + to.id,refresh);
+}
+
+async function fetchTimetable(key) {
   const response = await fetch(BASE + '/sefersaatleri/' + key, {
     signal: AbortSignal.timeout(12000)
   });
@@ -107,9 +109,5 @@ export async function timetable(from, to, refresh = false) {
     });
   }
   if (data.length && !rows.length) throw Error();
-  timetableCache.set(key, {
-    rows,
-    until: Date.now() + 15 * 60000
-  });
   return rows;
 }

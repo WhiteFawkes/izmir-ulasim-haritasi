@@ -1,0 +1,4 @@
+# Preserve exact third-party bytes verified by the integrity hashes in index.html.
+assets/leaflet/*.js -text
+assets/leaflet/*.css -text
+*.bin binary

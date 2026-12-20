@@ -14,8 +14,11 @@ Bu kaynaklar kendi koşullarına tabidir. The custom license excludes them.
   https://download.openstreetmap.fr/extracts/europe/turkey/
   Stop locations from data/eshot/locations.json. See ESHOT credits below.
 
-* Leaflet 1.9.4 (CDN), BSD-2-Clause
+* Leaflet 1.9.4 (assets/leaflet/), BSD-2-Clause
+  See assets/leaflet/LICENSE for the full license.
   https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE
+
+* data/packed/ — gzip copies of the map and street data listed below, ODbL 1.0.
 
 * data/roads/ — İzmir streets, paths and tracks
   Derived database © OpenStreetMap contributors, licensed under ODbL 1.0.

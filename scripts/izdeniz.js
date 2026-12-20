@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { DAY, clockMs } from './izban.js?v=3';
+import { sharedRequests } from './requests.js';
+import { DAY, clockMs } from './izban.js?v=6';
 import { getTrack, interpolate } from './track.js';
 
 const base = 'https://openapi.izmir.bel.tr/api/izdeniz/';
-const cache = new Map();
+const request = sharedRequests(fetchJson,120000,128);
 // Keep pier selection usable even if the separate route layer is unavailable.
 const landings = [
   [1,'Konak',38.4187814,27.1251343],
@@ -30,19 +31,6 @@ async function fetchJson(path) {
     } catch (error) {
       if (attempt || error.name !== 'TypeError') throw error;
     }
-  }
-}
-
-async function request(path, refresh = false) {
-  const cached = cache.get(path);
-  if (!refresh && cached && cached.until > Date.now()) return cached.promise;
-  const promise = fetchJson(path);
-  cache.set(path, {promise, until:Date.now() + 120000});
-  try {
-    return await promise;
-  } catch (err) {
-    if (cache.get(path)?.promise === promise) cache.delete(path);
-    throw err;
   }
 }
 
@@ -146,11 +134,12 @@ export function ferryPoint(trip, at) {
   return point;
 }
 
-export async function ferrySchedule(from, to, ports, features, date, at, refresh, read = request, onTimetable) {
+export async function ferrySchedule(from, to, ports, features, date, at, refresh, read = request, onTimetable, isCurrent = () => true) {
   const weekday = new Date(date + 'T12:00:00Z').getUTCDay() || 7;
   const day = delta => (weekday + delta + 6) % 7 + 1;
   const local = new Map();
   function load(path) {
+    if (!isCurrent()) return Promise.reject(new Error('Inactive route'));
     if (!local.has(path)) local.set(path, read(path, refresh));
     return local.get(path);
   }
@@ -179,6 +168,7 @@ export async function ferrySchedule(from, to, ports, features, date, at, refresh
   }
 
   const today = await service(0);
+  if (!isCurrent()) return;
   const active = today.filter(t => !t.cancelled);
   const optional = async promise => {
     try { return await promise; } catch { partial = true; return []; }

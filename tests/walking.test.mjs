@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { nearbyStops } from '../scripts/nearby.js';
+import { stopIndex, busLocations } from '../scripts/locations.js';
 import { routeStops, tilesFor } from '../scripts/walking-engine.js';
 import { walkingLabel } from '../scripts/walking.js';
 
 const dir = new URL('../data/walking/',import.meta.url);
 const index = JSON.parse(readFileSync(new URL('index.json',dir)));
 const stops = JSON.parse(readFileSync(new URL('../eshot/locations.json',dir)));
+const networkStops = stopIndex('eshot',busLocations(stops));
 function tile(file) {
   const data = gunzipSync(readFileSync(new URL(file,dir)));
   assert.equal(data.length%28,0);
@@ -40,7 +41,7 @@ test('all published tiles decode and stop links reference real network nodes', (
 
 test('İlkevler ranks all nearby stops and matches reference walking distances', () => {
   const origin={lat:38.515,lng:27.0534};
-  const codes=nearbyStops(stops,origin,1000).map(s=>s.code);
+  const codes=networkStops.nearby(origin,1000).map(s=>s.code);
   const routes=routeStops(index,tilesFor(index,origin).map(tile),origin,codes);
   assert.ok(codes.length>5);
   assert.equal(routes.length,codes.length);
@@ -104,7 +105,7 @@ if (process.env.WALKING_AUDIT === '1') {
         continue;
       }
       const origin={lat,lng};
-      const codes=nearbyStops(stops,origin,1000).map(s=>s.code);
+      const codes=networkStops.nearby(origin,1000).map(s=>s.code);
       const routes=routeStops(index,tilesFor(index,origin).map(cached),origin,codes);
       assert.ok(routes.some(r=>r.code===code && r.distance<1),String(code));
       pairs+=codes.length-1;

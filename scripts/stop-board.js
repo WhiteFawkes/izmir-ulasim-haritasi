@@ -1,5 +1,4 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { loadData } from './data.js';
 
 export function arrivals(rows) {
   if (!Array.isArray(rows)) throw Error('Invalid stop response');
@@ -26,11 +25,11 @@ export async function fetchArrivals(code, signal, request = fetch) {
   return arrivals(await response.json());
 }
 
-export function createStopBoard(map, onTarget, onToggle) {
+export function createStopBoard(map, networks, request, onTarget, onToggle) {
   const $ = selector => document.querySelector(selector);
   const board = $('#stop-board'), list = $('#stop-list'), nearby = $('#stop-near');
   const refresh = $('#stop-refresh'), target = $('#stop-target'), expand = $('#stop-expand');
-  const pins = L.layerGroup().addTo(map);
+  const pins = new Map();
   const clock = new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit'});
   let line, locations, loading, active, controller, timer, halo;
   let routeStops = new Map();
@@ -76,7 +75,7 @@ export function createStopBoard(map, onTarget, onToggle) {
     list.setAttribute('aria-busy','true');
     const timeout = setTimeout(() => current.abort(),10000);
     try {
-      const rows = await fetchArrivals(active.code,current.signal);
+      const rows = await fetchArrivals(active.code,current.signal,request);
       if (controller !== current) return;
       display(rows);
       $('#stop-time').textContent = clock.format(new Date()) + ' güncellemesi';
@@ -113,8 +112,7 @@ export function createStopBoard(map, onTarget, onToggle) {
   function showNearby() {
     nearby.hidden = true;
     if (!locations || !active) return;
-    const stops = locations.filter(s => s.code !== active.code &&
-      Math.hypot((active.lat-s.lat)*111000,(active.lon-s.lon)*87000) < 55);
+    const stops = locations.nearby({lat:active.lat,lng:active.lon},55).filter(s => s.code !== active.code);
     if (!stops.length) return;
     nearby.replaceChildren(new Option('Yakındaki diğer duraklar',''),...stops.map(s =>
       new Option(s.name+' · '+s.code,s.code)));
@@ -146,17 +144,24 @@ export function createStopBoard(map, onTarget, onToggle) {
 
   // Render only nearby stops in the current viewport. The route already has its own markers.
   function render() {
-    pins.clearLayers();
-    if (!line || map.getZoom() < 15) return;
-    if (!locations) return ensureLocations();
-    const bounds = map.getBounds().pad(.05);
-    for (const stop of locations) {
-      const point = [stop.lat,stop.lon];
-      if (routeStops.has(stop.code) || !bounds.contains(point)) continue;
-      L.marker(point,{
-        icon:L.divIcon({className:'bus-stop-pin',iconSize:[28,28]}),
-        title:stop.name+' · '+stop.code,zIndexOffset:-500,riseOnHover:true
-      }).on('click',() => open(stop)).addTo(pins);
+    const visible = new Set();
+    if (line && map.getZoom() >= 15) {
+      if (!locations) ensureLocations();
+      const b = map.getBounds().pad(.05);
+      for (const stop of locations?.within(b.getSouth(),b.getWest(),b.getNorth(),b.getEast()) ?? []) {
+        if (routeStops.has(stop.code)) continue;
+        visible.add(stop.code);
+        if (pins.has(stop.code)) continue;
+        const marker = L.marker(stop,{
+          icon:L.divIcon({className:'bus-stop-pin',iconSize:[28,28]}),
+          title:stop.name+' · '+stop.code,zIndexOffset:-500,riseOnHover:true
+        }).on('click',() => open({...stop,lon:stop.lng})).addTo(map);
+        pins.set(stop.code,marker);
+      }
+    }
+    for (const [code,pin] of pins) if (!visible.has(code)) {
+      pin.remove();
+      pins.delete(code);
     }
   }
 
@@ -164,9 +169,8 @@ export function createStopBoard(map, onTarget, onToggle) {
     if (locations || loading || !line) return;
     loading = true;
     try {
-      const rows = await loadData('eshot/locations.json');
+      locations = await networks.buses(line.index);
       if (!line) return;
-      locations = rows.map(([code,lat,lon]) => ({code,lat,lon,name:line.index.names[code]}));
       render();
       showNearby();
     } catch {
@@ -177,8 +181,8 @@ export function createStopBoard(map, onTarget, onToggle) {
   }
 
   nearby.onchange = () => {
-    const stop = locations.find(s => s.code === Number(nearby.value));
-    if (stop) open(stop);
+    const stop = locations.byCode.get(Number(nearby.value));
+    if (stop) open({...stop,lon:stop.lng});
   };
   target.onclick = () => {
     const stop = routeStops.get(active.code);

@@ -98,7 +98,13 @@ Proje klasöründe şu komutu çalıştırın.
 python -m http.server 8011 --bind 127.0.0.1
 ```
 
-[Haritayı tarayıcıda açın](http://127.0.0.1:8011/). Sayfayı doğrudan dosya olarak açmak GeoJSON verilerinin yüklenmesini engelleyebilir. Leaflet ve belediye servisleri için internet bağlantısı gerekir.
+[Haritayı tarayıcıda açın](http://127.0.0.1:8011/). Sayfayı doğrudan dosya olarak açmak GeoJSON verilerinin yüklenmesini engelleyebilir. Leaflet 1.9.4 siteyle birlikte sunulur. Belediye servislerinden güncel sefer ve araç bilgisi almak için internet bağlantısı gerekir.
+
+## Konum ve veri paylaşımı
+
+`scripts/locations.js` İZBAN, Metro, Tramvay ve İZDENİZ noktalarını hat verileri hazır olduğunda dizine ekler. ESHOT durakları, durak katmanı veya Yakınımda ekranı ilk kez ihtiyaç duyduğunda yüklenir. Aynı numaralı duraklar ulaşım türüne göre ayrılır. Ortak dizin yakındaki noktaları kuş uçuşu mesafeyle sıralar. Kullanıcıya açık Yakınımda ekranı ve yürüyüş rotaları şu aşamada ESHOT kapsamındadır.
+
+`scripts/requests.js` aynı kaynağa yönelik eşzamanlı istekleri birleştirir. İZBAN tarifeleri 15 dakika, İZDENİZ yanıtları 2 dakika boyunca sınırlı bir önbellekte tutulur. Sekme gizlendiğinde periyodik sefer yenilemesi durur.
 
 ## İzmir yol ağı
 
@@ -108,11 +114,13 @@ Genel görünümde ana yollar korunur. 12,5 yakınlaştırma düzeyinden itibare
 
 Veriyi yenilemek için [Ege bölgesi OSM verisinden](https://download.openstreetmap.fr/extracts/europe/turkey/) İzmir il sınırını (ilişki 223167) GeoJSON geometrisi, `highway` etiketli yolları ise satır başına bir GeoJSON Feature olarak dışa aktarın. Shapely 2 kurulu bir Python ortamında `python tools/update_roads.py izmir-boundary.json roads.geojsonseq` komutunu çalıştırın. Üretilen dizini ve parçaları birlikte doğrulayıp yayımlayın.
 
+Harita veya yol dosyaları değiştiğinde `python tools/pack_map.py` ile 100.000 bayt ve üzerindeki katmanların gzip kopyalarını yeniden üretin. `data/packed/` dizinini asıl dosyalarla birlikte yayımlayın. Tarayıcı sıkıştırılmış parçayı açamazsa özgün dosyaya döner. `node --test tests/performance.test.mjs` sıkıştırılmış verileri kaynaklarıyla karşılaştırır.
+
 ## Proje yapısı
 
 [Lisans](LICENSE) kapsamında izin verilen yayınlarda kökteki `index.html`, `LICENSE` ve `NOTICE` dosyaları ile aşağıdaki dört klasörü dizin yapısını koruyarak kopyalayın.
 
-- `assets/` — Hat banner’ları ve simgeler (SVG)
+- `assets/` — Hat banner’ları, simgeler ve Leaflet dağıtımı
 - `data/` — Raylar, harita katmanları ve yerel tarifeler
 - `scripts/` — Uygulama, harita çizimi, ray konum hesabı ve hat servisleri
 - `styles/` — Mobil ve masaüstü arayüzü
