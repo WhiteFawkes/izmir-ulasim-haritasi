@@ -47,13 +47,26 @@ Duraklar 250 m, 500 m veya 1 km içinde kuş uçuşu mesafeye göre sıralanır.
 
 Konum cihazda tek seferlik alınır, kalıcı olarak kaydedilmez. Mesafeler tarayıcıda hesaplanır. İZTEK’e gönderilen durak kodları yaklaşık konum hakkında bilgi verebilir. Sonuçlar 30 saniye boyunca bellekte tutulur. İstek sınırları ve bağlantı sorunları yenilemeyi geciktirebilir. Sayfa arka plandayken sorgular durur.
 
-### Yürüyüş rotası (Faz 5A, yerel deneme)
+### Yürüyüş rotası (Faz 5B)
 
-Yerel sunucuda **ESHOT → Yakınımda → Yürüyüş** yolunu izleyin. **Paylaş ve hesapla** seçeneğiyle başlangıç noktasını ve kuş uçuşu en yakın beş durağı [FOSSGIS’in OSRM yaya servisine](https://routing.openstreetmap.de/about.html) gönderirsiniz. Sorgular servis günlüklerine kaydedilir. Konumunuzu paylaşmak istemezseniz önce **Haritadan seç** ile farklı bir başlangıç noktası belirleyebilirsiniz. Yürüyüş özelliği localhost, 127.0.0.1, IPv6 yerel döngü ve özel IPv4 ağlarında kullanılabilir. GitHub Pages üzerinde kapalıdır.
+**ESHOT → Yakınımda → Yürüyüş** ile seçilen yarıçap içindeki tüm duraklar için cihazda rota aranır. Yarıçap kuş uçuşu mesafeye uygulanır. Bulunan rotalar tahmini yürüyüş süresine göre sıralanır. Rota bulunamayan duraklar listenin sonunda kuş uçuşu mesafeyle kalır. Durağa dokunarak mavi noktalı güzergâhı görebilirsiniz. **Duraklara dön** listeyi, **Kuş uçuşu** ilk sıralamayı geri getirir. Başlangıç veya yarıçap değiştiğinde yürüyüş modu kapanır.
 
-Mesafe filtresi kuş uçuşu uygulanır. Sadece ilk beş adayın hesaplanabilenleri tahmini yürüyüş süresine göre sıralanır. Diğer duraklar kuş uçuşu mesafeyle listelenir. Durak adına dokunduğunuzda seçilen durağın ve başlangıcın koordinatlarıyla rota istenir. **Duraklara dön** listeyi, **Kuş uçuşu** ilk sıralamayı geri getirir. Başlangıç veya arama yarıçapı değiştiğinde yürüyüş modu kapanır.
+Hesaplama tarayıcıdaki bir Web Worker içinde yapılır. Kendi sunucunuzdan veya GitHub Pages üzerinden ağ dizini ve gerekli 5 × 5 km’lik sıkıştırılmış parçalar indirilir. Dosya istekleri yaklaşık bölgeyi gösterebilir. Rota hesabı için koordinatlar harici bir servise gönderilmez. Son 12 parça bellekte tutulur. Ağ verileri yüklenemezse kuş uçuşu listesi çalışmaya devam eder.
 
-Mavi noktalı çizgi haritadaki yaya ağına dayanır. Mesafe ve süre, servisin ağa eşlediği noktalar arasında hesaplanır. Başlangıç veya durak ağdan 40 metreden fazla uzaktaysa sonuç gösterilmez. Geçitler, kaldırımlar ve engeller haritada eksik olabilir. Rotalar yalnızca geçerli arama boyunca bellekte tutulur. Otobüs yenilemeleri yeni rota isteği oluşturmaz.
+Tek bir Dijkstra araması, normal yolda 1,25 m/sn, geçitte 1 m/sn, patikada 0,95 m/sn ve merdivende 0,6 m/sn hız varsayar. Arama sınırı 2.000 saniyedir (düz yolda en fazla 2,5 km). Başlangıç ve durak en yakın uygun yol parçasına en fazla 40 m uzaklıktan eşlenir. Köprü, tünel ve farklı seviyelerde bu sınır 6 m’dir. Yola kadar olan boşluk mesafeye ve süreye katılmaz. Merdivenler ve en az 2 m olan boşluklar ayrıntıda belirtilir. Konum hatası veya eksik kaldırım ve geçit verisi yanlış yol eşleşmesine neden olabilir. Bu bir rota önizlemesidir. Adım adım yönlendirme ve engelsiz erişim garantisi yoktur.
+
+#### Yaya ağını yeniden üretme
+
+Python 3.10+, NumPy ve Shapely 2 (GEOS 3.10+) ile [OpenStreetMap France Ege dosyasını](https://download.openstreetmap.fr/extracts/europe/turkey/) kullanın. ESHOT durak koordinatları değiştiğinde de ağı yeniden üretin.
+
+```sh
+python tools/update_walking.py aegean.osm.pbf
+node --test tests/walking.test.mjs
+```
+
+İl genelindeki her eşleşmiş durağı başlangıç alıp 1 km çevresindeki durakları sınamak için aynı testi `WALKING_AUDIT=1` ortam değişkeniyle çalıştırın.
+
+Üretici İzmir il sınırını (OSM 223167), yaya erişim etiketlerini ve ortak düğümleri kullanır. `data/walking/index.json` ve işaret ettiği tüm `.bin` dosyalarını birlikte yayımlayın. Yenilemede eski dosyaların kalmaması için `--output` ile boş bir klasörde üretip klasörü bütün olarak değiştirin. Türetilmiş yaya veritabanı ODbL 1.0 kapsamındadır. Ayrıntılar [NOTICE](NOTICE) dosyasındadır.
 
 ### Canlı otobüsler
 

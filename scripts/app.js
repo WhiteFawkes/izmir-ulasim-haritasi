@@ -3,7 +3,7 @@ import { addIzmirMap } from './map.js?v=roads-1';
 import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js';
 import { createStopBoard } from './stop-board.js';
-import { createNearby } from './nearby.js?v=walk-1';
+import { createNearby } from './nearby.js?v=local-1';
 import { busPicker } from './bus-picker.js';
 import { createTram, planTram } from './tramvay.js';
 import { today, position } from './rail.js';
