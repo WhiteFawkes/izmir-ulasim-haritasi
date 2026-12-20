@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { loadData } from './data.js';
 import { fetchArrivals } from './stop-board.js';
+import { localHost, walkingLabel, walkingService } from './walking.js';
 
 const radians = Math.PI/180;
 export function nearbyStops(locations,origin,radius) {
@@ -77,6 +78,140 @@ export function createNearby(map,bounds,request,onExit,onLine) {
   const queue = arrivalQueue(request,display);
   let index, locations, origin, selected, saved, startY, accuracy, picking;
   let generation = 0, radius = 500;
+  const walking = walkingService(location.hostname);
+  const walkMode = $('#walk-mode'), consent = $('#walk-consent'), detail = $('#walk-detail');
+  const path = L.layerGroup(), routes = new Map();
+  const attribution = '<a href="https://routing.openstreetmap.de/about.html">OSRM · FOSSGIS</a> · <a href="https://www.openstreetmap.org/fixthemap">Haritayı düzelt</a>';
+  let walkingRequest, ranked = false, originalInfo, airOrder = [], overview;
+
+  function clearPath() {
+    walkingRequest?.abort();
+    walkingRequest = null;
+    path.clearLayers();
+    path.remove();
+    detail.hidden = true;
+    panel.classList.remove('routing','walk-failed');
+    for (const card of cards.values()) card.section.hidden = false;
+  }
+  function stopWalking() {
+    clearPath();
+    if (ranked) map.attributionControl.removeAttribution(attribution);
+    ranked = false;
+    overview = null;
+    routes.clear();
+    walkMode.textContent = 'Yürüyüş';
+    panel.classList.remove('ranked');
+  }
+  function reorder(results) {
+    const scores = new Map(results.map(s => [s.code,s]));
+    const sorted = [...scores.keys(),...airOrder.filter(code => !scores.has(code))];
+    for (const [i,code] of sorted.entries()) {
+      const card = cards.get(code), score = scores.get(code);
+      card.preview = i < 3;
+      card.meters.textContent = score ? walkingLabel(score) :
+        Math.round(card.stop.distance)+' m'+(ranked ? ' kuş uçuşu' : '');
+      card.button.setAttribute('aria-expanded','false');
+      if (!card.preview) card.arrivals.textContent = 'Yaklaşan otobüsler için dokunun';
+      else if (!card.arrivals.childElementCount) card.arrivals.textContent = 'Otobüsler sorgulanıyor…';
+      list.append(card.section);
+      cards.delete(code);
+      cards.set(code,card);
+    }
+    if (sorted.length) select(sorted[0],true,true);
+  }
+  function returnToList() {
+    clearPath();
+    if (overview) map.setView(overview.center,overview.zoom,{animate:false});
+    overview = null;
+    const card = cards.get(selected);
+    if (card) {
+      card.button.setAttribute('aria-expanded','false');
+      list.scrollTop = card.section.offsetTop;
+      card.button.focus({preventScroll:true});
+    }
+  }
+  function drawPath(route,card) {
+    const options = {interactive:false,lineCap:'round'};
+    path.addTo(map);
+    L.polyline(route.points,{...options,color:'white',weight:9}).addTo(path);
+    const line = L.polyline(route.points,{...options,color:'#0868de',weight:6,dashArray:'1 10'}).addTo(path);
+    card.pin.bringToFront();
+    const bounds = line.getBounds().extend(origin).extend(card.stop);
+    const rect = panel.getBoundingClientRect();
+    map.fitBounds(bounds,{paddingTopLeft:[rect.left ? rect.right+60 : 50,70],
+      paddingBottomRight:[70,60],maxZoom:17,animate:false});
+    const top = L.latLng(bounds.getNorth(),bounds.getCenter().lng);
+    L.tooltip({permanent:true,direction:'top',offset:[0,-20],className:'walk-tip'})
+      .setLatLng(top).setContent(walkingLabel(route)).addTo(path);
+  }
+  async function runWalk(card) {
+    clearPath();
+    const current = walkingRequest = new AbortController();
+    const timeout = setTimeout(() => current.abort(),12000);
+    if (card) {
+      overview ??= {center:map.getCenter(),zoom:map.getZoom()};
+      size('mid');
+      panel.classList.add('routing');
+      detail.hidden = false;
+      $('#walk-time').textContent = 'Rota hesaplanıyor…';
+      for (const other of cards.values()) other.section.hidden = card !== other;
+      list.scrollTop = 0;
+      $('#walk-back').focus({preventScroll:true});
+    } else {
+      info.textContent = 'Yürüyüş süreleri hesaplanıyor…';
+      walkMode.textContent = 'Vazgeç';
+    }
+    try {
+      if (card) {
+        const code = card.stop.code;
+        const route = routes.get(code) ?? await walking.route(origin,card.stop,current.signal);
+        if (walkingRequest !== current) return;
+        routes.set(code,route);
+        drawPath(route,card);
+        $('#walk-time').textContent = walkingLabel(route);
+        card.meters.textContent = walkingLabel(route);
+      } else {
+        const results = await walking.compare(origin,airOrder.slice(0,5).map(code => cards.get(code).stop),current.signal);
+        if (walkingRequest !== current) return;
+        if (!results.length) throw Error('No reachable stops');
+        ranked = true;
+        map.attributionControl.addAttribution(attribution);
+        panel.classList.add('ranked');
+        walkMode.textContent = 'Kuş uçuşu';
+        info.textContent = 'Yürüyüş süresine göre · '+results.length+'/'+Math.min(5,airOrder.length)+' durak. Rota için durağa dokunun.';
+        reorder(results);
+      }
+    } catch {
+      if (walkingRequest !== current) return;
+      if (card) {
+        path.clearLayers();
+        panel.classList.add('walk-failed');
+        $('#walk-time').textContent = 'Rota bulunamadı';
+        card.meters.textContent = Math.round(card.stop.distance)+' m kuş uçuşu';
+      } else {
+        stopWalking();
+        info.textContent = 'Yürüyüş hesabı yapılamadı. Kuş uçuşu mesafeler gösteriliyor.';
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (walkingRequest === current) walkingRequest = null;
+    }
+  }
+  walkMode.onclick = () => {
+    if (ranked || walkingRequest) {
+      stopWalking();
+      info.textContent = originalInfo;
+      reorder([]);
+    } else {
+      consent.showModal();
+    }
+  };
+  consent.querySelector('form').onsubmit = event => {
+    event.preventDefault();
+    consent.close();
+    if (event.submitter?.value === 'allow' && origin && !document.hidden) runWalk();
+  };
+  $('#walk-back').onclick = returnToList;
 
   function size(value) {
     main.dataset.nearSize = value;
@@ -85,6 +220,10 @@ export function createNearby(map,bounds,request,onExit,onLine) {
   }
   function reset() {
     generation++;
+    if (consent.open) consent.close('cancel');
+    stopWalking();
+    walkMode.hidden = true;
+    airOrder = [];
     queue.stop();
     layer.clearLayers();
     context.clearLayers();
@@ -136,6 +275,7 @@ export function createNearby(map,bounds,request,onExit,onLine) {
   function select(code,fromMap,initial = false) {
     const old = cards.get(selected);
     if (old) {
+      old.pin.closeTooltip();
       old.button.setAttribute('aria-expanded','false');
       old.pin.setStyle({radius:7,fillColor:'white',color:'#087952'});
     }
@@ -146,12 +286,13 @@ export function createNearby(map,bounds,request,onExit,onLine) {
       old.arrivals.textContent = 'Yaklaşan otobüsler için dokunun';
     }
     card.pin.setStyle({radius:10,fillColor:'#087952',color:'white'}).bringToFront();
-    if (!initial) card.pin.openTooltip();
+    if (!initial && !ranked) card.pin.openTooltip();
     if (fromMap && !initial) size('mid');
     else if (main.dataset.nearSize === 'small') size('mid');
     list.scrollTop = card.button.parentElement.offsetTop;
     if (!initial) {
-      if (!fromMap) focus(card.pin.getLatLng(),Math.max(16,map.getZoom()));
+      if (ranked) runWalk(card);
+      else if (!fromMap) focus(card.pin.getLatLng(),Math.max(16,map.getZoom()));
       if (!card.arrivals.childElementCount) card.arrivals.textContent = 'Otobüsler sorgulanıyor…';
     }
     watch();
@@ -192,9 +333,9 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     pin.bindTooltip(tooltip,{direction:'top',offset:[0,-9]});
     const section = document.createElement('section');
     section.onclick = event => {
-      if (!event.target.closest('button')) select(code,false);
+      if (detail.hidden && !event.target.closest('button')) select(code,false);
     };
-    const header = button(title,() => select(code,false));
+    const header = button(title,() => { if (detail.hidden) select(code,false); });
     header.setAttribute('aria-expanded','false');
     const meters = document.createElement('strong');
     meters.textContent = Math.round(distance)+' m';
@@ -207,7 +348,7 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     for (const number of lines) links.append(button(number,() => onLine(number,code)));
     section.append(header,arrivals,links);
     list.append(section);
-    cards.set(code,{preview:cards.size < 3,pin,button:header,arrivals});
+    cards.set(code,{preview:cards.size < 3,pin,button:header,arrivals,stop,section,meters});
   }
   async function search(point,precision) {
     reset();
@@ -230,6 +371,9 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     info.textContent = (stops.length ? stops.length+' durak · Kuş uçuşu' : 'Yakında durak bulunamadı')+
       (precision ? ' · Konum ±'+Math.round(precision)+' m' : ' · Seçilen nokta');
     for (const stop of stops) add(stop);
+    airOrder = stops.map(stop => stop.code);
+    originalInfo = info.textContent;
+    walkMode.hidden = !stops.length || !localHost(location.hostname);
     surroundings();
     if (stops.length) select(stops[0].code,true,true);
   }
@@ -280,7 +424,11 @@ export function createNearby(map,bounds,request,onExit,onLine) {
     }
     else watch();
   });
-  document.addEventListener('keydown',event => { if (event.key === 'Escape') close(); });
+  document.addEventListener('keydown',event => {
+    if (event.key !== 'Escape' || consent.open || panel.hidden) return;
+    if (detail.hidden) close();
+    else returnToList();
+  });
   return {
     get active() { return !panel.hidden; },
     open(data) {

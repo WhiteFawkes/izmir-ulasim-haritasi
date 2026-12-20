@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { addIzmirMap } from './map.js';
+import { addIzmirMap } from './map.js?v=roads-1';
 import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js';
 import { createStopBoard } from './stop-board.js';
-import { createNearby } from './nearby.js';
+import { createNearby } from './nearby.js?v=walk-1';
 import { busPicker } from './bus-picker.js';
 import { createTram, planTram } from './tramvay.js';
 import { today, position } from './rail.js';
@@ -23,7 +23,7 @@ let stations = [],
   showTrain = true;
 const $ = s => document.querySelector(s);
 const city = L.latLngBounds([37.82, 26.23], [39.07, 27.78]);
-const busBounds = L.latLngBounds([37.78, 26.23], [39.41, 28.29]);
+const province = L.latLngBounds([37.78, 26.14], [39.42, 28.53]);
 const map = L.map('map', {
   zoomControl: false,
   scrollWheelZoom: true,
@@ -35,7 +35,7 @@ const map = L.map('map', {
   markerZoomAnimation: false,
   bounceAtZoomLimits: false,
   maxBoundsViscosity: 1,
-  maxBounds: city
+  maxBounds: province
 });
 const compactLayout = matchMedia('(max-width:760px),(max-height:500px) and (max-width:1000px)');
 
@@ -59,9 +59,8 @@ function updateLimits() {
 function updateEdges() {
   const z = map.getZoom();
   // Extend only the part hidden behind the desktop panel.
-  const bounds = $('main').classList.contains('eshot') ? busBounds : city;
-  const west = map.unproject(map.project(bounds.getSouthWest(), z).subtract([panelWidth(), 0]), z);
-  map.setMaxBounds(L.latLngBounds(west, bounds.getNorthEast()));
+  const west = map.unproject(map.project(province.getSouthWest(), z).subtract([panelWidth(), 0]), z);
+  map.setMaxBounds(L.latLngBounds(west, province.getNorthEast()));
   $('#minus').disabled = z <= map.getMinZoom() + .001;
   $('#plus').disabled = z >= map.getMaxZoom();
 }
@@ -220,7 +219,7 @@ const stopBoard = createStopBoard(map, key => {
   }
 });
 
-const nearby = createNearby(map,busBounds,requestBus,restore => {
+const nearby = createNearby(map,province,requestBus,restore => {
   $('#panel').inert = false;
   if (restore) {
     buses.cancel();

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { loadData } from './data.js';
+import { streetLayer } from './roads.js';
 
 // Static İzmir background. Coordinates in the place list are latitude, longitude.
 export function addIzmirMap(map, notify) {
@@ -72,6 +73,7 @@ export function addIzmirMap(map, notify) {
     }
     const canvas = L.DomUtil.create('canvas', 'leaflet-layer', map.getPane('geography'));
     const ctx = canvas.getContext('2d');
+    const drawStreets = streetLayer(ctx,notify);
     let lastZoom, coverage, lastOrigin;
 
     function redraw() {
@@ -125,6 +127,7 @@ export function addIzmirMap(map, notify) {
           if (style.color) ctx.stroke(path);
         }
       }
+      drawStreets(z,pixelOrigin.add(start),extent,ratio);
     }
     map.on('move resize', redraw);
     redraw();

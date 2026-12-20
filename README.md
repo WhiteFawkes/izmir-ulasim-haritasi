@@ -47,6 +47,14 @@ Duraklar 250 m, 500 m veya 1 km içinde kuş uçuşu mesafeye göre sıralanır.
 
 Konum cihazda tek seferlik alınır, kalıcı olarak kaydedilmez. Mesafeler tarayıcıda hesaplanır. İZTEK’e gönderilen durak kodları yaklaşık konum hakkında bilgi verebilir. Sonuçlar 30 saniye boyunca bellekte tutulur. İstek sınırları ve bağlantı sorunları yenilemeyi geciktirebilir. Sayfa arka plandayken sorgular durur.
 
+### Yürüyüş rotası (Faz 5A, yerel deneme)
+
+Yerel sunucuda **ESHOT → Yakınımda → Yürüyüş** yolunu izleyin. **Paylaş ve hesapla** seçeneğiyle başlangıç noktasını ve kuş uçuşu en yakın beş durağı [FOSSGIS’in OSRM yaya servisine](https://routing.openstreetmap.de/about.html) gönderirsiniz. Sorgular servis günlüklerine kaydedilir. Konumunuzu paylaşmak istemezseniz önce **Haritadan seç** ile farklı bir başlangıç noktası belirleyebilirsiniz. Yürüyüş özelliği localhost, 127.0.0.1, IPv6 yerel döngü ve özel IPv4 ağlarında kullanılabilir. GitHub Pages üzerinde kapalıdır.
+
+Mesafe filtresi kuş uçuşu uygulanır. Sadece ilk beş adayın hesaplanabilenleri tahmini yürüyüş süresine göre sıralanır. Diğer duraklar kuş uçuşu mesafeyle listelenir. Durak adına dokunduğunuzda seçilen durağın ve başlangıcın koordinatlarıyla rota istenir. **Duraklara dön** listeyi, **Kuş uçuşu** ilk sıralamayı geri getirir. Başlangıç veya arama yarıçapı değiştiğinde yürüyüş modu kapanır.
+
+Mavi noktalı çizgi haritadaki yaya ağına dayanır. Mesafe ve süre, servisin ağa eşlediği noktalar arasında hesaplanır. Başlangıç veya durak ağdan 40 metreden fazla uzaktaysa sonuç gösterilmez. Geçitler, kaldırımlar ve engeller haritada eksik olabilir. Rotalar yalnızca geçerli arama boyunca bellekte tutulur. Otobüs yenilemeleri yeni rota isteği oluşturmaz.
+
 ### Canlı otobüsler
 
 Haritada seçili hattın iki yönünde [İZTEK’in hat servisi](https://acikveri.bizizmir.com/dataset/hatta-ait-otobuslerin-anlik-konum-bilgileri) tarafından bildirilen otobüsler görünür. **Tümü** menüsünden gidiş veya dönüş yönünü seçebilirsiniz. Araç sayısının yanındaki saat son sorgu zamanıdır. Servis GPS ölçüm zamanını vermediği için araçların güncelliği ve filonun eksiksiz olduğu garanti edilemez.
@@ -78,6 +86,14 @@ python -m http.server 8011 --bind 127.0.0.1
 ```
 
 [Haritayı tarayıcıda açın](http://127.0.0.1:8011/). Sayfayı doğrudan dosya olarak açmak GeoJSON verilerinin yüklenmesini engelleyebilir. Leaflet ve belediye servisleri için internet bağlantısı gerekir.
+
+## İzmir yol ağı
+
+Genel görünümde ana yollar korunur. 12,5 yakınlaştırma düzeyinden itibaren sokaklar, daha yakında servis ve arazi yolları, ardından yaya yolları, merdivenler ve bisiklet yolları beyaz çizgilerle belirir. Yol ağının görünmesi, yolun araçlara veya yayalara açık olduğu anlamına gelmez.
+
+`data/roads/` içindeki 292 parça [OpenStreetMap](https://www.openstreetmap.org/copyright) verisinden üretilmiştir. Sadece görünüm ve çevresindeki küçük pay için gereken parçalar yüklenir. Yol ayrıntıları canlı harita servisi veya API anahtarı gerektirmez.
+
+Veriyi yenilemek için [Ege bölgesi OSM verisinden](https://download.openstreetmap.fr/extracts/europe/turkey/) İzmir il sınırını (ilişki 223167) GeoJSON geometrisi, `highway` etiketli yolları ise satır başına bir GeoJSON Feature olarak dışa aktarın. Shapely 2 kurulu bir Python ortamında `python tools/update_roads.py izmir-boundary.json roads.geojsonseq` komutunu çalıştırın. Üretilen dizini ve parçaları birlikte doğrulayıp yayımlayın.
 
 ## Proje yapısı
 

@@ -6,8 +6,21 @@ Contact / İletişim — buraksuzmetas@hotmail.com
 Üçüncü taraf kaynakları / Third-party materials
 Bu kaynaklar kendi koşullarına tabidir. The custom license excludes them.
 
+* Walking routes and travel times (local development only)
+  OSRM routing service operated by FOSSGIS e.V.
+  Data © OpenStreetMap contributors, ODbL 1.0.
+  https://routing.openstreetmap.de/about.html
+  https://www.openstreetmap.org/copyright
+
 * Leaflet 1.9.4 (CDN), BSD-2-Clause
   https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE
+
+* data/roads/ — İzmir streets, paths and tracks
+  Derived database © OpenStreetMap contributors, licensed under ODbL 1.0.
+  https://www.openstreetmap.org/copyright
+  https://opendatacommons.org/licenses/odbl/1-0/
+  OpenStreetMap France Aegean extract, 2026-12-17, İzmir relation 223167.
+  https://download.openstreetmap.fr/extracts/europe/turkey/
 
 * data/izban-track.geojson, data/metro-track.geojson, data/izmir-map.geojson,
   data/izdeniz-track.geojson, data/tramvay-track.geojson
