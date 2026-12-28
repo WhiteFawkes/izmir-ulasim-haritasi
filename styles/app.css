@@ -179,7 +179,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 #near-manual[aria-pressed=true]{text-decoration:underline}
 #near-info{color:var(--gray);font-size:12px;line-height:18px;padding:10px 1px}
 #near-summary,#walk-detail:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
-#walk-mode[hidden],#walk-detail[hidden],#near-panel.routing :is(#near-summary,#near-controls,#near-modes){display:none}
+#near-order[hidden],#walk-mode[hidden],#walk-detail[hidden],#near-panel.routing :is(#near-summary,#near-controls,#near-modes){display:none}
 #walk-mode,#walk-back{flex:none;background:#eaf3ff;color:#075bb5;font-weight:650;font-size:13px;padding:0 10px;min-height:34px;border-radius:11px}
 #walk-detail{margin:6px 0 12px}
 #walk-note{display:none}
@@ -202,16 +202,26 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 #near-list section>button span small{display:block;margin:0 0 2px;color:var(--blue);font-weight:650}
 #near-list section>button{gap:9px;padding:10px 0;justify-content:space-between;width:100%;min-height:44px;font-size:15px;text-align:left;font-weight:650;color:var(--ink)}
 #near-list strong{flex:none;color:var(--blue);font-size:13px}
-#near-list section>div{padding-bottom:10px}
-#near-list div button{width:100%;min-height:42px;text-align:left;border-top:1px solid #dcebe5;font-size:12px;gap:8px}
-#near-list div span{flex:1;overflow-wrap:anywhere}
+#near-order:not([hidden]){color:#075bb5;font-size:13px;font-weight:650;text-align:left;min-height:34px;overflow-wrap:anywhere}
+.near-sort{min-width:0}
+.near-sort:has(#near-order:not([hidden])) #near-info{padding-bottom:0}
+#near-list section.suggested{border-color:var(--blue)}
+#near-list .boarding{display:block;font-style:normal;font-weight:650;color:#52627b;margin:3px 0}
+#near-list .boarding.likely{color:#06724e}
+#near-list .boarding.tight{color:#975000}
+#near-list .transfers{border-top:1px solid var(--line);padding:10px 0;font-weight:650}
+#near-list .transfers span{display:block;font-weight:450;margin-top:6px;color:var(--ink)}
+#near-panel.by-journey section:not([data-mode=eshot]) .planned:not(:empty)+div{display:none}
+#near-list .planned:not(:empty),#near-list section>div{padding-bottom:10px}
+#near-list :is(div,.planned) button{width:100%;min-height:42px;text-align:left;border-top:1px solid #dcebe5;font-size:12px;gap:8px}
+#near-list :is(div,.planned) span{flex:1;overflow-wrap:anywhere}
 #near-list b{background:var(--blue);color:white;font-size:13px;min-width:37px;text-align:center;border-radius:8px;padding:5px}
 #near-list small{display:block;margin-top:5px;font-size:11px}
 #near-list footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-bottom:10px}
 #near-list footer button{padding:6px 9px;background:color-mix(in srgb,var(--blue) 9%,white);color:var(--blue);font-weight:650;border-radius:8px}
-#near-list [aria-expanded=false]~footer,#near-list [aria-expanded=false]+div button:not(:first-child){display:none}
+#near-list [aria-expanded=false]~footer,#near-list [aria-expanded=false]~div button:not(:first-child){display:none}
 #near-list footer button[hidden],#near-list footer:not(:has(button:not([hidden]))){display:none}
-#near-list div button:hover{background:transparent}
+#near-list :is(div,.planned) button:hover{background:transparent}
 .eshot .refund,#bus-line[hidden]{display:none}
 .eshot .train-symbol:not(.secondary,.passed){background:var(--blue)}
 .eshot .train-symbol.secondary,.eshot .trip-card strong,.eshot .direction{color:var(--blue)}
@@ -280,9 +290,9 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  main[data-near-size=small] #near-panel:not(.routing) #near-list section:not(:first-child){display:none}
  main[data-near-size=mid] #near-list section{margin-bottom:5px}
  main[data-near-size=mid] #near-list [aria-expanded=false]{min-height:34px;font-size:14px}
- main[data-near-size=mid] #near-list [aria-expanded=false]+div{padding-bottom:4px}
- main[data-near-size=mid] #near-list [aria-expanded=false]+div button{min-height:36px}
- main[data-near-size=mid] #near-list [aria-expanded=false]+div small{display:none}
+ main[data-near-size=mid] #near-list [aria-expanded=false]~div{padding-bottom:4px}
+ main[data-near-size=mid] #near-list [aria-expanded=false]~div button{min-height:36px}
+ main[data-near-size=mid] #near-list [aria-expanded=false]~div small{display:none}
  main.nearby #map{bottom:min(48dvh,calc(var(--sheet) - 25px))}
  .nearby .zoom{bottom:calc(var(--sheet) + 14px)}
  #tram-line,#bus-line:not([hidden]){height:39px;margin-bottom:7px}

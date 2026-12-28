@@ -11,8 +11,8 @@ export function locateDevice() {
       reject(new Error('Konum için HTTPS ve tarayıcı desteği gerekiyor.'));
       return;
     }
-    navigator.geolocation.getCurrentPosition(({coords}) => {
-      resolve({lat:coords.latitude,lng:coords.longitude,accuracy:coords.accuracy});
+    navigator.geolocation.getCurrentPosition(({coords,timestamp}) => {
+      resolve({lat:coords.latitude,lng:coords.longitude,accuracy:coords.accuracy,measured:timestamp});
     },error => reject(new Error(error.code === 1 ? 'Konum izni verilmedi.' : 'Konum alınamadı.')),
     {enableHighAccuracy:true,maximumAge:15000,timeout:10000});
   });

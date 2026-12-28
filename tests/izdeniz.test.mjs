@@ -115,6 +115,21 @@ test('An unavailable pier board does not turn a multi-stop route into a direct s
   assert.equal(ferryPoint(trips[0],clockMs('07:29')),null);
 });
 
+test('a destination may be an intermediate pier and the search can continue tomorrow',async()=>{
+  const trips=await pierDepartures(3,ports,'2026-12-21',clockMs('22:00'),async path=>({
+    seferler:path.endsWith('/1') ? [entry('22:10',[5])] : [entry('06:20',[1,5])]
+  }),1);
+  assert.deepEqual(trips.map(r=>[r.to,r.depart]),[[1,DAY+clockMs('06:20')]]);
+});
+
+test('a conflicting pier cancellation wins over duplicate departures', async () => {
+  const same=entry('09:10',[1]);
+  const trips=await pierDepartures(3,ports,'2026-12-21',clockMs('09:00'),async()=>({
+    seferler:[same,{...same,IptalMi:true},same,entry('09:20',[1])]
+  }));
+  assert.deepEqual(trips.map(t=>t.depart),[clockMs('09:20')]);
+});
+
 test('Pier selection and timetables work without the ferry map layer', async () => {
   const local = piers();
   assert.deepEqual(local, ports);

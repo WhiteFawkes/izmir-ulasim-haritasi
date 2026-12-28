@@ -1,0 +1,29 @@
+name: Check transit calendars
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  calendars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/check_calendars.mjs
+            /scripts/*.js
+            /data/eshot/index.json
+            /data/metro-schedule.json
+            /data/tramvay-schedule.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/check_calendars.mjs

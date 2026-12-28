@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { sharedRequests } from './requests.js';
-import { DAY, clockMs } from './izban.js?v=6';
+import { DAY, clockMs } from './izban.js?v=8';
 import { getTrack, interpolate } from './track.js';
 
 const base = 'https://openapi.izmir.bel.tr/api/izdeniz/';
@@ -97,21 +97,29 @@ function itinerary(entry, ports) {
   return entry.VarisYerleri.map(v => ports.find(p => p.name === v.iskeleAdi.trim())?.id);
 }
 
-export async function pierDepartures(id,ports,date,at,read=request) {
+export async function pierDepartures(id,ports,date,at,read=request,destination) {
   const day = new Date(date+'T12:00:00Z').getUTCDay() || 7;
   const trips=[];
   for (const offset of [0,1]) {
     const weekday=(day-1+offset)%7+1;
     const board = await read('iskelesefersaatleri/'+id+'/'+weekday);
     if (!Array.isArray(board?.seferler)) throw Error('Invalid pier board');
+    const cancelled = new Set();
+    const rows = new Map();
     for (const entry of board.seferler) {
       const start=parseTime(entry.KalkisSaati);
-      if (entry.IptalMi || start===null || start+offset*DAY<at || !Array.isArray(entry.VarisYerleri)) continue;
-      const to=itinerary(entry,ports).at(-1);
+      if (start===null || start+offset*DAY<at || !Array.isArray(entry.VarisYerleri)) continue;
+      const stops=itinerary(entry,ports);
+      if (destination!=null && !stops.includes(destination)) continue;
+      const to=destination ?? stops.at(-1);
       const port=ports.find(p=>p.id===to);
       const car=entry.arabaliVapurSeferi ?? carRoute(id,to);
-      if (port && to!==id) trips.push({to,depart:start+offset*DAY,title:port.name+(car ? ' · Arabalı' : '')});
+      if (!port || to===id) continue;
+      const key = [start,to,car].join('/');
+      if (entry.IptalMi) cancelled.add(key);
+      else rows.set(key,{to,car,depart:start+offset*DAY,title:port.name+(car ? ' · Arabalı' : '')});
     }
+    for (const [key,row] of rows) if (!cancelled.has(key)) trips.push(row);
     if (trips.length) break;
   }
   return trips.sort((a,b)=>a.depart-b.depart);
@@ -132,7 +140,7 @@ export function matchFerries(from, to, ports, board, data, offset = 0) {
     const stops = entry ? itinerary(entry, ports) : [];
     const ids = entry ? [from.id, ...stops.slice(0, stops.indexOf(to.id) + 1)] : [];
     const car = carRoute(from.id,to.id) || entry?.arabaliVapurSeferi === true;
-    const cancelled = row.IptalMi === true || entry?.IptalMi === true;
+    const cancelled = row.IptalMi === true || matches.some(e=>e.IptalMi === true);
     // An independently confirmed departure is useful even without a valid arrival.
     if (end === null && !entry && !cancelled) return null;
     const reason = String(row.IptalAciklama || '').trim() || String(entry?.IptalAciklama || '').trim();

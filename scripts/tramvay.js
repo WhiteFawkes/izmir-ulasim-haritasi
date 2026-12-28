@@ -21,7 +21,7 @@ export function createTram(feed, features) {
   for (const direction of feed.directions) {
     const {id, line, color, ids, offsets} = direction;
     if (!lines.has(line)) lines.set(line, {
-      calendar:feed.calendar, title: titles[line], color, stations: [], patterns: []
+      calendar:feed.calendar, exceptions:feed.exceptions, title: titles[line], color, stations: [], patterns: []
     });
     const group = lines.get(line);
     const segments = features.filter(f => f.properties.direction === id);
@@ -59,7 +59,7 @@ export function planTram(line, from, to, date) {
     for (const {offset, services} of serviceDays(line, date)) {
       for (const service of services) {
         const times = starts[service];
-        for (const origin of times) {
+        for (const origin of times ?? []) {
           if (!Number.isInteger(origin) || origin < 0 || origin >= 108000) continue;
           // Never assume the same vehicle continues beyond Flamingo.
           const onward = change ? times.find(t => t >= origin + stops.at(-1).arrival) : origin;

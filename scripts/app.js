@@ -4,14 +4,15 @@ import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js?v=6';
 import { createStopBoard } from './stop-board.js?v=6';
 import { busPicker } from './bus-picker.js?v=7';
-import { createTram, planTram } from './tramvay.js';
+import { createTram, planTram } from './tramvay.js?v=8';
 import { today, position } from './rail.js';
-import { createMetro } from './metro.js';
+import { createMetro } from './metro.js?v=8';
 import { getTrack, interpolate } from './track.js';
-import { DAY, clockMs, dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=6';
-import { piers, activePiers, ferryDate, ferrySchedule, ferryPoint } from './izdeniz.js?v=7';
+import { DAY, clockMs, dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=8';
+import { piers, activePiers, ferryDate, ferrySchedule, ferryPoint } from './izdeniz.js?v=8';
 import { loadData } from './data.js?v=6';
-import { transportLocations } from './locations.js';
+import { transportLocations } from './locations.js?v=8';
+import { scheduleAvailable, invalidFeed } from './reliability.js';
 const networks = transportLocations();
 
 let stations = [],
@@ -232,6 +233,15 @@ function exitNearby(restore) {
 
 function openStation(stop,choice) {
   const next = stop.mode;
+  if (next==='eshot') {
+    const plan=planBus(lines.eshot,choice.from,choice.to,today());
+    if (!plan || plan.pattern.stops[plan.board].id!==stop.code) return toast('Durak yönü doğrulanamadı.');
+    nearby.close(false);
+    $('#from').value=choice.from;
+    $('#to').value=choice.to;
+    loadSchedule();
+    return;
+  }
   const line = choice.tram ? trams.get(choice.tram) : lines[next];
   if (!line?.stations.some(s=>s.id===stop.code)) return toast('Durak artık aktif değil.');
   const destination = line.stations.find(s=>s.id===choice.to && s.id!==stop.code) ??
@@ -257,9 +267,13 @@ async function openNearby() {
   if (!nearby) {
     openingNearby = true;
     try {
-      const { createNearby } = await import('./nearby.js?v=7');
+      const { createNearby } = await import('./nearby.js?v=8');
       nearby = createNearby(map,province,networks,requestBus,exitNearby,{
-        buses,openStation,ready:()=>networksReady,context:()=>({lines,trams,metro})
+        buses,openStation,ready:()=>networksReady,context:()=>{
+          const [from,to]=selectRoute();
+          return {lines,trams,metro,mode,from,to,tram:$('#tram-line').value,tramPlan,
+            busPlan:railDay===today() ? busPlan : null};
+        }
       });
     } catch {
       toast('Yakındaki duraklar yüklenemedi. Sayfayı yenileyin.');
@@ -621,8 +635,9 @@ function drawSchedule() {
     'Bu yönde doğrudan sefer bulunamadı. Başka bir durak seçin.') : isFerry() ? 'Bu iskeleler arasında uygun sefer bulunamadı.' :
     isTram() ? (tramPlan ? 'Bu tarih için geçerli tramvay seferi bulunamadı.' : 'Bu yönde doğrudan sefer yok. Tek yönlü durakları kontrol edin.') :
     mode === 'metro' ? 'Bu tarih için geçerli Metro seferi bulunamadı.' : 'Bu güzergâh için sefer bulunamadı.';
-  const summary = previousRow + notices + incomplete +
-    (rows.length ? rows[0] + hint + warning + rows.slice(1).join('') : empty(noTrips));
+  const invalid = !scheduleAvailable(mode,{lines,metro,trams},railDay);
+  const summary = (invalid && rows.length ? '<p class="cancellation">'+invalidFeed+'</p>' : '') + previousRow + notices + incomplete +
+    (rows.length ? rows[0] + hint + warning + rows.slice(1).join('') : empty(invalid ? invalidFeed : noTrips));
   showSummary(summary);
   updateTrainMarkers(activeTrack, state);
 }
@@ -668,7 +683,7 @@ async function loadSchedule(event) {
   busController?.abort();
   busController = null;
   reports = null;
-  if (mode === 'metro' || isTram() || isBus()) railDay = today();
+  railDay = today();
   busPlan = isBus() ? planBus(lines.eshot,from.id,to.id,railDay) : null;
   tramPlan = isTram() ? planTram(lines.tramvay, from.id, to.id, railDay) : null;
   if (isTram()) lines.tramvay.selection = [String(from.id), String(to.id)];
@@ -689,14 +704,15 @@ async function loadSchedule(event) {
     return;
   }
   if (isBus()) {
-    schedule = busPlan?.trips ?? [];
+    schedule = scheduleAvailable(mode,{lines},railDay) ? busPlan?.trips ?? [] : [];
     approachWindow = Math.max(0,...schedule.map(t => t.depart-t.start));
     drawSchedule();
     if (busPlan?.pattern.cuts) refreshBuses();
     return;
   }
   if (mode === 'metro' || isTram()) {
-    schedule = isTram() ? tramPlan?.trips ?? [] : metro.departures(from, to, railDay);
+    schedule = !scheduleAvailable(mode,{lines,trams,metro},railDay) ? [] :
+      isTram() ? tramPlan?.trips ?? [] : metro.departures(from, to, railDay);
     approachWindow = Math.max(0, ...schedule.map(t => t.depart - t.start));
     drawSchedule();
     return;
@@ -1025,7 +1041,7 @@ async function init() {
       stationsDue = Date.now() + 15 * 60 * 1000;
       refreshStations();
     }
-    if (((mode === 'metro' || isTram() || isBus()) && railDay !== today()) || (isFerry() && ferryDay !== ferryDate())) loadSchedule();
+    if (railDay !== today() || (isFerry() && ferryDay !== ferryDate())) loadSchedule();
     else if (isBus() && !stopBoard.visible) {
       if (busPlan?.pattern.cuts && Date.now() >= nextReport) refreshBuses();
       if (busPlan) drawSchedule();

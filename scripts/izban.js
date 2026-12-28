@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { sharedRequests } from './requests.js';
+import { today } from './rail.js';
 const BASE = 'https://openapi.izmir.bel.tr/api/izban';
 const FALLBACK = [
   [1, 'Aliağa', 38, 38.7889, 26.9669],
@@ -84,10 +85,11 @@ export function dailySchedule(rows) {
 
 const readTimetable = sharedRequests(fetchTimetable,15*60000);
 export async function timetable(from, to, refresh = false) {
-  return readTimetable(from.id + '/' + to.id,refresh);
+  return readTimetable(today()+'|'+from.id+'/'+to.id,refresh);
 }
 
-async function fetchTimetable(key) {
+async function fetchTimetable(cacheKey) {
+  const key=cacheKey.split('|')[1];
   const response = await fetch(BASE + '/sefersaatleri/' + key, {
     signal: AbortSignal.timeout(12000)
   });

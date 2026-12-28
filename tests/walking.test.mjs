@@ -73,6 +73,14 @@ test('a single search keeps mode IDs separate and chooses the quickest entrance'
     [['eshot/1',0,false],['metro/1',50,true],['izban/1',90,false]]);
 });
 
+test('transfers stay on the arrival level even when a separate walkway crosses it',()=>{
+  const tiles=[[1,0,0,2,5000,0,3,3,0,0,4,0,5000,3]];
+  const directory={stops:{a:[1,0],b:[2,0],c:[3,0],d:[4,0]}};
+  const routes=routeStops(directory,tiles,{...origin,nodeId:3},['a','b','c','d']);
+  assert.deepEqual(routes.map(r=>r.nodeId),[3,4]);
+  assert.deepEqual(routeStops(directory,tiles,{...origin,nodeId:999},['a']),[]);
+});
+
 test('Konak and Karşıyaka reach adjacent networks from a shared walking origin', () => {
   for (const [start,keys] of [
     [{lat:38.4182,lng:27.128},['metro/2','izdeniz/1','eshot/10102','tramvay/7']],

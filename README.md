@@ -51,6 +51,23 @@ Herhangi bir ulaşım sekmesinde haritadaki mavi oka veya ESHOT ekranında **Yak
 
 Konum tek seferlik alınır ve kalıcı olarak kaydedilmez. Belediye servislerine gönderilen durak, istasyon ve iskele kodları yaklaşık konumu gösterebilir. İstek sınırları ve bağlantı sorunları yenilemeyi geciktirebilir. Sayfa arka plandayken periyodik yenilemeler durur.
 
+### Akıllı sefer önerileri
+
+**Yakınımda → Yürüyüş** ekranında önce yürüme süresine göre sıralanmış duraklar açılır. Geçerli bir tarife ve yaya rotası varsa önümüzdeki 90 dakikadaki kalkışlar değerlendirilir. Hemen yola çıkacağınız varsayılır.
+
+- **Yetişebilirsin** ifadesi, yürüyüş ve biniş payı sonrasında en az 2 dakika kaldığını gösterir. Daha az zaman kaldığında **Zaman kısıtlı** görünür. İlk kalkışa süre yetmezse varsa sonraki uygun saat önerilir. Kartın sağındaki geri sayım önerilen kalkışa aittir.
+- Hattınızı ve hedefinizi seçtiyseniz **… için sırala** ile o yöndeki durakları en erken yetişilebilir kalkışa göre karşılaştırabilirsiniz. Eşit saatlerde yürüyüşü kısa olan öne çıkar. Aktarmalı tramvay yolculukları karşılaştırılmaz. **Yürüyüş sırasına dön** ile ilk sıralamaya dönebilirsiniz.
+- ESHOT için sadece seçili hat ve eşleşen yöndeki duraklarda GTFS kalkışı kullanılır. İZTEK’in bildirdiği kalan durak sayısı ayrı gösterilir ve öneri için dakikaya çevrilmez. İZDENİZ için iskele tarifesinde bildirilen iptaller elenir.
+- Bir durak açıldığında **Buradan yürüyerek aktarma** bölümü, ulaşılan yaya ağı noktasından 600 m çevredeki diğer ulaşım türlerini araştırır. Her tür için en fazla 12 dakika süren en kısa yürüyüş gösterilir. Aktarma süresi istasyon içini, beklemeyi ve ikinci araca binişi içermez.
+
+Biniş payları ESHOT ve tramvay için 1, Metro için 2, İZBAN ve yolcu vapuru için 3, arabalı vapur için 5 dakikadır. Bunlar planlama varsayımlarıdır. Konum doğruluk yarıçapı ve yol ağına olan mesafeler için 1,25 m/sn hızla ek süre ayrılır. Konum 5 dakikadan eskiyse, doğruluk yarıçapı 50 m'yi veya yaya ağına uçlardan birinin uzaklığı 25 m'yi aşıyorsa yetişme önerisi verilmez. Haritadan seçilen nokta sabit kabul edilir. Gecikmeler ve kalabalık nedeniyle sonuç değişebilir.
+
+### Tarife denetimi
+
+Metro, Tramvay ve ESHOT için hizmet günü ve takvim istisnaları İzmir tarihine göre kontrol edilir. Geçersiz yerel tarifeden öneri üretilmez. `node tools/check_calendars.mjs` bugünden başlayarak 15 günü tarar. Başlangıç tarihi isteğe bağlıdır (`node tools/check_calendars.mjs 2027-02-06`). İlk eksik hizmet günü hata kodu üretir. Takvim kapsamı, her hattın her gün çalıştığını veya işletmenin son değişikliklerinin mevcut olduğunu garanti etmez.
+
+GitHub Actions'taki **Check transit calendars** denetimi pazartesi günleri veya elle çalışır. Bir eksiklik saptandığında kaynaktaki tarifeyi doğrulayıp ilgili verileri yenileyin ve testlerden sonra yayımlayın. İş akışı verileri değiştirmez.
+
 ### Yürüyüş rotası
 
 **Yakınımda → Yürüyüş** ile seçilen yarıçap içindeki tüm duraklar için cihazda rota aranır. Yarıçap kuş uçuşu mesafeye uygulanır. Bulunan rotalar tahmini yürüyüş süresine göre sıralanır. Rota bulunamayan duraklar listenin sonunda kuş uçuşu mesafeyle kalır. Durağa dokunarak mavi noktalı güzergâhı görebilirsiniz. **Duraklara dön** listeyi, **Kuş uçuşu** ilk sıralamayı geri getirir. Filtre ve yarıçap değiştiğinde yürüyüş sıralaması yeniden hesaplanır.

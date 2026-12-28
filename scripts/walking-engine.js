@@ -28,7 +28,7 @@ function addEdge(a,b,flags) {
 function graph(tiles,origin) {
   const nodes = new Map();
   function node(id,x,y) {
-    if (!nodes.has(id)) nodes.set(id,{x,y,edges:[],time:Infinity});
+    if (!nodes.has(id)) nodes.set(id,{id,x,y,edges:[],time:Infinity});
     return nodes.get(id);
   }
   const [x,y] = project(origin);
@@ -49,6 +49,11 @@ function graph(tiles,origin) {
       if (gap > (flags & GRADE ? 600 : 4000) || (snap && gap >= snap.gap)) continue;
       snap={a,b,flags,gap,x:px,y:py,t};
     }
+  }
+  // A transfer starts at the exact arrival node, even at a grade-separated crossing.
+  if (origin.nodeId!=null) {
+    const start=nodes.get(origin.nodeId);
+    return start ? {nodes,start,gap:0} : null;
   }
   if (!snap) return null;
   const {a,b,t,flags} = snap;
@@ -117,7 +122,7 @@ export function routeStops(index,tiles,origin,codes) {
       for (const target of targets.get(node)) {
         // The first settled entrance is the quickest reachable one.
         if (!remaining.delete(target.code)) continue;
-        routes.push({...target,points,duration:time,distance:node.distance,
+        routes.push({...target,nodeId:node.id,points,duration:time,distance:node.distance,
           originGap:net.gap,steps:!!node.steps});
       }
       targets.delete(node);

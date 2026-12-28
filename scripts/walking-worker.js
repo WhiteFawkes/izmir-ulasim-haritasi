@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { tilesFor, routeStops } from './walking-engine.js?v=7';
+import { tilesFor, routeStops } from './walking-engine.js?v=8';
 
 const directory = new URL('../data/walking/',import.meta.url);
 const cache = new Map();

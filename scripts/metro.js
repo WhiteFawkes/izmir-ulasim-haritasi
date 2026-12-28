@@ -70,6 +70,7 @@ export function createMetro(feed, features) {
     return false;
   });
   return {
+    calendar:feed.calendar, exceptions:feed.exceptions,
     stations,
     departures,
     position,
