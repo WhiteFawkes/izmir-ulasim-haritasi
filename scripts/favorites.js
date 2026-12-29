@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { today, nowMs, DAY } from './clock.js';
+import { watchNotices } from './notices.js';
 import { invalidFeed } from './reliability.js?v=9';
 import { storageKey, routeKey, readRoutes, resolveRoute, nextDeparture } from './favorite-routes.js';
 
@@ -17,7 +18,7 @@ export function createFavorites({current,context,activate}) {
   const dialog=$('favorites'), trigger=$('favorites-open'), list=$('favorites-list');
   const add=$('favorites-add'), edit=$('favorites-edit'), close=$('favorites-close');
   const note=$('favorites-note'), status=$('favorites-status');
-  let routes=[], editing=false, revision=0, timer, temporary=false;
+  let routes=[], editing=false, revision=0, timer, temporary=false,stopNotices;
   try { routes=readRoutes(localStorage.getItem(storageKey)); }
   catch { temporary=true; }
 
@@ -134,6 +135,12 @@ export function createFavorites({current,context,activate}) {
     const title=element('span',route.alias || description(route));
     title.prepend(element('small',route.service));
     if (route.alias) title.append(element('small',description(route)));
+    if (route.mode==='eshot') {
+      const notice=element('small','');
+      notice.className='favorite-notice';
+      notice.hidden=true;
+      title.append(notice);
+    }
     row.append(title,element('strong','…'));
     row.onclick=()=>openRoute(route);
     return row;
@@ -150,6 +157,17 @@ export function createFavorites({current,context,activate}) {
       routes.length ? (navigator.onLine ? 'Sıradaki kalkışlar · Tarife tahmini' : 'Çevrimdışı · Kayıtlı tarifeler') :
       add.hidden ? 'Kaydetmek için geçerli bir güzergâh seçin.' : 'Favorileriniz bu tarayıcıda saklanır.';
     list.replaceChildren(...routes.map(editing ? editor : journey));
+    stopNotices?.();
+    if (!editing && routes.some(r=>r.mode==='eshot')) {
+      stopNotices=watchNotices(({lines})=>{
+        for (const badge of list.querySelectorAll('.favorite-notice')) {
+          const route=routes[badge.closest('button').dataset.index];
+          const items=lines.get(route.line);
+          badge.hidden=!items;
+          badge.textContent=items ? 'Duyuru · '+items[0].title : '';
+        }
+      });
+    }
     refresh();
   }
 
@@ -180,7 +198,7 @@ export function createFavorites({current,context,activate}) {
     editing=false;
     render();
   };
-  dialog.onclose=()=>{ stop(); editing=false; };
+  dialog.onclose=()=>{ stop(); stopNotices?.(); editing=false; };
   const connection=()=>{ if (dialog.open && !editing) render(); };
   window.addEventListener('online',connection);
   window.addEventListener('offline',connection);

@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Check ESHOT bulletin conversion
+        run: python3 -B -m unittest discover -s tests -p 'test_*.py'
       - name: Run the regression suite and province-wide walking audit
         env:
           WALKING_AUDIT: '1'

@@ -151,6 +151,15 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .bus-nav,#near-size{display:none}
 .eshot .bus-nav{display:flex;gap:7px;grid-column:1/-1;min-width:0}
 .bus-nav #bus-line{min-width:0;flex:1}
+#bus-notices{grid-column:1/-1;min-width:0;border-radius:12px;background:#fff5e2;color:#794400;margin-top:7px;font-size:13px;overflow-wrap:anywhere}
+#bus-notices summary{padding:10px 12px;line-height:20px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#bus-notices[open]{padding:0 12px 12px}
+#bus-notices[open] summary{padding-inline:0}
+#bus-notices p{font-weight:600;line-height:1.45}
+#bus-notices small{display:block;margin:3px 0 8px}
+#bus-notices a{color:inherit;text-decoration:underline}
+#favorites-list .favorite-notice:not([hidden]){display:block;color:#894900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#favorites-list .favorite-notice[hidden]{display:none}
 #near-open{background:#e5f5ef;color:var(--blue);align-self:flex-start;height:44px;padding:0 10px;border-radius:14px;font-size:13px;font-weight:650;gap:4px}
 #near-open svg{width:16px}
 #locate{display:flex;color:#0965df}
@@ -273,6 +282,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 @media(max-width:760px),(max-height:500px) and (max-width:1000px){
  main{--inset:0px;--safe:env(safe-area-inset-bottom,0px);--notice:28px;--sheet:calc(206px + var(--notice) + var(--safe));--top:calc(9px + env(safe-area-inset-top,0px));--right:calc(10px + env(safe-area-inset-right,0px))}
  main.tramvay,main.eshot{--notice:46px}
+ main.eshot:not(.details):has(#bus-notices:not([hidden])){--notice:93px}
  #near-open{height:39px}
  #near-size{display:flex;width:44px}
  #near-order:not([hidden]),#walk-mode,#walk-back{min-height:40px}
@@ -539,7 +549,8 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 #plan-status,#plan-results>p{font-size:12px;line-height:1.55;color:var(--gray);padding:10px 2px}
 #plan-matches button,#plan-results button{width:100%;min-height:50px;padding:10px 5px;display:flex;justify-content:space-between;text-align:left;font-size:15px;font-weight:620;border-top:1px solid var(--line)}
 #planner small{display:block;color:var(--gray);font-size:12px;font-weight:500;margin-top:4px}
-#plan-matches small,#plan-results strong{flex:none;margin:0}
+#plan-matches small{max-width:62%;text-align:right;overflow-wrap:anywhere;margin:0}
+#plan-results strong{flex:none;margin:0}
 #plan-order{display:flex;gap:2px;padding:3px;border-radius:14px;background:#eff3f9;margin-bottom:10px}
 #plan-order button{flex:1 1 auto;min-height:37px;border-radius:11px;font-size:13px;font-weight:620;color:var(--gray)}
 #plan-order [aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 5px #18345124}

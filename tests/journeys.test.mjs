@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { busTrips, catalog, connect, journeys, ranked, scheduleOptions, walkLeg } from '../scripts/journeys.js';
+import { busTrips, catalog, connect, journeys, ranked, scheduleOptions, visiblePlans, walkLeg } from '../scripts/journeys.js';
+import { busSearch } from '../scripts/stop-search.js';
 import { localStations } from '../scripts/izban.js';
 import { piers, sailingTimes } from '../scripts/izdeniz.js';
 import { createBus, planBus } from '../scripts/eshot.js';
@@ -50,6 +51,50 @@ test('search accepts Turkish names, landmarks, modes and physical stop codes',()
   assert.equal(search('halkapinar metro')[0].point.key,'metro/6');
   assert.equal(search('21056')[0].point.key,'eshot/21056');
   assert.equal(search('bostanli iskelesi')[0].point.key,'izdeniz/3');
+});
+
+test('at least 20 distinct opposing platform pairs expose the correct line, code and terminal',()=>{
+  const directory=catalog({lines,trams,busStops,index,buses,places:[]});
+  const picker=busSearch(index,buses,busStops.byCode);
+  const pairs=new Set();
+  for (const [number] of index.lines) {
+    const [a,b]=buses.filter(p=>p.number===number);
+    if (!b || a.codes.at(-1)===b.codes.at(-1)) continue;
+    const code=a.codes.slice(1,-1).find(id=>b.codes.slice(1,-1).some(c=>c!==id && index.names[id]===index.names[c]));
+    if (!code) continue;
+    const name=index.names[code];
+    const opposite=b.codes.find(id=>index.names[id]===name && id!==code);
+    if (pairs.has(name)) continue;
+    const matches=directory.search(number+' '+name);
+    const buttons=picker(name);
+    for (const [id,pattern] of [[code,a],[opposite,b]]) {
+      const item=matches.find(e=>e.point.code===id);
+      assert.ok(item?.detail.startsWith(number+' → '+index.names[pattern.codes.at(-1)]+' · '+id),number+' · '+name);
+      assert.equal(buttons.find(r=>r.number===number && r.code===id).hint.pattern,pattern);
+    }
+    pairs.add(name);
+    if (pairs.size===20) break;
+  }
+  assert.equal(pairs.size,20);
+});
+
+test('search prioritizes stop codes, compatible directions and proximity without demanding GPS',()=>{
+  const directory=catalog({lines,trams,busStops,index,places:[],preferredLine:'446'});
+  assert.equal(directory.search('21056')[0].point.code,21056);
+  directory.setBuses(buses);
+  const position=busStops.byCode.get(21055);
+  const picker=busSearch(index,buses,busStops.byCode);
+  const results=picker('446 İlkevler',position);
+  assert.ok(results.every(row=>row.number==='446'));
+  assert.equal(results[0].code,21055);
+  assert.equal(results[0].distance,0);
+  assert.equal(directory.search('ilkevler',{position})[0].point.code,21055);
+  assert.match(directory.search('ilkevler',{position})[0].detail,/446 → İzkent Son Durak · 21055 · ≈ 0 m/);
+  const other=busStops.byCode.get(20027);
+  assert.equal(directory.search('ilkevler',{position,other})[0].point.code,21056);
+  assert.equal(directory.search('21055',{other})[0].point.code,21055);
+  assert.match(directory.search('21056')[0].detail,/446 → Bostanlı İskele · 21056$/);
+  assert.equal(directory.search('halkapınar metro')[0].point.key,'metro/6');
 });
 
 test('journey index reproduces all bus patterns and stop offsets without map geometry',()=>{
@@ -180,6 +225,37 @@ test('municipal failures leave local Metro options usable and cancellation stops
   assert.ok(plans.some(p=>p.rides.length===1 && p.rides[0].mode==='metro'));
   assert.ok(ctx.missing.size);
   await assert.rejects(journeys(from,to,{...ctx,signal:AbortSignal.abort()}),{name:'AbortError'});
+});
+
+test('local options are interactive before remote timetables and keep their identity on completion',async t=>{
+  let release;
+  const pending=new Promise(resolve=>{release=resolve;});
+  t.mock.method(globalThis,'fetch',async ()=>pending);
+  const ctx=context(),zero={seconds:0,distance:0};
+  const options=['metro','izban'].map(mode=>({start:zero,finish:zero,
+    rides:[{mode,title:mode,from:{code:mode==='metro' ? 6 : 160},to:{code:mode==='metro' ? 2 : 161},key:mode}]}));
+  let local;
+  ctx.onLocal=plans=>{ local=plans; };
+  const all=scheduleOptions(options,{},ctx);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(local.length,1);
+  assert.equal(local[0].rides[0].mode,'metro');
+  release(Response.json([{HareketSaati:'09:05',VarisSaati:'09:20'}]));
+  const final=await all;
+  assert.equal(final.length,2);
+  assert.ok(final.includes(local[0]));
+  assert.equal(local.length,1);
+});
+
+test('an explicitly selected route survives faster arrivals, duplicate titles and the five-result limit',()=>{
+  const route=(title,arrival)=>({rides:[{title}],arrival,walk:0});
+  const selected=route('metro',99);
+  const options=[selected,route('metro',1),...Array.from({length:6},(_,i)=>route('bus'+i,i+2))];
+  const visible=visiblePlans(options,'fast',selected);
+  assert.equal(visible.length,5);
+  assert.ok(visible.includes(selected));
+  assert.equal(new Set(visible.map(p=>p.rides[0].title)).size,5);
+  assert.equal(visiblePlans(options,'fast')[0].arrival,1);
 });
 
 test('the thirteenth remote leg is announced and fetched only on demand without repeating the first batch',async t=>{

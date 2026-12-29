@@ -1,27 +1,10 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { getTrack } from './track.js';
 import { serviceDays } from './rail.js';
+import { fold } from './stop-search.js';
+export { busSearch } from './stop-search.js';
 
 const meters = (a,b) => Math.hypot((a.lat-b.lat)*111000, (a.lon-b.lon)*87000);
-const fold = text => text.toLocaleLowerCase('tr').replaceAll('ı','i').normalize('NFD').replace(/\p{M}/gu,'').trim();
-
-export function busSearch(index) {
-  const names = Object.entries(index.names).map(([id,name]) => [Number(id),fold(name)]);
-  const lines = index.lines.map(([number,title,codes]) => ({number,title,codes,key:fold(title)}));
-  return input => {
-    const q = fold(input);
-    if (!q) return lines;
-    const matches = new Set(names.filter(([id,name]) => name.includes(q) || String(id) === q).map(([id]) => id));
-    const results = [];
-    for (const line of lines) {
-      const code = line.codes.find(id => matches.has(id) && fold(index.names[id]) === q) ??
-        line.codes.find(id => matches.has(id));
-      const rank = line.number === q ? 0 : line.number.startsWith(q) ? 1 : line.key.includes(q) ? 2 : 3;
-      if (rank < 3 || code) results.push({...line,rank,code});
-    }
-    return results.sort((a,b) => a.rank-b.rank);
-  };
-}
 
 function pointAt(points, cut) {
   const i = Math.floor(cut), t = cut-i;

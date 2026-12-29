@@ -1,14 +1,15 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { catalog, journeys, ranked } from './journeys.js?v=13';
+import { catalog, journeys, visiblePlans } from './journeys.js?v=14';
+import { journeyData, permittedPosition } from './stop-search.js';
 import { locateDevice } from './locations.js?v=9';
 import { walkingService } from './walking.js?v=11';
-import { loadData } from './data.js?v=9';
 import { getTrack } from './track.js';
 import { today, nowMs } from './clock.js';
 import { clockLabel, minute, locationIssue } from './advice.js?v=13';
 
 const colors={metro:'#cf2544',izban:'#0965df',tramvay:'#ac145b',eshot:'#087952',izdeniz:'#007f86'};
 const device={name:'Konumum',gps:true};
+const pointName=point=>point.mode==='eshot' ? point.name+' · '+point.code : point.name;
 const duration=ms=>Math.ceil(ms/minute)+' dk';
 const node=(tag,text)=>{
   const el=document.createElement(tag);
@@ -43,12 +44,13 @@ export function createPlanner(map,bounds,context,onClose) {
   const order=$('plan-order'), actions=$('plan-actions'), gps=$('plan-gps');
   const more=$('plan-more');
   const walking=walkingService(), layer=L.layerGroup();
-  let active=1,points,plans=[],preference,saved,ctx,search,job,view=0,picking=false,busData;
+  let active=1,points,plans=[],preference,saved,ctx,search,job,view=0,picking=false,position,chosen;
   function cancel() {
     job?.abort();
     more.hidden=true;
     more.onclick=null;
     job=null;
+    chosen=null;
     view++;
     layer.clearLayers();
     picking=false;
@@ -72,7 +74,7 @@ export function createPlanner(map,bounds,context,onClose) {
   }
   function showMatches() {
     if (!search || picking || actions.hidden) return;
-    const entries=search(fields[active].value);
+    const entries=search(fields[active].value,{position,from:active===0,other:points[1-active]});
     matches.replaceChildren(...entries.map(({point,detail})=>{
       const button=node('button',point.name);
       button.append(node('small',detail));
@@ -96,7 +98,7 @@ export function createPlanner(map,bounds,context,onClose) {
   }
   function choose(point) {
     points[active]=point;
-    fields[active].value=point.name;
+    fields[active].value=pointName(point);
     fields[active].blur();
     if (points.every(Boolean)) plan();
     else {
@@ -135,7 +137,7 @@ export function createPlanner(map,bounds,context,onClose) {
       points.reverse();
       if (points[0].name==='Varış noktası') points[0].name='Başlangıç noktası';
       if (points[1].name==='Başlangıç noktası') points[1].name='Varış noktası';
-      fields.forEach((input,i)=>input.value=points[i].name);
+      fields.forEach((input,i)=>input.value=pointName(points[i]));
       plan();
     } else fields[points[0] ? 1 : 0].focus();
   };
@@ -144,6 +146,7 @@ export function createPlanner(map,bounds,context,onClose) {
   panel.onkeydown=e=>{ if (e.key==='Escape') close(); };
   for (const button of order.children) button.onclick=()=>{
     preference=button.value;
+    chosen=null;
     render();
   };
 
@@ -212,9 +215,13 @@ export function createPlanner(map,bounds,context,onClose) {
     for (const p of points) if (p.offset) box.append(node('small',p.name+' için simgeye yaklaşık '+p.offset+' m uzaklıktaki yol noktası kullanıldı.'));
     return box;
   }
-  function render(selected=0) {
+  function render(preserve=false) {
     for (const button of order.children) button.setAttribute('aria-pressed',String(button.value===preference));
-    const list=ranked(plans,preference).slice(0,5);
+    const list=visiblePlans(plans,preference,chosen);
+    const selected=Math.max(0,list.indexOf(chosen));
+    const prior=results.querySelector('[aria-expanded=true]');
+    const anchor=preserve && chosen && prior ? prior.offsetTop-panel.scrollTop : null;
+    const refocus=prior && document.activeElement===prior;
     results.replaceChildren();
     for (const [i,plan] of list.entries()) {
       const button=node('button','');
@@ -222,14 +229,18 @@ export function createPlanner(map,bounds,context,onClose) {
       summary.append(node('small',clockLabel(plan.arrival)+' varış · '+plan.walk+' m yürüme · '+(plan.rides.length===1 ? 'Direkt' : '1 aktarma')));
       button.append(summary,node('strong',duration(plan.arrival-plan.at)));
       button.setAttribute('aria-expanded',String(i===selected));
-      button.onclick=()=>render(i);
+      button.onclick=()=>{ chosen=plan; render(); };
       results.append(button);
       if (i===selected) results.append(details(plan));
     }
     results.append(node('p','Tarife tahminidir. Toplam süreye bekleme ve yürüyüş dahildir. Doğrudan ve tek aktarmalı seçenekler incelenir. Tüm seferler karşılaştırılamayabilir.'));
     if (list.length) {
       const button=results.querySelector('[aria-expanded=true]');
-      if (selected) button.focus({preventScroll:true});
+      if (refocus || (chosen && !preserve)) button.focus({preventScroll:true});
+      if (anchor!=null) {
+        panel.scrollTop=button.offsetTop-anchor;
+        return;
+      }
       panel.scrollTop=selected ? button.offsetTop-55 : 0;
       draw(list[selected]);
     }
@@ -259,7 +270,7 @@ export function createPlanner(map,bounds,context,onClose) {
       if (map.distance(points[0],points[1])<5) throw Error('Başlangıç ve varış noktaları aynı.');
       const date=today(), at=nowMs(), missing=new Set();
       progress('Hatlar hazırlanıyor…');
-      busData ??= await loadData('journeys.json').catch(()=>null);
+      ctx.buses ??= await journeyData();
       signal.throwIfAborted();
       timer=setTimeout(()=>controller.abort(),35000);
       let next;
@@ -274,7 +285,7 @@ export function createPlanner(map,bounds,context,onClose) {
         progress((plans.length ? clockLabel(at)+' çıkış · Tahmini yolculuk' : empty)+warning+partial);
         more.hidden=!next;
         order.hidden=!plans.length;
-        if (plans.length) render();
+        if (plans.length) render(true);
       }
       more.onclick=async ()=>{
         if (!next || more.hidden) return;
@@ -287,7 +298,14 @@ export function createPlanner(map,bounds,context,onClose) {
         try { show(await next()); }
         catch (error) { progress(error.message); }
       };
-      show(await journeys(...points,{...ctx,buses:busData,compare:walking.compare,signal,date,at,progress,missing,
+      show(await journeys(...points,{...ctx,compare:walking.compare,signal,date,at,progress,missing,
+        onLocal:local=>{
+          if (signal.aborted || date!==today()) return;
+          plans=local;
+          order.hidden=false;
+          progress('Yerel seçenekler hazır · Diğer tarifeler kontrol ediliyor…');
+          render();
+        },
         onMore:load=>{ next=load; }}));
     } catch (error) {
       if (job!==controller) return;
@@ -304,6 +322,7 @@ export function createPlanner(map,bounds,context,onClose) {
     open() {
       saved={center:map.getCenter(),zoom:map.getZoom()};
       points=[device,null];
+      position=null;
       fields[0].value=device.name;
       preference='fast';
       panel.hidden=false;
@@ -314,13 +333,24 @@ export function createPlanner(map,bounds,context,onClose) {
       edit(1);
       fields[1].focus({preventScroll:true});
       const session=saved;
-      context().then(data=>{
+      permittedPosition().then(location=>{
+        if (session!==saved || !location) return;
+        position=location;
+        showMatches();
+      });
+      const patterns=journeyData();
+      context().then(async data=>{
         if (panel.hidden || session!==saved) return;
         const directory=catalog(data);
         ctx={...data,stops:directory.stops};
         search=directory.search;
         if (points.every(Boolean)) plan();
         else showMatches();
+        const buses=await patterns;
+        if (!buses || !data.index || panel.hidden || session!==saved) return;
+        ctx.buses=buses;
+        directory.setBuses(buses);
+        showMatches();
       }).catch(()=>{ if (session===saved) status.textContent='Duraklar yüklenemedi. Yeniden deneyin.'; });
     }
   };

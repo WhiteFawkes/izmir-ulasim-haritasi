@@ -73,6 +73,13 @@ Bu kaynaklar kendi koşullarına tabidir. The custom license excludes them.
   GTFS files are split by line. Stop projections and travel time estimates
   are derived by the application. Vehicle reports are queried at runtime.
 
+* ESHOT line notices (eshot-notices branch, notices.json)
+  İzmir Büyükşehir Belediyesi / ESHOT, CC BY 4.0
+  https://acikveri.bizizmir.com/tr/dataset/otobus-hattina-ait-duyurular
+  https://acikveri.bizizmir.com/tr/license
+  https://creativecommons.org/licenses/by/4.0/
+  CSV converted to JSON with normalized whitespace, timestamps and duplicate removal.
+
 Boarding suggestions and transfer estimates
   Walking times, boarding allowances and departure rankings are computed
   by this application. They do not guarantee a connection. Bus stop counts

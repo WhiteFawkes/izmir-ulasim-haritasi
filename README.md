@@ -28,6 +28,12 @@ Tarife önbelleği en fazla 80 yanıt tutar. Önceki günün kayıtları yeni bi
 
 ## Birleşik yolculuk planlayıcı
 
+Otobüs duraklarını ararken aynı adlı peronları hat, yön ve fiziksel durak koduyla ayırt edebilirsiniz. Örneğin `446 İlkevler` araması Bostanlı İskele yönünde 21056, İzkent Son Durak yönünde 21055 kodunu gösterir. Karşı uçta bir otobüs durağı seçilmişse o durağa uygun yöndeki eşleşmeler öne çıkar. Tam durak kodu konum izni olmadan da çalışır.
+
+Tarayıcı konum iznini önceden vermişseniz ve ölçüm doğruluğu 50 m veya daha iyiyse arama sonuçlarında yaklaşık kuş uçuşu mesafesi görünür. Arama ekranının açılması yeni izin istemez. Konum desteği olmayan tarayıcılarda ad, yön ve kod kullanılabilir.
+
+İZBAN veya İZDENİZ yanıtları beklenirken hazır olan yerel seçenekler gösterilir. Seçtiğiniz yolculuk yeni seçenekler geldiğinde açık kalır. Sıralama tercihini değiştirirseniz yeni sıralamanın ilk sonucu açılır.
+
 Haritadaki **Nereye?** düğmesine dokunun. Durak adı, ESHOT durak kodu, iskele veya Saat Kulesi gibi bir yer arayın. Başlangıç **Konumum** olarak gelir. Konum izni vermeden planlamak için önce **Nereden** alanından bir durak seçin. Her iki alan için de **Haritadan seç** kullanılabilir.
 
 **En hızlı**, **Az yürüyüş** ve **Az aktarma** seçenekleri bulunan yolculukları sıralar. Bir sonuca dokununca hatlar kendi renkleriyle, yürüyüş yolları kesikli çizgilerle görünür. Yürüyüş adımına dokunarak yolu yakından inceleyin. Yolculuk başlığı tüm rotayı yeniden gösterir. **Yenile** güncel saate göre tekrar hesaplar.
@@ -141,6 +147,14 @@ Haritada seçili hattın iki yönünde [İZTEK’in hat servisi](https://acikver
 Araca dokunarak araç numarasını ve tahmini yönünü görebilirsiniz. Yön, servis kodu, yol çizgisi ve ardışık konumlardan çıkarılır. Özellikle ortak yollarda yanılabilir. Biniş durağındaki kayıtla eşleşen araçlarda kalan durak sayısı ve tahmini süre de gösterilir. Durak simgesini bir otobüs kapatıyorsa **Duraklar** görünümüne geçin.
 
 Konumlar yaklaşık 30 saniyede bir sorgulanır. Akıllı durak ekranında, arka planda ve **Duraklar** görünümünde hat konumu sorguları durur. Hatalarda işaretçiler kaldırılır ve sorgu aralığı uzatılır. Haritada tarife tahminleri canlı araç olarak gösterilmez.
+
+### ESHOT hat duyuruları
+
+Seçili hatta etkin bir duyuru varsa seferlerin üzerinde görünür. Satıra dokunarak tüm başlıkları, geçerlilik aralığını ve kaynağın son güncelleme saatini görebilirsiniz. Favorilerde aynı hat kısa bir uyarıyla işaretlenir. Duyurular seferleri otomatik olarak iptal etmez. Uyarı görünmemesi güzergâhta değişiklik olmadığını garanti etmez.
+
+[İzmir Büyükşehir Belediyesi ve ESHOT açık verisi](https://acikveri.bizizmir.com/tr/dataset/otobus-hattina-ait-duyurular) [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) kapsamında kullanılır. **Refresh ESHOT notices** görevi her gün İzmir saatiyle 02.13 ve 14.13'te çalışacak şekilde ayarlanmıştır. `tools/update_notices.py` CSV sütunlarını, tarihleri ve hat numaralarını doğrular, başlıklardaki fazla boşlukları ve mükerrer satırları temizler. Yalnızca değişen `notices.json` dosyası ayrı `eshot-notices` dalına yazılır. Bozuk veya boş indirme önceki veriyi değiştirmez.
+
+Tarayıcı tüm hatlar için tek bir genel dosya ister. Seçim veya koordinat gönderilmez. Başlangıç saati dahil, bitiş saati hariç tutulur. Zamanlar İzmir saatidir. Kaynağın son değişikliği 24 saat veya daha eskiyse duyuru gösterilmez. Ekranda açıkken güncellik her dakika kontrol edilir. Duyurular çevrimdışı pakete dahil değildir.
 
 ### Durakta beklerken
 

@@ -1,0 +1,36 @@
+name: Refresh ESHOT notices
+
+on:
+  schedule:
+    - cron: '13 11,23 * * *'
+  workflow_dispatch:
+
+concurrency: eshot-notices
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the municipal CSV
+        run: python3 tools/update_notices.py
+      - name: Publish only the validated file on the data branch
+        env:
+          GIT_INDEX_FILE: ${{ runner.temp }}/notices-index
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- notices.json
+          tree=$(git write-tree)
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/eshot-notices; then
+            git fetch --depth=1 origin refs/heads/eshot-notices
+            if [ "$tree" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then exit 0; fi
+            parent=(-p FETCH_HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "data(eshot): refresh official line notices")
+          git push origin "$commit:refs/heads/eshot-notices"

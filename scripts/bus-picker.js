@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { busSearch, createBus } from './eshot.js';
+import { createBus } from './eshot.js';
+import { busSearch, distanceLabel, journeyData, permittedPosition } from './stop-search.js';
 import { loadData } from './data.js?v=9';
 import { sharedRequests } from './requests.js';
 
@@ -18,29 +19,45 @@ export function busPicker(connections, select, notify) {
   const input = dialog.querySelector('input');
   const results = dialog.querySelector('.bus-results');
   const trigger = document.querySelector('#bus-line');
-  let index, search, version = 0, locations, journeys;
+  let index, search, version = 0, locations, position,ready=false;
 
   function render() {
-    const matches = search(input.value);
+    const matches = search(input.value,position);
+    results.replaceChildren();
+    appendResults(matches,0);
+    results.scrollTop = 0;
+  }
+
+  function appendResults(matches,offset) {
     const fragment = document.createDocumentFragment();
-    for (const {number,title,code} of matches) {
+    const end=offset+60;
+    for (const {number,title,code,hint,distance} of matches.slice(offset,end)) {
       const button = document.createElement('button');
       const badge = document.createElement('b');
       badge.textContent = number;
       const name = document.createElement('span');
-      name.textContent = title;
+      name.textContent = code ? index.names[code] : title;
       button.append(badge,name);
       if (code) {
         const small = document.createElement('small');
-        small.textContent = index.names[code] + ' · ' + code;
+        small.textContent = (hint?.direction ?? title)+' · '+code+distanceLabel(distance);
         name.append(small);
       }
-      button.onclick = () => openLine(number,code);
+      button.onclick = () => openLine(number,code,hint?.pattern);
       fragment.append(button);
     }
+    if (end<matches.length) {
+      const more=document.createElement('button');
+      more.textContent='Daha fazla göster';
+      more.onclick=()=>{
+        more.remove();
+        appendResults(matches,end);
+        results.children[end].focus({preventScroll:true});
+      };
+      fragment.append(more);
+    }
     if (!matches.length) fragment.append('Bu aramayla eşleşen hat bulunamadı.');
-    results.replaceChildren(fragment);
-    results.scrollTop = 0;
+    results.append(fragment);
   }
 
   const readLine=sharedRequests(async number=>{
@@ -56,8 +73,7 @@ export function busPicker(connections, select, notify) {
       line=await readLine(String(number));
     } catch {
       locations ??= new Map((await loadData('eshot/locations.json')).map(([id,y,x])=>[id,[y,x]]));
-      journeys ??= await loadData('journeys.json');
-      line=scheduledBus(String(number),index,locations,journeys,connections());
+      line=scheduledBus(String(number),index,locations,await journeyData(),connections());
     }
     // Keep the active selection out of the shared timetable cache.
     return {...line,selection:[...line.selection]};
@@ -69,7 +85,7 @@ export function busPicker(connections, select, notify) {
     select(line);
   }
 
-  async function openLine(number, code) {
+  async function openLine(number, code, pattern) {
     const id = ++version;
     trigger.setAttribute('aria-busy','true');
     dialog.setAttribute('aria-busy','true');
@@ -77,7 +93,7 @@ export function busPicker(connections, select, notify) {
       const line=await getLine(number);
       if (id !== version) return;
       if (!line) throw Error('Unknown bus line');
-      const stops = line.patterns.find(p => p.codes.includes(code))?.stops;
+      const stops = line.patterns.find(p => pattern ? p.codes.join()===pattern.codes.join() : p.codes.includes(code))?.stops;
       if (stops) {
         const stop = stops.find(s => s.id === code);
         line.selection = [stop === stops.at(-1) ? stops[0].key : stop.key,stops.at(-1).key].map(String);
@@ -101,12 +117,27 @@ export function busPicker(connections, select, notify) {
     version++;
     clearBusy();
   }
-  trigger.onclick = () => {
+  trigger.onclick = async () => {
+    const id=++version;
+    position=null;
     search ??= busSearch(index);
     input.value = '';
     render();
     dialog.showModal();
     input.focus();
+    const locate=permittedPosition();
+    if (!ready) {
+      const [patterns,rows]=await Promise.all([journeyData(),loadData('eshot/locations.json').catch(()=>[])]);
+      if (id!==version || !dialog.open) return;
+      const points=new Map(rows.map(([code,lat,lng])=>[code,{lat,lng}]));
+      search=busSearch(index,patterns,points);
+      ready=!!patterns && points.size>0;
+      if (input.value) render();
+    }
+    const point=await locate;
+    if (id!==version || !dialog.open || !point) return;
+    position=point;
+    if (input.value) render();
   };
   dialog.oncancel = cancel;
   dialog.querySelector('.bus-close').onclick = () => {

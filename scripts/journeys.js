@@ -7,12 +7,13 @@ import { planTram } from './tramvay.js?v=9';
 import { calendarStatus } from './reliability.js?v=9';
 import { accessMinutes, approachMillis, firstBoarding, maxWait, minute } from './advice.js?v=13';
 import { transferSeconds } from './walking-limits.js';
+import { distanceLabel, distanceTo, fold, platformHint, platformIndex } from './stop-search.js';
 
 export const modes={izban:'İZBAN',metro:'Metro',tramvay:'Tramvay',izdeniz:'İZDENİZ',eshot:'ESHOT'};
 const meters=(a,b)=>Math.hypot((a.lat-b.lat)*111000,(a.lng-b.lng)*87000);
 const emptyWalk={seconds:0,distance:0,points:[]};
 
-export function catalog({lines,trams,busStops,places}) {
+export function catalog({lines,trams,busStops,places,buses,index,preferredLine}) {
   const stops=new Map();
   function add(mode,stations) {
     for (const {id,name,lat,lon} of stations ?? []) {
@@ -23,19 +24,39 @@ export function catalog({lines,trams,busStops,places}) {
   for (const mode of ['izban','metro','izdeniz']) add(mode,lines[mode]?.stations);
   for (const line of trams?.values() ?? []) add('tramvay',line.stations);
   for (const [key,stop] of busStops?.byCode ?? []) stops.set('eshot/'+key,stop);
-  const fold=s=>s.toLocaleLowerCase('tr').replaceAll('ı','i').normalize('NFD').replace(/\p{M}/gu,'').trim();
+  let platforms=platformIndex(buses);
   const entries=[...places,...stops.values()].map(point=>{
     const detail=point.mode ? modes[point.mode]+(point.mode==='eshot' ? ' · '+point.code : '') : 'İzmir';
     const hint=point.name==='Saat Kulesi' ? ' Konak' : point.mode==='izdeniz' ? ' İskele İskelesi' : '';
-    return {point,detail,text:fold(point.name+' '+detail+hint)};
+    return {point,detail,name:fold(point.name),text:fold(point.name+' '+detail+hint)};
   });
-  function search(query) {
+  function search(query,{position,other,from=true}={}) {
     const q=fold(query), words=q.split(/\s+/);
     if (!q) return entries.slice(0,8);
-    return entries.filter(e=>words.every(w=>e.text.includes(w)))
-      .sort((a,b)=>Number(b.text.startsWith(q))-Number(a.text.startsWith(q))).slice(0,15);
+    const requested=words.find(w=>busStops?.numbers?.has(w));
+    const matches=[];
+    for (const entry of entries) {
+      const {point,text}=entry;
+      const bus=point.mode==='eshot';
+      const rows=bus ? platforms.get(point.code) : null;
+      const onLine=requested && bus && busStops.linesByStop.get(point.code)?.includes(requested);
+      if (!words.every(w=>w===requested ? onLine : text.includes(w))) continue;
+      const exact=bus && String(point.code)===q;
+      const hint=rows && platformHint(requested ? rows.filter(row=>row.pattern.number===requested) : rows,index.names,{preferred:preferredLine,
+        other:other?.mode==='eshot' ? other.code : null,from});
+      const rank=exact || text===q ? 0 : entry.name===q ? 1 : text.startsWith(q) ? 2 : onLine ? 3 : 4;
+      const distance=distanceTo(position,point);
+      matches.push({entry,rank,distance,hint});
+    }
+    return matches.sort((a,b)=>a.rank-b.rank || Number(!!b.hint?.compatible)-Number(!!a.hint?.compatible) ||
+      a.distance-b.distance || (b.hint?.rank ?? 0)-(a.hint?.rank ?? 0)).slice(0,15)
+      .map(({entry,distance,hint})=>{
+        const {point}=entry;
+        const label=hint ? hint.number+' '+hint.direction+' · '+point.code : entry.detail;
+        return {...entry,detail:label+distanceLabel(distance)};
+      });
   }
-  return {stops,search};
+  return {stops,search,setBuses(patterns) { platforms=platformIndex(patterns); }};
 }
 
 export function walkLeg(route) {
@@ -259,6 +280,17 @@ export function ranked(plans,preference) {
     });
 }
 
+export function visiblePlans(plans,preference,selected) {
+  const list=ranked(plans,preference);
+  if (selected && plans.includes(selected) && !list.slice(0,5).includes(selected)) {
+    const key=plan=>plan.rides.map(r=>r.title).join('/');
+    const same=list.findIndex(plan=>key(plan)===key(selected));
+    list.splice(same,1);
+    list.splice(4,0,selected);
+  }
+  return list.slice(0,5);
+}
+
 export async function journeys(origin,destination,ctx) {
   const {signal,progress}=ctx;
   progress('Duraklara yürüyüş yolları aranıyor…');
@@ -302,11 +334,26 @@ export async function scheduleOptions(options,origin,ctx) {
   }
   // Only advance past the first batch on request. Reuse local calculations
   // and the preceding batches for the same search and departure time.
+  const results=[];
+  let pending=options;
+  function collect() {
+    signal.throwIfAborted();
+    pending=pending.filter(row=>{
+      if (!row.rides.every(ride=>schedules.has(ride.key))) return true;
+      const plan=connect(row,schedules,ctx.at,origin);
+      if (plan) results.push(plan);
+      return false;
+    });
+    return results.slice();
+  }
+  const local=collect();
+  if (!remote.length) return local;
+  if (local.length) ctx.onLocal?.(local);
   async function next() {
     signal.throwIfAborted();
     await loadBatch(remote.splice(0,12),schedules,ctx);
     ctx.onMore?.(remote.length ? next : null);
-    return options.map(row=>connect(row,schedules,ctx.at,origin)).filter(Boolean);
+    return collect();
   }
   return next();
 }

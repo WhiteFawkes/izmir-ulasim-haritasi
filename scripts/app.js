@@ -4,9 +4,10 @@ import { labelStations } from './station-labels.js';
 import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js?v=6';
 import { createStopBoard } from './stop-board.js?v=12';
-import { busPicker } from './bus-picker.js?v=12';
+import { busPicker } from './bus-picker.js?v=14';
+import { lineNotices } from './notices.js';
 import { offline } from './saved-schedules.js';
-import { createFavorites } from './favorites.js';
+import { createFavorites } from './favorites.js?v=14';
 import { currentRoute } from './favorite-routes.js';
 import { createTram, planTram } from './tramvay.js?v=9';
 import { today, nowMs, DAY } from './clock.js';
@@ -29,6 +30,10 @@ let stations = [],
   trainMarkers = new Map(),
   showTrain = true;
 const $ = s => document.querySelector(s);
+const showNotices=lineNotices($('#bus-notices'));
+$('#bus-notices').ontoggle=event=>{
+  if (event.target.open && compactLayout.matches) setSheet(true);
+};
 const city = L.latLngBounds([37.82, 26.23], [39.07, 27.78]);
 const province = L.latLngBounds([37.78, 26.14], [39.42, 28.53]);
 const map = L.map('map', {
@@ -291,7 +296,7 @@ $('#plan-open').onclick=async()=>{
   if (openingNearby || exploring()) return;
   openingNearby=true;
   try {
-    const { createPlanner }=await import('./planner.js?v=13');
+    const { createPlanner }=await import('./planner.js?v=14');
     planner ??= createPlanner(map,province,async()=>{
       await networksReady;
       let busStops,index;
@@ -299,7 +304,7 @@ $('#plan-open').onclick=async()=>{
         index=await buses.directory();
         busStops=await networks.buses(index);
       } catch { /* Rail and ferry planning can continue without ESHOT. */ }
-      return {lines,trams,metro,index,busStops,places:cityPlaces.destinations,
+      return {lines,trams,metro,index,busStops,preferredLine:isBus() ? lines.eshot.number : null,places:cityPlaces.destinations,
         nearby:networks.nearby,getBus:buses.getLine};
     },()=>{
       $('#panel').inert=false;
@@ -702,6 +707,7 @@ async function loadSchedule(event) {
   calendarValid = scheduleAvailable(mode,{lines,metro,trams},railDay);
   $('main').classList.toggle('schedule-only',isBus() && (offline() || !!lines.eshot.scheduleOnly));
   busPlan = isBus() ? planBus(lines.eshot,from.id,to.id,railDay) : null;
+  showNotices(isBus() ? lines.eshot.number : null);
   tramPlan = isTram() ? planTram(lines.tramvay, from.id, to.id, railDay) : null;
   if (isTram()) lines.tramvay.selection = [String(from.id), String(to.id)];
   favorites.sync();
@@ -1180,6 +1186,7 @@ $('#minus').onclick = () => zoomBy(-1);
 const sheetToggle = $('#sheet-toggle');
 
 function setSheet(open) {
+  if (!open) $('#bus-notices').open=false;
   $('main').classList.toggle('details', open);
   sheetToggle.setAttribute('aria-expanded', String(open));
   sheetToggle.querySelector('span').textContent = open ? 'Küçült' : 'Seferler';
