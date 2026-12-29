@@ -12,10 +12,11 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="assets/leaflet/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=9">
+  <link rel="stylesheet" href="styles/app.css?v=10">
 </head>
 <body>
   <svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="17" rx="5"/><path d="M4 12h16M9 6h6M9 19l-3 3m9-3 3 3M9 15h.1m5.9 0h.1"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 7 1-5.05 4.93 1.2 6.96L12 17.9l-6.25 3.29 1.2-6.96L1.9 9.3l7-1Z"/></symbol>
 <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 20V4L3 8m14-4v16l4-4"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></symbol>
@@ -66,6 +67,7 @@
             <button id="tramvay" aria-pressed="false">Tramvay</button>
             <button id="eshot" aria-pressed="false">ESHOT</button>
           </div>
+          <button id="favorites-open" aria-label="Favorilerim" title="Favorilerim" aria-haspopup="dialog" aria-controls="favorites"><svg aria-hidden="true"><use href="#i-star"/></svg></button>
           <button id="sheet-toggle" aria-expanded="false" aria-controls="current-trip"><span>Seferler</span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
         </div>
         <div class="bus-nav">
@@ -137,6 +139,19 @@
       <div class="board-meta"><strong>Yaklaşan otobüsler</strong><span id="stop-time"></span></div>
       <div id="stop-list" role="status"></div>
     </aside>
+    <dialog id="favorites" aria-labelledby="favorites-title">
+      <div class="favorites-head">
+        <h2 id="favorites-title">Favorilerim</h2>
+        <button id="favorites-edit" hidden>Düzenle</button>
+        <button id="favorites-close" autofocus>Kapat</button>
+      </div>
+      <div class="favorites-content">
+        <button id="favorites-add"><svg aria-hidden="true"><use href="#i-star"/></svg><span>Favorilere ekle<small></small></span></button>
+        <p id="favorites-note"></p>
+        <div id="favorites-list"></div>
+        <p id="favorites-status" role="status"></p>
+      </div>
+    </dialog>
     <dialog id="bus-picker" aria-labelledby="bus-title">
       <div class="bus-head"><h2 id="bus-title">Otobüs hatları</h2><button class="bus-close">Kapat</button></div>
       <input type="search" placeholder="Hat numarası, hat adı veya durak" aria-label="Hat veya durak ara" autocomplete="off" autofocus>
@@ -145,6 +160,6 @@
     <div id="toast" role="status"></div>
   </main>
   <script src="assets/leaflet/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=9"></script>
+  <script type="module" src="scripts/app.js?v=10"></script>
 </body>
 </html>

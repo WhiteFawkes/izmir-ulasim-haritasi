@@ -4,7 +4,9 @@ import { labelStations } from './station-labels.js';
 import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js?v=6';
 import { createStopBoard } from './stop-board.js?v=6';
-import { busPicker } from './bus-picker.js?v=9';
+import { busPicker } from './bus-picker.js?v=10';
+import { createFavorites } from './favorites.js';
+import { currentRoute } from './favorite-routes.js';
 import { createTram, planTram } from './tramvay.js?v=9';
 import { today, nowMs, DAY } from './clock.js';
 import { position } from './rail.js';
@@ -660,6 +662,7 @@ async function loadSchedule(event) {
   busPlan = isBus() ? planBus(lines.eshot,from.id,to.id,railDay) : null;
   tramPlan = isTram() ? planTram(lines.tramvay, from.id, to.id, railDay) : null;
   if (isTram()) lines.tramvay.selection = [String(from.id), String(to.id)];
+  favorites.sync();
   cancellations = [];
   partial = false;
   if (isFerry()) {
@@ -794,6 +797,37 @@ const buses = busPicker(networks.connections, line => {
   document.title = $('.line-banner').alt = 'İzmir Ulaşım — ESHOT ' + line.number;
   requestAnimationFrame(() => { if (isBus() && !nearby?.active) fitRoute(); });
 }, toast);
+
+const favorites=createFavorites({
+  current() {
+    const [from,to]=selectRoute();
+    return currentRoute({mode,from,to,tram:$('#tram-line').value,tramPlan,busPlan,lines});
+  },
+  async context(route) {
+    await networksReady;
+    if (route.mode==='eshot' && lines.eshot?.number!==route.line) {
+      const eshot=await buses.getLine(route.line);
+      return {lines:{...lines,eshot},trams,metro};
+    }
+    return {lines,trams,metro};
+  },
+  activate(route,{line,selection}) {
+    buses.cancel();
+    pendingTram=false;
+    stopBoard.close();
+    setSheet(false);
+    line.selection=selection;
+    if (route.mode==='eshot') return buses.activate(line);
+    if (route.mode==='tramvay') {
+      $('#tram-line').value=route.line;
+      selectTramLine();
+      if (isTram()) return;
+    }
+    if (mode!==route.mode) return switchLine(route.mode);
+    fillSelects();
+    loadSchedule();
+  }
+});
 
 $('#eshot').onclick = () => {
   pendingTram = false;

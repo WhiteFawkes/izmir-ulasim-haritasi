@@ -9,6 +9,14 @@
 
 **Tren konumları tahminidir.** İZBAN için uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
 
+## Favorilerim
+
+İZBAN, Metro, İZDENİZ, Tramvay veya ESHOT’ta güzergâhı seçin. Ulaşım sekmelerinin yanındaki **yıldız → Favorilere ekle** ile kaydedin. Dönüş yönünü ayrıca kaydedebilirsiniz. Dolu yıldız seçili güzergâhın kayıtlı olduğunu gösterir.
+
+Listeyi açtığınızda her güzergâh için biniş durağından sıradaki tahmini kalkış görünür. Bir saatten kısa süreler dakika olarak, daha uzak kalkışlar saat olarak gösterilir. Bir kayda dokunmak hattı ve iki durağı yeniden seçer. **Düzenle** ile özel ad verebilir veya **Kaldır** ile silebilirsiniz. **Bitti** değişiklikleri kaydeder.
+
+Favoriler ve özel adlar yalnızca bu tarayıcının yerel depolamasında tutulur. Site verilerini temizlemek kayıtları siler. Depolama kapalıysa değişiklikler yalnızca sayfa açıkken korunur. Favoriler konum izni istemez. Liste açıkken tarifeleri almak için ilgili hat, istasyon veya iskele bilgileriyle istek yapılabilir. Özel adlar bu isteklere eklenmez.
+
 ## Metro M1
 
 Halkapınar ve Hilal aktarma istasyonları iki renkli halkayla işaretlenir. Sefer listesi yalnızca iki istasyonda doğru sırayla duran trenleri içerir. Fahrettin Altay’da sonlanan seferler Narlıdere uzatmasına giden yolculara gösterilmez.

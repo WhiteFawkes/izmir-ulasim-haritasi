@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { busSearch, createBus } from './eshot.js';
 import { loadData } from './data.js?v=9';
+import { sharedRequests } from './requests.js';
 
 export function busPicker(connections, select, notify) {
   const dialog = document.querySelector('#bus-picker');
@@ -32,25 +33,40 @@ export function busPicker(connections, select, notify) {
     results.scrollTop = 0;
   }
 
+  const readLine=sharedRequests(async number=>{
+    const raw=await loadData('eshot/'+number+'.json');
+    return createBus(raw,index,connections());
+  },120000,8);
+
+  async function getLine(number) {
+    index ??= await loadData('eshot/index.json');
+    if (!index.lines.some(([id])=>String(id)===String(number))) return null;
+    const line=await readLine(String(number));
+    // Keep the active selection out of the shared timetable cache.
+    return {...line,selection:[...line.selection]};
+  }
+
+  function activate(line) {
+    trigger.querySelector('b').textContent=line.number;
+    trigger.querySelector('span').textContent=line.title;
+    select(line);
+  }
+
   async function openLine(number, code) {
     const id = ++version;
     trigger.setAttribute('aria-busy','true');
     dialog.setAttribute('aria-busy','true');
     try {
-      index ??= await loadData('eshot/index.json');
+      const line=await getLine(number);
       if (id !== version) return;
-      const raw = await loadData('eshot/'+number+'.json');
-      if (id !== version) return;
-      const line = createBus(raw,index,connections());
+      if (!line) throw Error('Unknown bus line');
       const stops = line.patterns.find(p => p.codes.includes(code))?.stops;
       if (stops) {
         const stop = stops.find(s => s.id === code);
         line.selection = [stop === stops.at(-1) ? stops[0].key : stop.key,stops.at(-1).key].map(String);
       }
       dialog.close();
-      trigger.querySelector('b').textContent = line.number;
-      trigger.querySelector('span').textContent = line.title;
-      select(line);
+      activate(line);
     } catch {
       if (id !== version) return;
       dialog.close();
@@ -84,7 +100,7 @@ export function busPicker(connections, select, notify) {
   input.onkeydown = event => {
     if (event.key === 'Enter') results.querySelector('button')?.click();
   };
-  return {openLine,cancel,async directory() {
+  return {openLine,getLine,activate,cancel,async directory() {
     return index ??= await loadData('eshot/index.json');
   }};
 }
