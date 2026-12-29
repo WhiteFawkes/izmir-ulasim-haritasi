@@ -37,14 +37,17 @@ function graph(tiles,origin,reach) {
   for (const data of tiles) {
     if (data.length%7) throw Error('Invalid walking tile');
     for (let i=0;i<data.length;i+=7) {
-      const ax=data[i+1], ay=data[i+2], bx=data[i+4], by=data[i+5], flags=data[i+6];
+      const ax=data[i+1], ay=data[i+2], bx=data[i+4], by=data[i+5];
+      let flags=data[i+6];
+      // Search backwards from the destination without violating one-way paths.
+      if (origin.reverse) flags=(flags & ~3) | ((flags & FORWARD)<<1) | ((flags & BACKWARD)>>1);
       if (Math.min(ax,bx)>x+reach || Math.max(ax,bx)<x-reach ||
           Math.min(ay,by)>y+reach || Math.max(ay,by)<y-reach) continue;
       const a = node(data[i],ax,ay), b = node(data[i+3],bx,by);
       // Seam segments may be repeated. Never join different IDs at a crossing.
       if ((flags & FORWARD ? a.edges : b.edges).some(e => e.to === (flags & FORWARD ? b : a) && e.flags === flags)) continue;
       addEdge(a,b,flags);
-      if (origin.nodeId!=null || Math.min(ax,bx)>x+4000 || Math.max(ax,bx)<x-4000 ||
+      if (origin.links || origin.nodeId!=null || Math.min(ax,bx)>x+4000 || Math.max(ax,bx)<x-4000 ||
           Math.min(ay,by)>y+4000 || Math.max(ay,by)<y-4000) continue;
       const dx=bx-ax, dy=by-ay;
       const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy || 1)));
@@ -52,6 +55,10 @@ function graph(tiles,origin,reach) {
       if (gap > (flags & GRADE ? 600 : 4000) || (snap && gap >= snap.gap)) continue;
       snap={a,b,flags,gap,x:px,y:py,t};
     }
+  }
+  if (origin.links) {
+    const starts=origin.links.map(([id,gap])=>({node:nodes.get(id),gap:gap/100})).filter(s=>s.node);
+    return starts.length ? {nodes,starts} : null;
   }
   // A transfer starts at the exact arrival node, even at a grade-separated crossing.
   if (origin.nodeId!=null) {
@@ -98,6 +105,12 @@ function pop(heap) {
 
 // One bounded Dijkstra search for every candidate, including shared platform nodes.
 export function routeStops(index,tiles,origin,codes,limit=maxWalkSeconds) {
+  if (origin.key) {
+    const bus=index.stops[origin.key.replace(/^eshot\//,'')];
+    const links=index.access?.[origin.key]?.links ?? (bus ? [bus] : []);
+    if (!links.length) return [];
+    origin={...origin,links};
+  }
   const net=graph(tiles,origin,reachFor(limit));
   if (!net) return [];
   const targets = new Map(), remaining = new Set();
@@ -113,20 +126,23 @@ export function routeStops(index,tiles,origin,codes,limit=maxWalkSeconds) {
     }
   }
   const heap=[], routes=[];
-  net.start.time=net.start.distance=0;
-  push(heap,net.start);
+  for (const {node,gap} of net.starts ?? [{node:net.start,gap:net.gap}]) {
+    node.time=node.distance=0;
+    node.gap=gap;
+    push(heap,node);
+  }
   while (heap.length && remaining.size) {
     const {time,node}=pop(heap);
     if (time!==node.time) continue;
     if (targets.has(node)) {
       const points=[];
       for (let p=node;p;p=p.previous) points.push(coordinates(p));
-      points.reverse();
+      if (!origin.reverse) points.reverse();
       for (const target of targets.get(node)) {
         // The first settled entrance is the quickest reachable one.
         if (!remaining.delete(target.code)) continue;
         routes.push({...target,nodeId:node.id,points,duration:time,distance:node.distance,
-          originGap:net.gap,steps:!!node.steps});
+          originGap:node.gap,steps:!!node.steps});
       }
       targets.delete(node);
     }
@@ -136,6 +152,7 @@ export function routeStops(index,tiles,origin,codes,limit=maxWalkSeconds) {
       next.time=arrival;
       next.distance=node.distance+edge.length;
       next.previous=node;
+      next.gap=node.gap;
       next.steps=node.steps || !!(edge.flags & STAIRS);
       push(heap,next);
     }

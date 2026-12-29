@@ -9,6 +9,18 @@
 
 **Tren konumları tahminidir.** İZBAN için uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
 
+## Birleşik yolculuk planlayıcı
+
+Haritadaki **Nereye?** düğmesine dokunun. Durak adı, ESHOT durak kodu, iskele veya Saat Kulesi gibi bir yer arayın. Başlangıç **Konumum** olarak gelir. Konum izni vermeden planlamak için önce **Nereden** alanından bir durak seçin. Her iki alan için de **Haritadan seç** kullanılabilir.
+
+**En hızlı**, **Az yürüyüş** ve **Az aktarma** seçenekleri bulunan yolculukları sıralar. Bir sonuca dokununca hatlar kendi renkleriyle, yürüyüş yolları kesikli çizgilerle görünür. Yürüyüş adımına dokunarak yolu yakından inceleyin. Yolculuk başlığı tüm rotayı yeniden gösterir. **Yenile** güncel saate göre tekrar hesaplar.
+
+- Toplam süre, arama anından tahmini varışa kadar yürüyüşleri, beklemeyi ve araçta geçen süreyi içerir. Saatler İzmir saatidir. Hesap tarife temellidir. İZDENİZ’de bildirilen iptaller elenir. Araçların gerçek gecikmeleri ve istasyon içindeki geçiş süreleri bilinmez.
+- İZBAN, Metro, Tramvay, İZDENİZ ve ESHOT arasında doğrudan veya en fazla bir aktarmalı seçenekler aranır. Başlangıç ve varış için 1 km çevredeki duraklar, en fazla 20 dakikalık yaya yolları ve her binişte en fazla 90 dakika bekleme değerlendirilir. Aktarmada 450 m çevrede en fazla 12 dakikalık yürüyüş aranır. Biniş için araca göre 1–5 dakika pay bırakılır.
+- Yürüyüşler cihazdaki yol ağıyla hesaplanır. Durakların yola bağlantısında 25 m sınırı kullanılır. Bazı simgeler için yakındaki yol noktası esas alınır ve mesafe açıklanır. İşaretlenmemiş geçişler, merdivenler ve erişim kısıtları olabilir.
+- Performans için aday sayısı sınırlandırılır. Her sıralamada en fazla beş farklı hat birleşimi gösterilir. En hızlı sonuç yalnızca karşılaştırılan seçenekler içindir. Bir sonucun bulunamaması o yönde hiç sefer olmadığı anlamına gelmez.
+- Konum ve arama metni cihazda işlenir. İZBAN ve İZDENİZ saatleri için belediye servislerine istasyon veya iskele kodlarıyla istek yapılır. Eksik tarifeler belirtilir. İnternet veya konum hatasında farklı bir başlangıç noktası seçebilir ya da yeniden deneyebilirsiniz.
+
 ## Favorilerim
 
 İZBAN, Metro, İZDENİZ, Tramvay veya ESHOT’ta güzergâhı seçin. Ulaşım sekmelerinin yanındaki **yıldız → Favorilere ekle** ile kaydedin. Dönüş yönünü ayrıca kaydedebilirsiniz. Dolu yıldız seçili güzergâhın kayıtlı olduğunu gösterir.
@@ -125,6 +137,8 @@ Liste açıkken 30 saniyede bir yenilenir. Görünen saat sorgu zamanıdır. Se�
 Geçersiz koordinatlar, çelişen araç kayıtları ve beklenen kesime 100 metreden uzak noktalar elenir. Yaklaşan araç doğrulanamadığında sefer listesinde tarife tahminleri gösterilir. Aktarma etiketleri yakındaki durakları belirtir ve yürüme mesafesi değişebilir. 768 hattında durak sırası ve güzergâh uyuşmadığından bildirilen araçlar haritada gösterilebilir ancak konuma dayalı varış hesabı yapılmaz.
 
 [Resmî ESHOT GTFS arşivinden](https://www.eshot.gov.tr/gtfs/bus-eshot-gtfs.zip) işlenen veri 439 hat, 11.894 durak ve 871 yön kaydı içerir. Hafta içi takvimi 7 Şubat, cumartesi takvimi 12 Şubat ve pazar takvimi 13 Şubat 2027 tarihinde sona erer. Tarife güncellemek için proje kökünde `python tools/update_eshot.py` çalıştırın. İndirilmiş dosya için `--archive dosya.zip` kullanılabilir. Araç, seferleri doğrulayıp `data/eshot/index.json` arama dizinini, `data/eshot/locations.json` durak koordinatlarını ve hat dosyalarını üretir. `python tools/pack_map.py` ile sıkıştırılmış dizinleri yenileyin. `node --test` ile doğruladıktan sonra güncel verileri birlikte yayımlayın.
+
+`tools/update_eshot.py` ayrıca yolculuk planlayıcısının durak sıralarını ve kalkışlarını içeren `data/journeys.json` dosyasını üretir. Hat dosyalarıyla birlikte güncelleyin. `node --test tests/journeys.test.mjs` bu dizini her hattın özgün verisiyle karşılaştırır.
 
 ## Yerelde çalıştırma
 

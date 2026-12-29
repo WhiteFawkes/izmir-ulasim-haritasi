@@ -1,0 +1,307 @@
+// Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { DAY } from './clock.js';
+import { serviceDays } from './rail.js';
+import { dailySchedule, timetable } from './izban.js?v=9';
+import { sailingTimes } from './izdeniz.js?v=11';
+import { planTram } from './tramvay.js?v=9';
+import { calendarStatus } from './reliability.js?v=9';
+import { accessMinutes, minute } from './advice.js?v=9';
+import { walkingSpeed, maxConnectionGap, transferSeconds } from './walking-limits.js';
+
+export const modes={izban:'İZBAN',metro:'Metro',tramvay:'Tramvay',izdeniz:'İZDENİZ',eshot:'ESHOT'};
+const meters=(a,b)=>Math.hypot((a.lat-b.lat)*111000,(a.lng-b.lng)*87000);
+const emptyWalk={seconds:0,distance:0,points:[]};
+
+export function catalog({lines,trams,busStops,places}) {
+  const stops=new Map();
+  function add(mode,stations) {
+    for (const {id,name,lat,lon} of stations ?? []) {
+      const key=mode+'/'+id;
+      stops.set(key,{mode,key,code:id,name,lat,lng:lon});
+    }
+  }
+  for (const mode of ['izban','metro','izdeniz']) add(mode,lines[mode]?.stations);
+  for (const line of trams?.values() ?? []) add('tramvay',line.stations);
+  for (const [key,stop] of busStops?.byCode ?? []) stops.set('eshot/'+key,stop);
+  const fold=s=>s.toLocaleLowerCase('tr').replaceAll('ı','i').normalize('NFD').replace(/\p{M}/gu,'').trim();
+  const entries=[...places,...stops.values()].map(point=>{
+    const detail=point.mode ? modes[point.mode]+(point.mode==='eshot' ? ' · '+point.code : '') : 'İzmir';
+    const hint=point.name==='Saat Kulesi' ? ' Konak' : point.mode==='izdeniz' ? ' İskele İskelesi' : '';
+    return {point,detail,text:fold(point.name+' '+detail+hint)};
+  });
+  function search(query) {
+    const q=fold(query), words=q.split(/\s+/);
+    if (!q) return entries.slice(0,8);
+    return entries.filter(e=>words.every(w=>e.text.includes(w)))
+      .sort((a,b)=>Number(b.text.startsWith(q))-Number(a.text.startsWith(q))).slice(0,15);
+  }
+  return {stops,search};
+}
+
+export function walkLeg(route) {
+  if (!route || !Number.isFinite(route.duration+route.stopGap+route.originGap) ||
+      Math.max(route.stopGap,route.originGap)>maxConnectionGap) return null;
+  const gaps=route.originGap+route.stopGap;
+  return {...route,distance:Math.round(route.distance+gaps),seconds:Math.ceil(route.duration+gaps/walkingSpeed)};
+}
+
+async function access(point,reverse,ctx) {
+  ctx.signal.throwIfAborted();
+  const keys=ctx.nearby(point,1000).map(s=>s.key).filter(k=>k!==point.key);
+  const walks=new Map();
+  if (point.key) walks.set(point.key,emptyWalk);
+  if (keys.length) {
+    const results=await ctx.compare({...point,reverse},keys,ctx.signal);
+    for (const r of results) {
+      const leg=walkLeg(r);
+      if (leg && leg.seconds<=1200) walks.set(r.code,leg);
+    }
+  }
+  return walks;
+}
+
+// Build directed patterns without downloading all 439 bus geometries.
+function patterns(ctx) {
+  const {stops,lines,trams,index,metro,buses,date,missing}=ctx;
+  const result=[];
+  function add(mode,codes,extra={}) {
+    const path=codes.map(code=>stops.get(mode+'/'+code));
+    if (path.every(Boolean)) result.push({mode,path,title:modes[mode],...extra});
+  }
+  function valid(mode,feed) {
+    if (calendarStatus(feed,date)==='valid') return true;
+    missing.add(modes[mode]);
+    return false;
+  }
+  for (const mode of ['izban','metro']) {
+    if (mode==='metro' && !valid(mode,metro)) continue;
+    const ids=lines[mode].stations.map(s=>s.id);
+    add(mode,ids);
+    add(mode,ids.slice().reverse());
+  }
+  const piers=lines.izdeniz.stations;
+  for (const a of piers) for (const b of piers) {
+    if (a!==b) add('izdeniz',[a.id,b.id]);
+  }
+  if (valid('tramvay',trams?.values().next().value)) {
+    for (const [tram,line] of trams) for (const pattern of line.patterns) {
+      add('tramvay',pattern.stops.map(s=>s.station.id),{tram,title:line.title});
+    }
+  }
+  if (valid('eshot',index) && buses) {
+    for (const bus of buses) add('eshot',bus.codes,{bus,title:'ESHOT '+bus.number});
+  } else missing.add('ESHOT');
+  return result;
+}
+
+function leg(pattern,i,j) {
+  const {mode,title,path,bus,tram}=pattern;
+  const from=path[i],to=path[j];
+  const minutes=bus ? (bus.offsets[j]-bus.offsets[i])/60 :
+    meters(from,to)/(mode==='izban' ? 950 : mode==='metro' ? 650 : 400);
+  return {mode,title,from,to,pattern,i,j,minutes,key:[from.key,to.key,tram,bus?.number,bus?.index].join(':')};
+}
+
+// Meet the two frontiers at the same platform or a nearby interchange.
+// Straight-line distances only shortlist candidates. Every transfer is routed below.
+export function candidates(ctx,starts,ends) {
+  const forward=new Map(),backward=new Map(),direct=[];
+  function append(map,key,ride,walk) {
+    if (!map.has(key)) map.set(key,[]);
+    map.get(key).push({ride,walk,score:ride.minutes+walk.seconds/60});
+  }
+  for (const pattern of patterns(ctx)) {
+    const path=pattern.path;
+    for (let i=0;i<path.length;i++) {
+      const key=path[i].key,start=starts.get(key),end=ends.get(key);
+      if (start) for (let j=i+1;j<path.length;j++) {
+        if (key===path[j].key) continue;
+        const ride=leg(pattern,i,j);
+        append(forward,ride.to.key,ride,start);
+        const finish=ends.get(ride.to.key);
+        if (finish) direct.push({rides:[ride],start,finish,score:ride.minutes+(start.seconds+finish.seconds)/60});
+      }
+      if (end) for (let j=0;j<i;j++) {
+        if (key!==path[j].key) append(backward,path[j].key,leg(pattern,j,i),end);
+      }
+    }
+  }
+  const order=(a,b)=>a.score-b.score;
+  // Keep several lines per interchange while avoiding a Cartesian product in the centre.
+  const trim=map=>{
+    for (const [key,rows] of map) {
+      const seen=new Set();
+      map.set(key,rows.sort(order).filter(({ride})=>{
+        if (seen.has(ride.title)) return false;
+        seen.add(ride.title);
+        return true;
+      }).slice(0,5));
+    }
+  };
+  trim(forward);
+  trim(backward);
+  const pairs=[];
+  for (const [key,rows] of forward) {
+    const hub=ctx.stops.get(key);
+    for (const stop of ctx.nearby(hub,450)) {
+      const connections=backward.get(stop.key);
+      if (!connections) continue;
+      for (const a of rows) for (const b of connections) {
+        if (a.ride.title===b.ride.title || a.ride.from.key===b.ride.to.key ||
+            starts.has(b.ride.from.key) || ends.has(a.ride.to.key)) continue;
+        pairs.push({rides:[a.ride,b.ride],start:a.walk,finish:b.walk,
+          score:a.score+b.score+stop.distance/75});
+      }
+    }
+  }
+  function shortlist(rows,count,perGroup) {
+    const groups=new Map(), result=[],repeats=[];
+    const lines=new Set();
+    for (const row of rows.sort(order)) {
+      const group=row.rides.map(r=>r.mode).join('-');
+      const key=row.rides.map(r=>r.title).join('/');
+      if (lines.has(key)) {
+        repeats.push(row);
+        continue;
+      }
+      lines.add(key);
+      const total=groups.get(group) ?? 0;
+      if (total>=perGroup) continue;
+      groups.set(group,total+1);
+      result.push(row);
+      if (result.length===count) break;
+    }
+    return result.concat(repeats.slice(0,count-result.length));
+  }
+  return [...shortlist(direct,36,16),...shortlist(pairs,42,6)];
+}
+
+export function busTrips(ride,index,date) {
+  const {pattern:{bus},i,j}=ride, trips=[];
+  for (const {offset,services} of serviceDays(index,date)) for (const service of services) {
+    for (const start of bus.starts[service] ?? []) {
+      const base=offset*DAY+start*1000;
+      const depart=base+(bus.offsets[i]+10)*1000,arrive=base+bus.offsets[j]*1000;
+      if (arrive>depart) trips.push({depart,arrive});
+    }
+  }
+  return trips;
+}
+
+async function times(ride,ctx) {
+  const {mode,from,to,pattern}=ride;
+  const {date,lines,index,metro,trams}=ctx;
+  const a={id:from.code}, b={id:to.code};
+  if (mode==='eshot') return busTrips(ride,index,date);
+  if (mode==='metro') return metro.departures(a,b,date);
+  if (mode==='tramvay') {
+    const plan=planTram(trams.get(pattern.tram),a.id,b.id,date);
+    return plan && !plan.change ? plan.trips : [];
+  }
+  if (mode==='izban') return dailySchedule(await timetable(a,b));
+  const trips=await sailingTimes(a,b,lines.izdeniz.stations,date);
+  if (ctx.at>DAY-180*minute && !ctx.signal.aborted) {
+    const tomorrow=new Date(Date.parse(date)+DAY).toISOString().slice(0,10);
+    const next=await sailingTimes(a,b,lines.izdeniz.stations,tomorrow).catch(()=>{
+      ctx.missing.add(modes.izdeniz);
+      return [];
+    });
+    for (const t of next) trips.push({...t,depart:t.depart+DAY,arrive:t.arrive+DAY});
+  }
+  return trips;
+}
+
+export function connect(candidate,schedules,at) {
+  const {start,finish,transfer=emptyWalk}=candidate;
+  const rides=[];
+  let ready=at+start.seconds*1000;
+  for (const ride of candidate.rides) {
+    if (rides.length) ready+=transfer.seconds*1000;
+    let trip;
+    for (const t of schedules.get(ride.key) ?? []) {
+      const earliest=ready+accessMinutes(ride.mode,t.car)*minute;
+      if (t.depart<earliest || t.depart-ready>90*minute || !(t.arrive>t.depart)) continue;
+      if (!trip || t.arrive<trip.arrive) trip=t;
+    }
+    if (!trip) return null;
+    rides.push({...ride,depart:trip.depart,arrive:trip.arrive,ids:trip.ids,car:trip.car});
+    ready=trip.arrive;
+  }
+  const arrival=ready+finish.seconds*1000;
+  return {rides,start,finish,transfer,arrival,at,walk:start.distance+finish.distance+transfer.distance};
+}
+
+export function ranked(plans,preference) {
+  const cost=p=>preference==='walk' ? p.walk : preference==='changes' ? p.rides.length : 0;
+  const seen=new Set();
+  return plans.slice().sort((a,b)=>cost(a)-cost(b) || a.arrival-b.arrival || a.walk-b.walk)
+    .filter(plan=>{
+      const key=plan.rides.map(r=>r.title).join('/');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+export async function journeys(origin,destination,ctx) {
+  const {signal,progress,missing}=ctx;
+  progress('Duraklara yürüyüş yolları aranıyor…');
+  const starts=await access(origin,false,ctx);
+  const ends=await access(destination,true,ctx);
+  if (!starts.size || !ends.size) throw Error('Yaya bağlantısı bulunamadı. Yakındaki bir durak veya yol noktasını seçin.');
+  signal.throwIfAborted();
+  progress('Aktarmalar kontrol ediliyor…');
+  const rows=candidates(ctx,starts,ends);
+  const groups=new Map();
+  for (const row of rows) {
+    const [a,b]=row.rides;
+    if (!b || a.to.key===b.from.key) row.transfer=emptyWalk;
+    else {
+      if (!groups.has(a.to)) groups.set(a.to,[]);
+      groups.get(a.to).push(row);
+    }
+  }
+  for (const [stop,items] of groups) {
+    signal.throwIfAborted();
+    const targets=[...new Set(items.map(r=>r.rides[1].from.key))];
+    const results=await ctx.compare({...stop,transfer:true},targets,signal);
+    for (const row of items) {
+      const walk=walkLeg(results.find(r=>r.code===row.rides[1].from.key));
+      if (walk && walk.seconds<=transferSeconds) row.transfer=walk;
+    }
+  }
+  const options=rows.filter(r=>r.transfer);
+  const unique=new Map();
+  for (const option of options) for (const ride of option.rides) unique.set(ride.key,ride);
+  progress('Kalkış ve varış saatleri karşılaştırılıyor…');
+  const schedules=new Map();
+  const remote=[];
+  for (const ride of unique.values()) {
+    if (['izban','izdeniz'].includes(ride.mode)) remote.push(ride);
+    else schedules.set(ride.key,await times(ride,ctx));
+  }
+  // Limit municipal API requests and preserve local options during an outage.
+  const queue=remote.slice(0,12);
+  let expired=false,timer;
+  async function run() {
+    while (!expired && queue.length) {
+      signal.throwIfAborted();
+      const ride=queue.shift();
+      try {
+        const trips=await times(ride,ctx);
+        if (!expired) schedules.set(ride.key,trips);
+      } catch { if (!expired) missing.add(modes[ride.mode]); }
+    }
+  }
+  const deadline=new Promise(resolve=>{
+    timer=setTimeout(()=>{
+      expired=true;
+      for (const ride of remote.slice(0,12)) if (!schedules.has(ride.key)) missing.add(modes[ride.mode]);
+      resolve();
+    },8500);
+  });
+  try { await Promise.race([Promise.all([run(),run(),run()]),deadline]); }
+  finally { clearTimeout(timer); }
+  signal.throwIfAborted();
+  return options.map(row=>connect(row,schedules,ctx.at)).filter(Boolean);
+}

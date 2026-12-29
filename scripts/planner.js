@@ -1,0 +1,305 @@
+// Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { catalog, journeys, ranked } from './journeys.js';
+import { locateDevice } from './locations.js?v=9';
+import { walkingService } from './walking.js?v=11';
+import { loadData } from './data.js?v=9';
+import { getTrack } from './track.js';
+import { today, nowMs } from './clock.js';
+import { clockLabel, minute, locationIssue } from './advice.js?v=9';
+
+const colors={metro:'#cf2544',izban:'#0965df',tramvay:'#ac145b',eshot:'#087952',izdeniz:'#007f86'};
+const device={name:'Konumum',gps:true};
+const duration=ms=>Math.ceil(ms/minute)+' dk';
+const node=(tag,text)=>{
+  const el=document.createElement(tag);
+  el.textContent=text;
+  return el;
+};
+
+async function geometry(ride,ctx) {
+  const {pattern,i,j,mode}=ride;
+  if (pattern.bus) {
+    const {number,codes}=pattern.bus;
+    const line=await ctx.getBus(number);
+    const path=line.patterns.find(p=>p.cuts && p.codes.join()===codes.join());
+    return path?.segments.slice(i,j).flatMap(s=>s.geometry.coordinates.map(([x,y])=>[y,x])) ?? [];
+  }
+  let path=pattern.path.slice(i,j+1).map(s=>({id:s.code}));
+  let features=ctx.lines[mode]?.features;
+  if (pattern.tram) {
+    const tram=ctx.trams.get(pattern.tram).patterns.find(p=>p.stops.length===pattern.path.length &&
+      p.stops.every((s,n)=>s.station.id===pattern.path[n].code));
+    features=tram.segments;
+    path=tram.stops.slice(i,j+1);
+  }
+  if (mode==='izdeniz' && ride.ids?.length) path=ride.ids.map(id=>({id}));
+  return getTrack(path,features ?? [])?.coordinates.map(p=>[p.lat,p.lon]) ?? [];
+}
+
+export function createPlanner(map,bounds,context,onClose) {
+  const $=id=>document.getElementById(id);
+  const panel=$('planner'), main=document.querySelector('main'), status=$('plan-status');
+  const fields=[$('plan-from'),$('plan-to')], matches=$('plan-matches'), results=$('plan-results');
+  const order=$('plan-order'), actions=$('plan-actions'), gps=$('plan-gps');
+  const walking=walkingService(), layer=L.layerGroup();
+  let active=1,points,plans=[],preference,saved,ctx,search,job,view=0,picking=false,busData;
+  function cancel() {
+    job?.abort();
+    job=null;
+    view++;
+    layer.clearLayers();
+    picking=false;
+    main.classList.remove('picking');
+  }
+  function close() {
+    if (panel.hidden) return;
+    cancel();
+    walking.close();
+    layer.remove();
+    panel.hidden=true;
+    main.classList.remove('planning');
+    map.invalidateSize({pan:false});
+    map.setView(saved.center,saved.zoom,{animate:false});
+    plans=[];
+    points=ctx=search=null;
+    results.replaceChildren();
+    matches.replaceChildren();
+    fields.forEach(input=>input.value='');
+    onClose();
+  }
+  function showMatches() {
+    if (!search || picking || actions.hidden) return;
+    const entries=search(fields[active].value);
+    matches.replaceChildren(...entries.map(({point,detail})=>{
+      const button=node('button',point.name);
+      button.append(node('small',detail));
+      button.onclick=()=>choose(point);
+      return button;
+    }));
+    status.textContent=entries.length ? fields[active].value ? 'Eşleşen noktalar' : 'İzmir’den öne çıkanlar' : 'Eşleşme yok. Haritadan bir nokta seçebilirsin.';
+  }
+  function edit(i) {
+    cancel();
+    active=i;
+    panel.scrollTop=0;
+    actions.hidden=false;
+    gps.hidden=i!==0;
+    order.hidden=true;
+    results.replaceChildren();
+    matches.replaceChildren();
+    $('plan-go').textContent='Planla';
+    $('plan-pick').textContent=i ? 'Varışı haritadan seç' : 'Başlangıcı haritadan seç';
+    showMatches();
+  }
+  function choose(point) {
+    points[active]=point;
+    fields[active].value=point.name;
+    fields[active].blur();
+    if (points.every(Boolean)) plan();
+    else {
+      const i=points[0] ? 1 : 0;
+      edit(i);
+      fields[i].focus();
+    }
+  }
+  fields.forEach((input,i)=>{
+    input.onfocus=()=>{
+      edit(i);
+      input.select();
+    };
+    input.oninput=()=>{
+      points[i]=null;
+      edit(i);
+    };
+    input.onkeydown=e=>{
+      if (e.key==='Enter') matches.firstElementChild?.click();
+    };
+  });
+  $('plan-pick').onclick=()=>{
+    picking=!picking;
+    main.classList.toggle('picking',picking);
+    if (!picking) return edit(active);
+    matches.replaceChildren();
+    status.textContent=active ? 'Haritada varış noktasına dokun.' : 'Haritada başlangıç noktasına dokun.';
+    $('plan-pick').textContent='Vazgeç';
+  };
+  map.on('click',({latlng})=>{
+    if (picking) choose({lat:latlng.lat,lng:latlng.lng,name:active ? 'Varış noktası' : 'Başlangıç noktası'});
+  });
+  gps.onclick=()=>choose(device);
+  $('plan-swap').onclick=()=>{
+    if (points.every(Boolean)) {
+      points.reverse();
+      if (points[0].name==='Varış noktası') points[0].name='Başlangıç noktası';
+      if (points[1].name==='Başlangıç noktası') points[1].name='Varış noktası';
+      fields.forEach((input,i)=>input.value=points[i].name);
+      plan();
+    } else fields[points[0] ? 1 : 0].focus();
+  };
+  $('plan-close').onclick=close;
+  $('plan-go').onclick=plan;
+  panel.onkeydown=e=>{ if (e.key==='Escape') close(); };
+  for (const button of order.children) button.onclick=()=>{
+    preference=button.value;
+    render();
+  };
+
+  function fit(area,maxZoom) {
+    const rect=panel.getBoundingClientRect();
+    map.fitBounds(area,{paddingTopLeft:[rect.width<map.getSize().x ? rect.right+45 : 42,55],
+      paddingBottomRight:[55,45],maxZoom,animate:false});
+  }
+  async function draw(plan) {
+    const id=++view;
+    layer.clearLayers();
+    const area=L.latLngBounds(points);
+    function drawLine(path,color,walk=false) {
+      if (path.length<2) return;
+      const opts={interactive:false,lineCap:'round',lineJoin:'round'};
+      L.polyline(path,{...opts,color:'white',weight:9}).addTo(layer);
+      L.polyline(path,{...opts,color,weight:6,dashArray:walk ? '1 10' : null}).addTo(layer);
+      area.extend(L.latLngBounds(path));
+    }
+    const paths=await Promise.all(plan.rides.map(r=>geometry(r,ctx).catch(()=>[])));
+    if (id!==view) return;
+    plan.rides.forEach((r,i)=>{
+      drawLine(paths[i],colors[r.mode]);
+      for (const stop of [r.from,r.to]) {
+        area.extend(stop);
+        L.circleMarker(stop,{color:colors[r.mode],weight:3,radius:6,fillColor:'#fff',fillOpacity:1})
+          .bindTooltip(node('b',stop.name)).addTo(layer);
+      }
+    });
+    for (const walk of [plan.start,plan.finish,plan.transfer]) drawLine(walk.points,'#344c72',true);
+    for (const [i,p] of points.entries()) {
+      L.circleMarker(p,{color:'#fff',weight:3,radius:9,fillColor:i ? '#182b47' : '#0965df',fillOpacity:1})
+        .bindTooltip(node('b',p.name),{permanent:true,direction:'top',offset:[0,-8]}).addTo(layer);
+    }
+    fit(area,16);
+    const warning=' Bazı hat çizimleri eksik.';
+    status.textContent=status.textContent.replace(warning,'')+(paths.some(path=>!path.length) ? warning : '');
+  }
+
+  function details(plan) {
+    const box=node('div','');
+    box.className='plan-steps';
+    function walk(route,end) {
+      if (!route.seconds) return;
+      const text=duration(route.seconds*1000)+' yürü · '+route.distance+' m'+(route.steps ? ' · Merdiven' : '')+' → '+end;
+      const step=node(route.points.length>1 ? 'button' : 'p',text);
+      if (route.points.length>1) {
+        step.setAttribute('aria-label',text+' · Haritada göster');
+        step.onclick=()=>fit(L.latLngBounds(route.points),17);
+      }
+      box.append(step);
+    }
+    walk(plan.start,plan.rides[0].from.name);
+    for (const [i,r] of plan.rides.entries()) {
+      if (i) {
+        box.append(node('small','Aktarma için '+duration(r.depart-plan.rides[0].arrive)));
+        walk(plan.transfer,r.from.name);
+      }
+      const ride=node('div','');
+      ride.style.borderColor=colors[r.mode];
+      ride.append(node('b',r.title+(r.car ? ' · Arabalı' : '')+' · '+clockLabel(r.depart)+' – '+clockLabel(r.arrive)),
+        node('p',r.from.name+' → '+r.to.name));
+      box.append(ride);
+    }
+    walk(plan.finish,points[1].name);
+    for (const p of points) if (p.offset) box.append(node('small',p.name+' için simgeye yaklaşık '+p.offset+' m uzaklıktaki yol noktası kullanıldı.'));
+    return box;
+  }
+  function render(selected=0) {
+    for (const button of order.children) button.setAttribute('aria-pressed',String(button.value===preference));
+    const list=ranked(plans,preference).slice(0,5);
+    results.replaceChildren();
+    for (const [i,plan] of list.entries()) {
+      const button=node('button','');
+      const summary=node('span',plan.rides.map(r=>r.title).join(' → '));
+      summary.append(node('small',clockLabel(plan.arrival)+' varış · '+plan.walk+' m yürüme · '+(plan.rides.length===1 ? 'Direkt' : '1 aktarma')));
+      button.append(summary,node('strong',duration(plan.arrival-plan.at)));
+      button.setAttribute('aria-expanded',String(i===selected));
+      button.onclick=()=>render(i);
+      results.append(button);
+      if (i===selected) results.append(details(plan));
+    }
+    results.append(node('p','Tarife tahminidir. Toplam süreye bekleme ve yürüyüş dahildir. Doğrudan ve tek aktarmalı seçenekler incelenir. Tüm seferler karşılaştırılamayabilir.'));
+    if (list.length) {
+      const button=results.querySelector('[aria-expanded=true]');
+      if (selected) button.focus({preventScroll:true});
+      panel.scrollTop=selected ? button.offsetTop-55 : 0;
+      draw(list[selected]);
+    }
+  }
+
+  async function plan() {
+    if (!search) return;
+    if (!points.every(Boolean)) return fields[points[0] ? 1 : 0].focus();
+    cancel();
+    const controller=job=new AbortController(), signal=controller.signal;
+    const progress=text=>{ if (!signal.aborted) status.textContent=text; };
+    panel.scrollTop=0;
+    actions.hidden=order.hidden=true;
+    matches.replaceChildren();
+    results.replaceChildren();
+    $('plan-go').textContent='Yenile';
+    let timer;
+    try {
+      if (points.some(p=>p.gps)) {
+        progress('Konum alınıyor…');
+        const location=await locateDevice();
+        signal.throwIfAborted();
+        if (locationIssue(location)) throw Error('Konum yeterince hassas değil. Haritadan seçin.');
+        points=points.map(p=>p.gps ? {...device,...location} : p);
+      }
+      if (!points.every(p=>bounds.contains(p))) throw Error('İzmir içinde bir nokta seçin.');
+      if (map.distance(points[0],points[1])<5) throw Error('Başlangıç ve varış noktaları aynı.');
+      const date=today(), at=nowMs(), missing=new Set();
+      progress('Hatlar hazırlanıyor…');
+      busData ??= await loadData('journeys.json').catch(()=>null);
+      signal.throwIfAborted();
+      timer=setTimeout(()=>controller.abort(),35000);
+      const found=await journeys(...points,{...ctx,buses:busData,compare:walking.compare,signal,date,at,progress,missing});
+      signal.throwIfAborted();
+      if (date!==today()) throw Error('Gün değişti. Yeniden planlayın.');
+      plans=found;
+      const warning=missing.size ? ' Bazı tarifeler alınamadı · '+[...missing].join(', ') : '';
+      progress((plans.length ? clockLabel(at)+' çıkış · Tahmini yolculuk' : 'Uygun direkt veya tek aktarmalı sefer bulunamadı.')+warning);
+      order.hidden=!plans.length;
+      if (plans.length) render();
+    } catch (error) {
+      if (job!==controller) return;
+      status.textContent=signal.aborted ? 'Arama zaman aşımına uğradı. Yeniden deneyin.' :
+        error.message==='Walking network unavailable' ? 'Yaya ağı yüklenemedi. Yeniden deneyin.' :
+        error.message+(error.message.startsWith('Konum') ? ' Başlangıç alanından bir durak veya harita noktası seçebilirsin.' : '');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return {
+    get active() { return !panel.hidden; },
+    open() {
+      saved={center:map.getCenter(),zoom:map.getZoom()};
+      points=[device,null];
+      fields[0].value=device.name;
+      preference='fast';
+      panel.hidden=false;
+      main.classList.add('planning');
+      layer.addTo(map);
+      map.invalidateSize({pan:false});
+      status.textContent='Duraklar yükleniyor…';
+      edit(1);
+      fields[1].focus({preventScroll:true});
+      const session=saved;
+      context().then(data=>{
+        if (panel.hidden || session!==saved) return;
+        const directory=catalog(data);
+        ctx={...data,stops:directory.stops};
+        search=directory.search;
+        if (points.every(Boolean)) plan();
+        else showMatches();
+      }).catch(()=>{ if (session===saved) status.textContent='Duraklar yüklenemedi. Yeniden deneyin.'; });
+    }
+  };
+}

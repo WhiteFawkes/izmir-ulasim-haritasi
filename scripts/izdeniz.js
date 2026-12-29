@@ -155,6 +155,15 @@ export function matchFerries(from, to, ports, board, data, offset = 0) {
   }).filter(Boolean).sort((a,b) => a.depart - b.depart);
 }
 
+// The journey planner only needs confirmed times, not vessel positions.
+export async function sailingTimes(from,to,ports,date,read=request) {
+  const day=new Date(date+'T12:00:00Z').getUTCDay() || 7;
+  const {seferler}=await read('iskelesefersaatleri/'+from.id+'/'+day);
+  if (!seferler.some(e=>itinerary(e,ports).includes(to.id))) return [];
+  const times=await read('vapursaatleri/'+[from.id,to.id,day,0].join('/'));
+  return matchFerries(from,to,ports,seferler,times,0).filter(t=>!t.cancelled && t.arrive!==null);
+}
+
 export function ferryPoint(trip, at) {
   if (trip.cancelled || trip.arrive === null || at >= trip.arrive) return null;
   const leg = trip.legs.find(l => l.depart <= at && at < l.arrive);

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { tilesFor, routeStops } from './walking-engine.js?v=9';
+import { tilesFor, routeStops } from './walking-engine.js?v=11';
 import { transferSeconds, maxWalkSeconds } from './walking-limits.js';
 import { loadData } from './data.js?v=9';
 
@@ -32,7 +32,7 @@ self.onmessage = async ({data:{origin,codes}}) => {
   try {
     index ??= await loadData('walking/index.json');
     if (index.version !== 1 || index.size !== 500000) throw Error('Unknown walking data');
-    const limit=origin.nodeId==null ? maxWalkSeconds : transferSeconds;
+    const limit=origin.nodeId==null && !origin.transfer ? maxWalkSeconds : transferSeconds;
     const targets=codes.filter(code=>index.access[code] || index.stops[String(code).replace(/^eshot\//,'')]);
     if (!targets.length) return self.postMessage({routes:[]});
     const tiles = await Promise.all(tilesFor(index,origin,limit).map(tile));

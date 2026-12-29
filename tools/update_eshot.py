@@ -121,6 +121,15 @@ def build(archive):
     return lines
 
 
+def write_journeys(lines):
+    # The planner fetches detailed geometry only for the chosen itinerary.
+    patterns = [dict(number=number, index=i, codes=p['codes'], offsets=p['offsets'], starts=p['starts'])
+                for number, _, _ in lines['index']['lines']
+                for i, p in enumerate(lines[number]['patterns'])]
+    (OUT.parent / 'journeys.json').write_text(json.dumps(patterns, separators=(',', ':'))+'\n',
+                                               encoding='utf8', newline='\n')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--archive', type=Path)
@@ -132,6 +141,7 @@ def main():
     with ZipFile(source) as archive:
         lines = build(archive)
     OUT.mkdir(exist_ok=True)
+    write_journeys(lines)
     for name, data in lines.items():
         (OUT / (name+'.json')).write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':'))+'\n',
                                          encoding='utf8', newline='\n')

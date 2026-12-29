@@ -1,0 +1,130 @@
+// Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { busTrips, catalog, connect, journeys, ranked, walkLeg } from '../scripts/journeys.js';
+import { localStations } from '../scripts/izban.js';
+import { piers, sailingTimes } from '../scripts/izdeniz.js';
+import { createBus, planBus } from '../scripts/eshot.js';
+import { createMetro } from '../scripts/metro.js';
+import { createTram } from '../scripts/tramvay.js';
+import { clockMs, DAY } from '../scripts/clock.js';
+import { transportLocations } from '../scripts/locations.js';
+import { routeStops, tilesFor } from '../scripts/walking-engine.js';
+
+const read=name=>readFileSync(new URL('../data/'+name,import.meta.url));
+const data=name=>JSON.parse(read(name));
+const date='2026-12-21',at=clockMs('09:00');
+const index=data('eshot/index.json'),buses=data('journeys.json');
+const metro=createMetro(data('metro-schedule.json'),data('metro-track.geojson').features);
+const trams=createTram(data('tramvay-schedule.json'),data('tramvay-track.geojson').features);
+const networks=transportLocations(async name=>data(name));
+const lines={izban:{stations:localStations()},izdeniz:{stations:piers()},metro};
+for (const [mode,line] of Object.entries(lines)) networks.register(mode,line.stations);
+networks.register('tramvay',[...trams.values()].flatMap(t=>t.stations));
+const busStops=await networks.buses(index);
+const tower={name:'Saat Kulesi',lat:38.418970,lng:27.128228};
+const {stops,search}=catalog({lines,trams,busStops,places:[tower]});
+const graph=data('walking/index.json');
+const cache=new Map();
+function tile(name) {
+  if (!cache.has(name)) {
+    const bytes=gunzipSync(read('walking/'+name));
+    cache.set(name,new Int32Array(bytes.buffer,bytes.byteOffset,bytes.length/4));
+  }
+  return cache.get(name);
+}
+function context() {
+  return {date,at,metro,trams,index,buses,lines,stops,nearby:networks.nearby,
+    signal:new AbortController().signal,missing:new Set(),progress:()=>{},
+    compare:(origin,codes)=>{
+      const limit=origin.transfer ? 720 : 2000;
+      return routeStops(graph,tilesFor(graph,origin,limit).map(tile),origin,codes,limit);
+    }};
+}
+
+test('search accepts Turkish names, landmarks, modes and physical stop codes',()=>{
+  assert.equal(search('konak saat kulesi')[0].point,tower);
+  assert.equal(search('halkapinar metro')[0].point.key,'metro/6');
+  assert.equal(search('21056')[0].point.key,'eshot/21056');
+  assert.equal(search('bostanli iskelesi')[0].point.key,'izdeniz/3');
+});
+
+test('journey index reproduces all bus patterns and stop offsets without map geometry',()=>{
+  let n=0;
+  for (const [number] of index.lines) {
+    const raw=data('eshot/'+number+'.json');
+    for (const [i,{codes,starts,offsets}] of raw.patterns.entries()) {
+      assert.deepEqual(buses[n++],{number,index:i,codes,offsets,starts});
+    }
+  }
+  assert.equal(n,buses.length);
+  const bus=buses.find(b=>b.number==='446');
+  const full=createBus(data('eshot/446.json'),index);
+  const plan=planBus(full,bus.codes[3],bus.codes[6],date);
+  const trips=busTrips({pattern:{bus},i:3,j:6},index,date);
+  assert.deepEqual(trips.map(t=>t.depart).sort((a,b)=>a-b),plan.trips.map(t=>t.depart));
+});
+
+test('reverse egress follows one-way links in the passenger direction',()=>{
+  const graph={stops:{1:[1,0],2:[2,0]}};
+  const tiles=[[1,0,0,2,5000,0,1]];
+  const origin={lat:38.5,lng:27,reverse:true};
+  const [route]=routeStops(graph,tiles,{...origin,key:'eshot/2'},['eshot/1']);
+  assert.equal(route.distance,50);
+  assert.ok(route.points[0][1]<route.points.at(-1)[1]);
+  assert.deepEqual(routeStops(graph,tiles,{...origin,key:'eshot/1'},['eshot/2']),[]);
+  assert.equal(walkLeg({...route,stopGap:26}),null);
+});
+
+test('a late transfer skips missed departures and includes egress past midnight',()=>{
+  const start={distance:75,seconds:60},transfer={distance:150,seconds:120},finish={distance:45,seconds:40};
+  const route={start,transfer,finish,rides:[{mode:'izban',key:'a'},{mode:'metro',key:'b'}]};
+  const schedules=new Map([
+    ['a',[{depart:clockMs('23:55'),arrive:DAY}]],
+    ['b',[{depart:DAY+180000,arrive:DAY+480000}]]
+  ]);
+  assert.equal(connect(route,schedules,clockMs('23:50')),null);
+  schedules.get('b').push({depart:DAY+300000,arrive:DAY+600000});
+  const plan=connect(route,schedules,clockMs('23:50'));
+  assert.equal(plan.arrival,DAY+640000);
+  assert.equal(plan.walk,270);
+  assert.equal(connect(route,schedules,clockMs('23:52')),null);
+});
+
+test('ranking changes with walking distance, arrival time and transfers',()=>{
+  const a={arrival:5,walk:40,rides:[{title:'A'},{title:'B'}]};
+  const b={arrival:10,walk:10,rides:[{title:'C'},{title:'D'}]};
+  const c={arrival:20,walk:75,rides:[{title:'E'}]};
+  assert.deepEqual(['fast','walk','changes'].map(key=>ranked([a,b,c],key)[0]),[a,b,c]);
+});
+
+test('a cancelled sailing or one without arrival cannot anchor a connection',async()=>{
+  const entry=KalkisSaati=>({KalkisSaati,VarisYerleri:[{iskeleAdi:'Konak'}]});
+  const board=[{...entry('09:10'),IptalMi:true},entry('09:20'),entry('09:30')];
+  const rows=board.map((e,i)=>({seferSaatleri:[e,{VarisSaati:['09:25',null,'09:45'][i]}]}));
+  const trips=await sailingTimes({id:3},{id:1},piers(),date,async path=>
+    path.startsWith('iskelesefersaatleri') ? {seferler:board} : [{seferSatirlari:rows}]);
+  assert.deepEqual(trips.map(t=>t.depart),[clockMs('09:30')]);
+});
+
+test('Nergiz to the clock tower combines İZBAN, a real Halkapınar walk, Metro and final walk',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>Response.json(url.endsWith('/14/21')
+    ? [{HareketSaati:'09:08',VarisSaati:'09:18'}] : url.includes('izdeniz') ? {seferler:[]} : []));
+  const plans=await journeys(stops.get('izban/14'),tower,context());
+  const plan=plans.find(p=>p.rides.map(r=>r.mode).join()==='izban,metro');
+  assert.deepEqual(plan.rides.map(r=>[r.from.code,r.to.code]),[[14,21],[6,2]]);
+  assert.ok(plan.transfer.points.length>1 && plan.finish.points.length>1);
+  assert.ok(plan.rides[1].depart>=plan.rides[0].arrive+(plan.transfer.seconds+120)*1000);
+  assert.ok(plan.arrival>plan.rides[1].arrive);
+});
+
+test('municipal failures leave local Metro options usable and cancellation stops a search',async t=>{
+  t.mock.method(globalThis,'fetch',async ()=>{ throw Error('offline'); });
+  const ctx=context(), from=stops.get('metro/6'), to=stops.get('metro/2');
+  const plans=await journeys(from,to,ctx);
+  assert.ok(plans.some(p=>p.rides.length===1 && p.rides[0].mode==='metro'));
+  assert.ok(ctx.missing.size);
+  await assert.rejects(journeys(from,to,{...ctx,signal:AbortSignal.abort()}),{name:'AbortError'});
+});

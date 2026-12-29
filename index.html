@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="assets/leaflet/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=10">
+  <link rel="stylesheet" href="styles/app.css?v=11">
 </head>
 <body>
   <svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-train" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="17" rx="5"/><path d="M4 12h16M9 6h6M9 19l-3 3m9-3 3 3M9 15h.1m5.9 0h.1"/></symbol>
@@ -32,6 +32,7 @@
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></symbol></svg>
   <main>
     <div id="map" aria-label="İZBAN, Metro, İZDENİZ, Tramvay ve ESHOT hatları ve tahmini araç konumları"></div>
+    <button id="plan-open" class="glass" aria-controls="planner"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Nereye?</button>
     <div class="tools glass">
       <button id="show-stops" aria-pressed="false"><svg aria-hidden="true"><use href="#i-stops"/></svg>İstasyonlar</button>
       <button id="show-train" class="active" aria-pressed="true"><svg aria-hidden="true"><use href="#i-train"/></svg>Tahmini trenler</button>
@@ -87,6 +88,24 @@
         <div id="current-trip" role="status"></div>
         <p class="source"><span>Süreler seçtiğin istasyondan kalkışa kalan zamanı gösterir. Tren konumları tarifeden tahmin edilir. Gecikmeler ve iptaller gösterilmez.</span><br><a href="https://acikveri.bizizmir.com/tr/dataset/izban-banliyo-hareket-saatleri" target="_blank" rel="noreferrer">İzmir Büyükşehir Belediyesi · Açık Veri ↗</a></p>
       </div>
+    </aside>
+    <aside id="planner" class="panel" hidden aria-label="Yolculuk planla">
+      <div class="plan-head"><button id="plan-close">Geri</button><h2>Yolculuk planla</h2><button id="plan-go">Yenile</button></div>
+      <div class="plan-fields">
+        <label><span>Nereden</span><input id="plan-from" type="search" autocomplete="off" placeholder="Konumum"></label>
+        <label><span>Nereye</span><input id="plan-to" type="search" autocomplete="off" placeholder="Durak, iskele veya yer"></label>
+        <button id="plan-swap" aria-label="Başlangıç ve varışı değiştir"><svg aria-hidden="true"><use href="#i-swap"/></svg></button>
+      </div>
+      <div id="plan-actions">
+        <button id="plan-gps"><svg aria-hidden="true"><use href="#i-locate"/></svg>Konumum</button>
+        <button id="plan-pick"><svg aria-hidden="true"><use href="#i-fit"/></svg>Haritadan seç</button>
+      </div>
+      <p id="plan-status" role="status"></p>
+      <div id="plan-matches"></div>
+      <div id="plan-order" hidden aria-label="Yolculuk sıralaması" role="group">
+        <button value="fast">En hızlı</button><button value="walk">Az yürüyüş</button><button value="changes">Az aktarma</button>
+      </div>
+      <div id="plan-results"></div>
     </aside>
     <aside id="near-panel" class="panel" hidden aria-label="Yakınımda">
       <div id="near-head">
@@ -160,6 +179,6 @@
     <div id="toast" role="status"></div>
   </main>
   <script src="assets/leaflet/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=10"></script>
+  <script type="module" src="scripts/app.js?v=11"></script>
 </body>
 </html>

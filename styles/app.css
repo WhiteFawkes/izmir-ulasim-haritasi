@@ -515,3 +515,54 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .favorites-head{gap:8px;padding-inline:12px}
  .favorites-head button{font-size:13px}
 }
+
+#plan-open{left:var(--inset);top:var(--edge);height:48px;padding:0 16px;color:#075ecb;font-weight:650;font-size:15px}
+.nearby #plan-open,.planning :is(#panel,#plan-open,.tools,.legend,#mobile-map,#fit,#locate),main:has(#stop-board:not([hidden])) #plan-open{display:none}
+.planning #panel{visibility:hidden;display:block}
+.planning .zoom{top:calc(50% - 47px)}
+#planner{background:white;padding:0 18px 24px;--blue:#0965df;overscroll-behavior:contain}
+#planner [hidden]{display:none}
+.plan-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:white;padding:6px 0}
+.plan-head button,#plan-actions button{color:#075ecb;font-size:14px;font-weight:600;min-height:44px}
+.plan-head h2{font-size:17px}
+.plan-fields{background:#f2f5fa;padding:0 50px 0 13px;border-radius:18px;position:relative}
+.plan-fields label{display:flex;gap:6px;align-items:center;min-height:46px;padding:0}
+.plan-fields label:before{display:none}
+.plan-fields input:focus-visible{outline:none}
+.plan-fields label:focus-within span{color:#075ecb;font-weight:700}
+.plan-fields label+label{border-top:1px solid #dbe3ee}
+.plan-fields span{min-width:54px;font-size:12px;color:var(--gray)}
+.plan-fields input{width:100%;min-width:0;border:0;background:none;font:inherit;font-size:16px;font-weight:600;color:var(--ink);height:40px}
+.plan-fields input::placeholder{font-weight:400;font-size:14px;color:var(--gray)}
+#plan-swap{position:absolute;right:7px;top:calc(50% - 20px);width:40px;height:40px;border-radius:50%;color:var(--blue);background:white;box-shadow:0 2px 8px #15335918}
+#plan-actions{display:flex;justify-content:space-between}
+#plan-status,#plan-results>p{font-size:12px;line-height:1.55;color:var(--gray);padding:10px 2px}
+#plan-matches button,#plan-results button{width:100%;min-height:50px;padding:10px 5px;display:flex;justify-content:space-between;text-align:left;font-size:15px;font-weight:620;border-top:1px solid var(--line)}
+#planner small{display:block;color:var(--gray);font-size:12px;font-weight:500;margin-top:4px}
+#plan-matches small,#plan-results strong{flex:none;margin:0}
+#plan-order{display:flex;gap:2px;padding:3px;border-radius:14px;background:#eff3f9;margin-bottom:10px}
+#plan-order button{flex:1 1 auto;min-height:37px;border-radius:11px;font-size:13px;font-weight:620;color:var(--gray)}
+#plan-order [aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 5px #18345124}
+#plan-results [aria-expanded=true]{background:#edf5ff;color:#0754ae;padding:14px 12px 8px;border:0;border-radius:17px 17px 0 0}
+.plan-steps{padding:2px 12px 10px;background:#edf5ff;border-radius:0 0 17px 17px;margin-bottom:10px;font-size:13px;line-height:1.45}
+.plan-steps>div{padding:4px 9px;border-left:3px solid;background:white;border-radius:4px 10px 10px 4px;margin:6px 0}
+.plan-steps>p{padding:4px 0;color:#405672}
+#plan-results .plan-steps button{border:none;min-height:40px;font-size:13px;color:#0754ae;font-weight:550;padding:4px 0}
+#plan-results .plan-steps button:after{content:'↗';font-size:16px}
+@media(max-width:1020px){
+ #plan-open{top:calc(var(--edge) + 106px)}
+}
+@media(max-width:760px),(max-height:500px) and (max-width:1000px){
+ #plan-open{left:calc(10px + env(safe-area-inset-left));top:auto;bottom:calc(var(--sheet) + 26px);height:44px;font-size:14px}
+ main.planning{--sheet:min(54dvh,450px)}
+ .planning .zoom{top:auto;bottom:calc(var(--sheet) + 8px)}
+ #planner{padding:0 max(14px,env(safe-area-inset-right)) calc(18px + var(--safe)) max(14px,env(safe-area-inset-left))}
+ .plan-head{padding:2px 0}
+ .plan-fields label{min-height:42px}
+ #plan-order button{font-size:12px}
+}
+@media(max-height:500px) and (min-width:540px) and (max-width:1000px){
+ main.planning{--sheet:0px}
+ .planning #planner{width:46%;height:100%;border-radius:0 20px 20px 0}
+ .planning .zoom{bottom:12px}
+}

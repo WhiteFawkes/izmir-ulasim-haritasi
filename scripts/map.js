@@ -304,7 +304,19 @@ export function addIzmirMap(map, notify) {
   }
   map.on('zoomend resize',schedulePlaces);
   showPlaces();
+  // The artwork marks the landmark itself. Route to the nearby mapped path
+  // when the symbol lies well inside a square, park or archaeological site.
+  const approaches={
+    clock:[38.418970,27.128228,38],
+    grove:[38.409331,27.061073,33],
+    agora:[38.418378,27.138068,74]
+  };
   return {
+    destinations:places.filter(p=>p[4] && !['gulf','pier'].includes(p[4]))
+      .map(([,lat,lng,name,type])=>{
+        const [y,x,offset]=approaches[type] ?? [lat,lng];
+        return {lat:y,lng:x,name,offset};
+      }),
     setStations(markers, ferry = false) {
       ferryMode = ferry;
       stations = markers;

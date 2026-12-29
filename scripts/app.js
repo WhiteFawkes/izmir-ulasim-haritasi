@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { addIzmirMap } from './map.js?v=9';
+import { addIzmirMap } from './map.js?v=11';
 import { labelStations } from './station-labels.js';
 import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js?v=6';
@@ -13,7 +13,7 @@ import { position } from './rail.js';
 import { createMetro } from './metro.js?v=9';
 import { getTrack, interpolate } from './track.js';
 import { dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=9';
-import { piers, activePiers, ferrySchedule, ferryPoint } from './izdeniz.js?v=9';
+import { piers, activePiers, ferrySchedule, ferryPoint } from './izdeniz.js?v=11';
 import { loadData } from './data.js?v=9';
 import { transportLocations } from './locations.js?v=9';
 import { scheduleAvailable, invalidFeed, coveredTrips } from './reliability.js?v=9';
@@ -199,7 +199,8 @@ const stopBoard = createStopBoard(map, networks, requestBus, key => {
   }
 });
 
-let nearby, openingNearby = false;
+let nearby, planner, openingNearby = false;
+const exploring=()=>nearby?.active || planner?.active;
 function exitNearby(restore) {
   $('#panel').inert = false;
   if (restore) {
@@ -260,24 +261,54 @@ async function openNearby() {
       openingNearby = false;
     }
   }
-  if (!nearby?.active) {
-    pendingTram = false;
-    requestId++;
-    trainMarkers.forEach(m=>m.remove());
-    trainMarkers.clear();
-    buses.cancel();
-    stopBoard.close();
-    if ($('main').classList.contains('expanded')) $('#mobile-map').click();
-    setSheet(false);
-    pauseBuses();
-    clearRoute();
-    stopBoard.setRoute(null,[]);
-    cityPlaces.setStations([],false);
-    $('#panel').inert = true;
-  }
+  if (!exploring()) suspendRoute();
   nearby.open();
 }
+
+function suspendRoute() {
+  pendingTram = false;
+  requestId++;
+  trainMarkers.forEach(m=>m.remove());
+  trainMarkers.clear();
+  buses.cancel();
+  stopBoard.close();
+  if ($('main').classList.contains('expanded')) $('#mobile-map').click();
+  setSheet(false);
+  pauseBuses();
+  clearRoute();
+  stopBoard.setRoute(null,[]);
+  cityPlaces.setStations([],false);
+  $('#panel').inert = true;
+}
 $('#near-open').onclick = $('#locate').onclick = openNearby;
+
+$('#plan-open').onclick=async()=>{
+  if (openingNearby || exploring()) return;
+  openingNearby=true;
+  try {
+    const { createPlanner }=await import('./planner.js');
+    planner ??= createPlanner(map,province,async()=>{
+      await networksReady;
+      let busStops,index;
+      try {
+        index=await buses.directory();
+        busStops=await networks.buses(index);
+      } catch { /* Rail and ferry planning can continue without ESHOT. */ }
+      return {lines,trams,metro,index,busStops,places:cityPlaces.destinations,
+        nearby:networks.nearby,getBus:buses.getLine};
+    },()=>{
+      $('#panel').inert=false;
+      loadSchedule();
+      $('#plan-open').focus({preventScroll:true});
+    });
+    suspendRoute();
+    planner.open();
+  } catch {
+    toast('Yolculuk planlayıcı yüklenemedi.');
+  } finally {
+    openingNearby=false;
+  }
+};
 
 function clearRoute() {
   stationMarkers.forEach(m => m.remove());
@@ -289,7 +320,7 @@ function clearRoute() {
   busPaths = [];
 }
 function paintMap(trip) {
-  if (nearby?.active) return;
+  if (exploring()) return;
   clearRoute();
   const [from, to] = selectRoute();
   if (!from || !to) return;
@@ -468,7 +499,7 @@ function inboundPoint(depart, at) {
 function updateTrainMarkers(track, state) {
   const previous = trainMarkers;
   trainMarkers = new Map();
-  const active = isBus() && showTrain && !document.hidden && !stopBoard.visible && !nearby?.active;
+  const active = isBus() && showTrain && !document.hidden && !stopBoard.visible && !exploring();
   fleet(active ? lines.eshot : null,busPlan,active ? state ?? chooseCurrent() : null);
   if (isBus() || !showTrain || (!track && !isFerry()) || (!schedule.length && !reports)) {
     previous.forEach(m => m.remove());
@@ -643,7 +674,7 @@ function displayFerries(result, from) {
 }
 
 async function loadSchedule(event) {
-  if (nearby?.active) return;
+  if (exploring()) return;
   const [from, to] = selectRoute();
   if (!from || !to) return;
   if (isFerry() && from === to) {
@@ -795,7 +826,7 @@ const buses = busPicker(networks.connections, line => {
     loadSchedule();
   }
   document.title = $('.line-banner').alt = 'İzmir Ulaşım — ESHOT ' + line.number;
-  requestAnimationFrame(() => { if (isBus() && !nearby?.active) fitRoute(); });
+  requestAnimationFrame(() => { if (isBus() && !exploring()) fitRoute(); });
 }, toast);
 
 const favorites=createFavorites({
@@ -836,7 +867,7 @@ $('#eshot').onclick = () => {
 };
 
 async function refreshBuses() {
-  if (document.hidden || stopBoard.visible || nearby?.active || !busPlan?.pattern.cuts) return;
+  if (document.hidden || stopBoard.visible || exploring() || !busPlan?.pattern.cuts) return;
   const controller = busController = new AbortController();
   nextReport = Date.now()+30000;
   const timeout = setTimeout(() => controller.abort(),25000);
@@ -850,7 +881,7 @@ async function refreshBuses() {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (!isBus() || nearby?.active) return;
+  if (!isBus() || exploring()) return;
   if (document.hidden) {
     pauseBuses();
   } else if (railDay !== today()) loadSchedule();
@@ -1034,7 +1065,7 @@ async function init() {
       if (!lines.izban.stations.every(s => updated.some(u => u.id === s.id))) return;
       lines.izban.stations = updated;
       networks.register('izban',updated);
-      if (mode !== 'izban' || nearby?.active) return;
+      if (mode !== 'izban' || exploring()) return;
       const values = [$('#from').value, $('#to').value];
       stations = updated;
       fillSelects();
@@ -1046,7 +1077,7 @@ async function init() {
   }
   let stationsDue = 0;
   function tick() {
-    if (document.hidden || nearby?.active) return;
+    if (document.hidden || exploring()) return;
     if (mode === 'izban' && Date.now() >= stationsDue) {
       stationsDue = Date.now() + 15 * 60 * 1000;
       refreshStations();

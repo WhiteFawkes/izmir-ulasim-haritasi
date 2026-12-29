@@ -12,10 +12,10 @@ export function walkingService() {
     worker?.terminate();
     worker = null;
   }
-  function compare({lat,lng,nodeId},codes,signal) {
+  function compare({lat,lng,nodeId,key,reverse,transfer},codes,signal) {
     return new Promise((resolve,reject) => {
       signal.throwIfAborted();
-      worker ??= new Worker(new URL('./walking-worker.js?v=9',import.meta.url),{type:'module'});
+      worker ??= new Worker(new URL('./walking-worker.js?v=11',import.meta.url),{type:'module'});
       function finish(routes) {
         signal.removeEventListener('abort',abort);
         worker.onmessage = worker.onerror = worker.onmessageerror = null;
@@ -29,7 +29,7 @@ export function walkingService() {
       signal.addEventListener('abort',abort,{once:true});
       worker.onerror = worker.onmessageerror = abort;
       worker.onmessage = event => finish(event.data.routes);
-      worker.postMessage({origin:{lat,lng,nodeId},codes});
+      worker.postMessage({origin:{lat,lng,nodeId,key,reverse,transfer},codes});
     });
   }
   return {compare,close};
