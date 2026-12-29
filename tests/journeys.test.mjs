@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { busTrips, catalog, connect, journeys, ranked, walkLeg } from '../scripts/journeys.js';
+import { busTrips, catalog, connect, journeys, ranked, scheduleOptions, walkLeg } from '../scripts/journeys.js';
 import { localStations } from '../scripts/izban.js';
 import { piers, sailingTimes } from '../scripts/izdeniz.js';
 import { createBus, planBus } from '../scripts/eshot.js';
 import { createMetro } from '../scripts/metro.js';
 import { createTram } from '../scripts/tramvay.js';
 import { clockMs, DAY } from '../scripts/clock.js';
+import { boarding, minute } from '../scripts/advice.js';
 import { transportLocations } from '../scripts/locations.js';
 import { routeStops, tilesFor } from '../scripts/walking-engine.js';
 
@@ -93,6 +94,58 @@ test('a late transfer skips missed departures and includes egress past midnight'
   assert.equal(connect(route,schedules,clockMs('23:52')),null);
 });
 
+test('planner agrees with nearby departures on location accuracy, gaps and the first boarding horizon',()=>{
+  const start=walkLeg({duration:60,distance:75,originGap:0,stopGap:0});
+  const candidate={start,finish:{seconds:0,distance:0},rides:[{mode:'metro',key:'m'}]};
+  const departures=[at+190000,at+216000,at+220000];
+  for (const accuracy of [undefined,0,45,50,51]) {
+    const location={accuracy,measured:Date.now()};
+    for (const times of [departures,[at+90*minute],[at+91*minute]]) {
+      const schedules=new Map([['m',times.map(depart=>({depart,arrive:depart+minute}))]]);
+      const result=connect(candidate,schedules,at,location);
+      const advice=boarding('metro',start,location,times,at);
+      assert.equal(result?.rides[0].depart,advice?.eligible,'accuracy '+accuracy);
+    }
+  }
+  const route=walkLeg({...start,originGap:2.3,stopGap:3.5});
+  const gps={accuracy:45,measured:Date.now()};
+  const ready=boarding('metro',route,gps,[at+4*minute],at).ready;
+  const schedules=new Map([['m',[ready-1,ready].map(depart=>({depart,arrive:depart+minute}))]]);
+  assert.equal(connect({...candidate,start:route},schedules,at,gps).rides[0].depart,ready);
+});
+
+test('a later first ride rescues a transfer beyond the maximum wait, even overnight',()=>{
+  const zero={seconds:0,distance:0};
+  const candidate={start:zero,finish:zero,rides:[{mode:'metro',key:'m'},{mode:'eshot',key:'b'}]};
+  for (const base of [at,clockMs('23:40')]) {
+    const ride=(d,a)=>({depart:base+d*minute,arrive:base+a*minute});
+    const schedules=new Map([['m',[ride(5,15),ride(20,30)]],['b',[ride(110,120)]]]);
+    const result=connect(candidate,schedules,base);
+    assert.equal(result?.arrival,base+120*minute);
+    assert.equal(result.rides[0].depart,base+20*minute);
+    for (const wait of [89,90,91]) {
+      schedules.set('b',[ride(30+wait,130)]);
+      assert.equal(Boolean(connect(candidate,schedules,base)),wait<=90);
+    }
+  }
+});
+
+test('compare connections against exhaustive search with mixed ferry margins and unordered trips',()=>{
+  const start=walkLeg({duration:60,distance:75,originGap:0,stopGap:0});
+  const candidate={start,finish:{seconds:0,distance:0},transfer:start,
+    rides:[{mode:'metro',key:'m'},{mode:'izdeniz',key:'f'}]};
+  const location={accuracy:45,measured:Date.now()};
+  const ride=(d,a,car=false)=>({depart:at+d*minute,arrive:at+a*minute,car});
+  const first=[ride(20,32),ride(3,9),ride(5,15),ride(25,30),ride(89,98)];
+  for (let i=0;i<=200;i++) {
+    const second=[ride(i+4,i+8,true),ride(i,i+20),ride(i+3,i+12)];
+    const valid=first.flatMap(a=>second.filter(b=>a.depart>=at+216000 &&
+      b.depart-a.arrive>=(1+(b.car ? 5 : 3))*minute && b.depart-a.arrive<=91*minute));
+    const result=connect(candidate,new Map([['m',first],['f',second]]),at,location);
+    assert.equal(result?.arrival,valid.length ? Math.min(...valid.map(b=>b.arrive)) : undefined);
+  }
+});
+
 test('ranking changes with walking distance, arrival time and transfers',()=>{
   const a={arrival:5,walk:40,rides:[{title:'A'},{title:'B'}]};
   const b={arrival:10,walk:10,rides:[{title:'C'},{title:'D'}]};
@@ -127,4 +180,26 @@ test('municipal failures leave local Metro options usable and cancellation stops
   assert.ok(plans.some(p=>p.rides.length===1 && p.rides[0].mode==='metro'));
   assert.ok(ctx.missing.size);
   await assert.rejects(journeys(from,to,{...ctx,signal:AbortSignal.abort()}),{name:'AbortError'});
+});
+
+test('the thirteenth remote leg is announced and fetched only on demand without repeating the first batch',async t=>{
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(url);
+    return Response.json([{HareketSaati:'09:05',VarisSaati:'09:20'}]);
+  });
+  const ctx=context(),zero={seconds:0,distance:0};
+  const options=Array.from({length:13},(_,i)=>({start:zero,finish:zero,
+    rides:[{mode:'izban',from:{code:100+i},to:{code:150},key:'r'+i}]}));
+  let more;
+  ctx.onMore=next=>{more=next;};
+  const plans=await scheduleOptions(options,{},ctx);
+  assert.equal(plans.length,12);
+  assert.equal(calls.length,12);
+  assert.equal(typeof more,'function');
+  assert.equal((await more()).length,13);
+  assert.equal(more,null);
+  assert.equal(calls.length,13);
+  assert.equal(new Set(calls).size,13);
+  assert.equal(ctx.missing.size,0);
 });

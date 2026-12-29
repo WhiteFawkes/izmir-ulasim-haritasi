@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { catalog, journeys, ranked } from './journeys.js';
+import { catalog, journeys, ranked } from './journeys.js?v=13';
 import { locateDevice } from './locations.js?v=9';
 import { walkingService } from './walking.js?v=11';
 import { loadData } from './data.js?v=9';
 import { getTrack } from './track.js';
 import { today, nowMs } from './clock.js';
-import { clockLabel, minute, locationIssue } from './advice.js?v=9';
+import { clockLabel, minute, locationIssue } from './advice.js?v=13';
 
 const colors={metro:'#cf2544',izban:'#0965df',tramvay:'#ac145b',eshot:'#087952',izdeniz:'#007f86'};
 const device={name:'Konumum',gps:true};
@@ -41,10 +41,13 @@ export function createPlanner(map,bounds,context,onClose) {
   const panel=$('planner'), main=document.querySelector('main'), status=$('plan-status');
   const fields=[$('plan-from'),$('plan-to')], matches=$('plan-matches'), results=$('plan-results');
   const order=$('plan-order'), actions=$('plan-actions'), gps=$('plan-gps');
+  const more=$('plan-more');
   const walking=walkingService(), layer=L.layerGroup();
   let active=1,points,plans=[],preference,saved,ctx,search,job,view=0,picking=false,busData;
   function cancel() {
     job?.abort();
+    more.hidden=true;
+    more.onclick=null;
     job=null;
     view++;
     layer.clearLayers();
@@ -259,14 +262,33 @@ export function createPlanner(map,bounds,context,onClose) {
       busData ??= await loadData('journeys.json').catch(()=>null);
       signal.throwIfAborted();
       timer=setTimeout(()=>controller.abort(),35000);
-      const found=await journeys(...points,{...ctx,buses:busData,compare:walking.compare,signal,date,at,progress,missing});
-      signal.throwIfAborted();
-      if (date!==today()) throw Error('Gün değişti. Yeniden planlayın.');
-      plans=found;
-      const warning=missing.size ? ' Bazı tarifeler alınamadı · '+[...missing].join(', ') : '';
-      progress((plans.length ? clockLabel(at)+' çıkış · Tahmini yolculuk' : 'Uygun direkt veya tek aktarmalı sefer bulunamadı.')+warning);
-      order.hidden=!plans.length;
-      if (plans.length) render();
+      let next;
+      function show(found) {
+        signal.throwIfAborted();
+        if (date!==today()) throw Error('Gün değişti. Yeniden planlayın.');
+        plans=found;
+        const warning=missing.size ? ' Bazı tarifeler alınamadı · '+[...missing].join(', ')+'.' : '';
+        const partial=next ? ' Bazı seçenekler henüz kontrol edilmedi.' : '';
+        const empty=next || missing.size ? 'Kontrol edilen tarifelerde uygun sefer bulunamadı.' :
+          'Uygun direkt veya tek aktarmalı sefer bulunamadı.';
+        progress((plans.length ? clockLabel(at)+' çıkış · Tahmini yolculuk' : empty)+warning+partial);
+        more.hidden=!next;
+        order.hidden=!plans.length;
+        if (plans.length) render();
+      }
+      more.onclick=async ()=>{
+        if (!next || more.hidden) return;
+        more.hidden=true;
+        if (date!==today() || nowMs()-at>5*minute) {
+          progress('Arama süresi doldu. Güncel seferler için Yenile’ye dokunun.');
+          return;
+        }
+        progress('Diğer tarifeler kontrol ediliyor…');
+        try { show(await next()); }
+        catch (error) { progress(error.message); }
+      };
+      show(await journeys(...points,{...ctx,buses:busData,compare:walking.compare,signal,date,at,progress,missing,
+        onMore:load=>{ next=load; }}));
     } catch (error) {
       if (job!==controller) return;
       status.textContent=signal.aborted ? 'Arama zaman aşımına uğradı. Yeniden deneyin.' :

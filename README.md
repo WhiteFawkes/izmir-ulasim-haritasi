@@ -33,10 +33,11 @@ Haritadaki **Nereye?** düğmesine dokunun. Durak adı, ESHOT durak kodu, iskele
 **En hızlı**, **Az yürüyüş** ve **Az aktarma** seçenekleri bulunan yolculukları sıralar. Bir sonuca dokununca hatlar kendi renkleriyle, yürüyüş yolları kesikli çizgilerle görünür. Yürüyüş adımına dokunarak yolu yakından inceleyin. Yolculuk başlığı tüm rotayı yeniden gösterir. **Yenile** güncel saate göre tekrar hesaplar.
 
 - Toplam süre, arama anından tahmini varışa kadar yürüyüşleri, beklemeyi ve araçta geçen süreyi içerir. Saatler İzmir saatidir. Hesap tarife temellidir. İZDENİZ’de bildirilen iptaller elenir. Araçların gerçek gecikmeleri ve istasyon içindeki geçiş süreleri bilinmez.
-- İZBAN, Metro, Tramvay, İZDENİZ ve ESHOT arasında doğrudan veya en fazla bir aktarmalı seçenekler aranır. Başlangıç ve varış için 1 km çevredeki duraklar, en fazla 20 dakikalık yaya yolları ve her binişte en fazla 90 dakika bekleme değerlendirilir. Aktarmada 450 m çevrede en fazla 12 dakikalık yürüyüş aranır. Biniş için araca göre 1–5 dakika pay bırakılır.
+- İZBAN, Metro, Tramvay, İZDENİZ ve ESHOT arasında doğrudan veya en fazla bir aktarmalı seçenekler aranır. Başlangıç ve varış için 1 km çevredeki duraklar ve en fazla 20 dakikalık yaya yolları değerlendirilir. Aktarmada 450 m çevrede en fazla 12 dakikalık yürüyüş aranır.
+- **Nereye?** ve **Yakınımda** ilk biniş için arama anından itibaren 90 dakika içindeki kalkışları karşılaştırır. Yürüyüşe yol bağlantı mesafeleri, cihazın bildirdiği konum doğruluğu ve araca göre 1–5 dakikalık biniş payı eklenir. Haritadan seçilen noktaya veya aktarmaya GPS payı eklenmez. Aktarma yürüyüşü bittikten sonra bekleme en fazla 90 dakikadır. İlk araçla bağlantı kurulamıyorsa daha geç kalkışlar da değerlendirilir.
 - Yürüyüşler cihazdaki yol ağıyla hesaplanır. Durakların yola bağlantısında 25 m sınırı kullanılır. Bazı simgeler için yakındaki yol noktası esas alınır ve mesafe açıklanır. İşaretlenmemiş geçişler, merdivenler ve erişim kısıtları olabilir.
 - Performans için aday sayısı sınırlandırılır. Her sıralamada en fazla beş farklı hat birleşimi gösterilir. En hızlı sonuç yalnızca karşılaştırılan seçenekler içindir. Bir sonucun bulunamaması o yönde hiç sefer olmadığı anlamına gelmez.
-- Konum ve arama metni cihazda işlenir. İZBAN ve İZDENİZ saatleri için belediye servislerine istasyon veya iskele kodlarıyla istek yapılır. Eksik tarifeler belirtilir. İnternet veya konum hatasında farklı bir başlangıç noktası seçebilir ya da yeniden deneyebilirsiniz.
+- Konum ve arama metni cihazda işlenir. İZBAN ve İZDENİZ saatleri için belediye servislerine istasyon veya iskele kodlarıyla istek yapılır. İlk grupta en fazla 12 farklı yolculuk ayağı sorgulanır. Kalan seçenekler varsa **Daha fazla ara** aynı çıkış saatiyle sıradaki grubu kontrol eder ve önceki sonuçları korur. Beş dakika sonra veya gün değiştiğinde **Yenile** ile yeni arama yapın. Alınamayan tarifeler ayrıca belirtilir.
 
 ## Favorilerim
 
@@ -101,9 +102,9 @@ Biniş payları ESHOT ve tramvay için 1, Metro için 2, İZBAN ve yolcu vapuru 
 
 ### Tarife denetimi
 
-Metro, Tramvay ve ESHOT için hizmet günü ve takvim istisnaları İzmir tarihine göre kontrol edilir. Geçersiz yerel tarifeden öneri üretilmez. `node tools/check_calendars.mjs` bugünden başlayarak 15 günü tarar. Başlangıç tarihi isteğe bağlıdır (`node tools/check_calendars.mjs 2027-02-06`). İlk eksik hizmet günü hata kodu üretir. Takvim kapsamı, her hattın her gün çalıştığını veya işletmenin son değişikliklerinin mevcut olduğunu garanti etmez.
+Metro, Tramvay ve ESHOT için hizmet günü ve takvim istisnaları İzmir tarihine göre kontrol edilir. Geçersiz yerel tarifeden öneri üretilmez. `node tools/check_calendars.mjs` bugünden başlayarak 45 günü tarar. Başlangıç tarihi isteğe bağlıdır (`node tools/check_calendars.mjs 2027-02-06`). Araç ayrıca boş yön tarifelerini, dizinde bulunup sefer kaydı olmayan otobüs hatlarını ve bazı yönlerin takviminin diğerlerinden önce bitmesini denetler. Her yönün kendi hizmet günleri ve istisnaları dikkate alınır. Dönemsel değişiklikleri işletmenin duyurularıyla karşılaştırın.
 
-GitHub Actions'taki **Check transit calendars** denetimi pazartesi günleri veya elle çalışır. Bir eksiklik saptandığında kaynaktaki tarifeyi doğrulayıp ilgili verileri yenileyin ve testlerden sonra yayımlayın. İş akışı verileri değiştirmez.
+GitHub Actions'taki **Check transit calendars** her gün İzmir saatiyle 09.17'de veya elle çalışır. İlk eksik güne 31–44 gün kaldığında bilgi, 30 gün veya daha az kaldığında uyarı, 14 gün veya daha az kaldığında hata, son 7 günde kritik hata verir. Hata ve kritik hata durumlarında çıkış kodu 1 olur. İş akışı depodaki veriyi denetler. Güncelleme gerektiğinde resmî kaynağı doğrulayın, ilgili dizinleri ve çevrimdışı dosya listesini yeniden üretin. **Transit regression tests** ana dala gönderilen değişikliklerde ve pull request’lerde il genelindeki yürüyüş denetimi dahil testleri çalıştırır.
 
 ### Yürüyüş rotası
 

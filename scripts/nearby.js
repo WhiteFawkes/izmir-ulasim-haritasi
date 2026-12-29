@@ -5,7 +5,7 @@ import { maxConnectionGap } from './walking-limits.js';
 import { walkingLabel, walkingService } from './walking.js?v=9';
 
 import { departures, directions, departureLabel, journeyOption } from './near-departures.js?v=9';
-import { boarding, clockLabel, accessMinutes, locationIssue, rankOptions, transferOptions } from './advice.js?v=9';
+import { boarding, clockLabel, accessMinutes, locationIssue, rankOptions, transferOptions } from './advice.js?v=13';
 import { today, nowMs } from './clock.js';
 import { invalidFeed, scheduleAvailable } from './reliability.js?v=9';
 

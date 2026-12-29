@@ -3,6 +3,7 @@ import { walkingSpeed, transferSeconds, maxConnectionGap } from './walking-limit
 // Access allowances are planning assumptions, not measured station times.
 const margins = {izban:3,metro:2,tramvay:1,izdeniz:3,eshot:1};
 export const minute=60000;
+export const maxWait=90*minute;
 export function accessMinutes(mode,car=false) {
   return mode==='izdeniz' && car ? 5 : margins[mode];
 }
@@ -19,17 +20,31 @@ export function locationIssue({accuracy,measured},now=Date.now()) {
   return '';
 }
 
-export function boarding(mode,route,location,times,at,car=false) {
+export function approachMillis(route,accuracy=0) {
+  if (!route || !Number.isFinite(route.duration) || route.duration<0 ||
+      !Number.isFinite(route.originGap+route.stopGap) || Math.min(route.originGap,route.stopGap)<0 ||
+      Math.max(route.originGap,route.stopGap)>maxConnectionGap) return null;
+  return Math.ceil((route.duration+(route.originGap+route.stopGap+accuracy)/walkingSpeed)*1000);
+}
+
+// Keep sub-second precision until the departure comparison. GPS uncertainty
+// belongs to the first approach only, never to a transfer or the displayed walk.
+export function firstBoarding(mode,route,location,at,car=false) {
   const issue=locationIssue(location);
   const buffer=accessMinutes(mode,car);
-  if (issue || !route || !Number.isFinite(route.duration) || route.duration<0 ||
-      !Number.isFinite(route.originGap+route.stopGap) || Math.max(route.originGap,route.stopGap)>maxConnectionGap || !buffer) {
+  const walk=approachMillis(route,location.accuracy ?? 0);
+  if (issue || walk===null || !buffer) {
     return {status:'unknown',label:issue || 'Yaya bağlantısı belirsiz'};
   }
-  const upcoming=times.filter(t=>Number.isFinite(t) && t>=at && t-at<=90*minute);
+  return {ready:at+walk+buffer*minute,latest:at+maxWait,buffer};
+}
+
+export function boarding(mode,route,location,times,at,car=false) {
+  const window=firstBoarding(mode,route,location,at,car);
+  if (window.status==='unknown') return window;
+  const {ready,latest,buffer}=window;
+  const upcoming=times.filter(t=>Number.isFinite(t) && t>=at && t<=latest);
   if (!upcoming.length) return null;
-  const walk=Math.ceil((route.duration+(route.originGap+route.stopGap+(location.accuracy ?? 0))/walkingSpeed)*1000);
-  const ready=at+walk+buffer*minute;
   const eligible=upcoming.find(t=>t>=ready);
   const spare=upcoming[0]-ready;
   const status=spare<0 ? 'late' : spare<2*minute ? 'tight' : 'likely';

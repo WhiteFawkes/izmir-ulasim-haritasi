@@ -5,8 +5,8 @@ import { dailySchedule, timetable } from './izban.js?v=12';
 import { sailingTimes } from './izdeniz.js?v=12';
 import { planTram } from './tramvay.js?v=9';
 import { calendarStatus } from './reliability.js?v=9';
-import { accessMinutes, minute } from './advice.js?v=9';
-import { walkingSpeed, maxConnectionGap, transferSeconds } from './walking-limits.js';
+import { accessMinutes, approachMillis, firstBoarding, maxWait, minute } from './advice.js?v=13';
+import { transferSeconds } from './walking-limits.js';
 
 export const modes={izban:'İZBAN',metro:'Metro',tramvay:'Tramvay',izdeniz:'İZDENİZ',eshot:'ESHOT'};
 const meters=(a,b)=>Math.hypot((a.lat-b.lat)*111000,(a.lng-b.lng)*87000);
@@ -39,10 +39,10 @@ export function catalog({lines,trams,busStops,places}) {
 }
 
 export function walkLeg(route) {
-  if (!route || !Number.isFinite(route.duration+route.stopGap+route.originGap) ||
-      Math.max(route.stopGap,route.originGap)>maxConnectionGap) return null;
+  const ms=approachMillis(route);
+  if (ms===null) return null;
   const gaps=route.originGap+route.stopGap;
-  return {...route,distance:Math.round(route.distance+gaps),seconds:Math.ceil(route.duration+gaps/walkingSpeed)};
+  return {...route,distance:Math.round(route.distance+gaps),seconds:Math.ceil(ms/1000)};
 }
 
 async function access(point,reverse,ctx) {
@@ -211,23 +211,39 @@ async function times(ride,ctx) {
   return trips;
 }
 
-export function connect(candidate,schedules,at) {
+function timedRide(ride,{depart,arrive,ids,car}) {
+  return {...ride,depart,arrive,ids,car};
+}
+
+export function connect(candidate,schedules,at,origin={}) {
   const {start,finish,transfer=emptyWalk}=candidate;
-  const rides=[];
-  let ready=at+start.seconds*1000;
-  for (const ride of candidate.rides) {
-    if (rides.length) ready+=transfer.seconds*1000;
-    let trip;
-    for (const t of schedules.get(ride.key) ?? []) {
-      const earliest=ready+accessMinutes(ride.mode,t.car)*minute;
-      if (t.depart<earliest || t.depart-ready>90*minute || !(t.arrive>t.depart)) continue;
-      if (!trip || t.arrive<trip.arrive) trip=t;
+  const [first,second]=candidate.rides;
+  const approach=start.duration==null ? {duration:start.seconds,originGap:0,stopGap:0} : start;
+  const foot=firstBoarding(first.mode,approach,origin,at);
+  if (foot.status==='unknown') return null;
+  const car=first.mode==='izdeniz' ? firstBoarding(first.mode,approach,origin,at,true) : foot;
+  const choices=(schedules.get(first.key) ?? []).filter(t=>
+    t.depart>=(t.car ? car : foot).ready && t.depart<=foot.latest && t.arrive>t.depart && Number.isFinite(t.arrive)
+  ).sort((a,b)=>a.arrive-b.arrive);
+  if (!choices.length) return null;
+  let inbound=choices[0],outbound;
+  if (second) {
+    // The earliest arrival may wait too long. For each onward departure find
+    // the first arrival inside its waiting window, then check the boarding margin.
+    for (const trip of schedules.get(second.key) ?? []) {
+      if (!(trip.arrive>trip.depart) || !Number.isFinite(trip.arrive) ||
+          (outbound && trip.arrive>=outbound.arrive)) continue;
+      const cutoff=trip.depart-transfer.seconds*1000;
+      const match=choices.find(t=>t.arrive>=cutoff-maxWait);
+      if (!match || match.arrive>cutoff-accessMinutes(second.mode,trip.car)*minute) continue;
+      inbound=match;
+      outbound=trip;
     }
-    if (!trip) return null;
-    rides.push({...ride,depart:trip.depart,arrive:trip.arrive,ids:trip.ids,car:trip.car});
-    ready=trip.arrive;
+    if (!outbound) return null;
   }
-  const arrival=ready+finish.seconds*1000;
+  const rides=[timedRide(first,inbound)];
+  if (second) rides.push(timedRide(second,outbound));
+  const arrival=rides.at(-1).arrive+finish.seconds*1000;
   return {rides,start,finish,transfer,arrival,at,walk:start.distance+finish.distance+transfer.distance};
 }
 
@@ -244,7 +260,7 @@ export function ranked(plans,preference) {
 }
 
 export async function journeys(origin,destination,ctx) {
-  const {signal,progress,missing}=ctx;
+  const {signal,progress}=ctx;
   progress('Duraklara yürüyüş yolları aranıyor…');
   const starts=await access(origin,false,ctx);
   const ends=await access(destination,true,ctx);
@@ -270,7 +286,11 @@ export async function journeys(origin,destination,ctx) {
       if (walk && walk.seconds<=transferSeconds) row.transfer=walk;
     }
   }
-  const options=rows.filter(r=>r.transfer);
+  return scheduleOptions(rows.filter(r=>r.transfer),origin,ctx);
+}
+
+export async function scheduleOptions(options,origin,ctx) {
+  const {signal,progress}=ctx;
   const unique=new Map();
   for (const option of options) for (const ride of option.rides) unique.set(ride.key,ride);
   progress('Kalkış ve varış saatleri karşılaştırılıyor…');
@@ -280,8 +300,20 @@ export async function journeys(origin,destination,ctx) {
     if (['izban','izdeniz'].includes(ride.mode)) remote.push(ride);
     else schedules.set(ride.key,await times(ride,ctx));
   }
-  // Limit municipal API requests and preserve local options during an outage.
-  const queue=remote.slice(0,12);
+  // Only advance past the first batch on request. Reuse local calculations
+  // and the preceding batches for the same search and departure time.
+  async function next() {
+    signal.throwIfAborted();
+    await loadBatch(remote.splice(0,12),schedules,ctx);
+    ctx.onMore?.(remote.length ? next : null);
+    return options.map(row=>connect(row,schedules,ctx.at,origin)).filter(Boolean);
+  }
+  return next();
+}
+
+async function loadBatch(batch,schedules,ctx) {
+  const {signal,missing}=ctx;
+  const queue=batch.slice();
   let expired=false,timer;
   async function run() {
     while (!expired && queue.length) {
@@ -296,12 +328,11 @@ export async function journeys(origin,destination,ctx) {
   const deadline=new Promise(resolve=>{
     timer=setTimeout(()=>{
       expired=true;
-      for (const ride of remote.slice(0,12)) if (!schedules.has(ride.key)) missing.add(modes[ride.mode]);
+      for (const ride of batch) if (!schedules.has(ride.key)) missing.add(modes[ride.mode]);
       resolve();
     },8500);
   });
   try { await Promise.race([Promise.all([run(),run(),run()]),deadline]); }
   finally { clearTimeout(timer); }
   signal.throwIfAborted();
-  return options.map(row=>connect(row,schedules,ctx.at)).filter(Boolean);
 }

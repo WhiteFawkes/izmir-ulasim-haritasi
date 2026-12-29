@@ -523,7 +523,7 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 #planner{background:white;padding:0 18px 24px;--blue:#0965df;overscroll-behavior:contain}
 #planner [hidden]{display:none}
 .plan-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:white;padding:6px 0}
-.plan-head button,#plan-actions button{color:#075ecb;font-size:14px;font-weight:600;min-height:44px}
+.plan-head button,#plan-actions button,#plan-more{color:#075ecb;font-size:14px;font-weight:600;min-height:44px}
 .plan-head h2{font-size:17px}
 .plan-fields{background:#f2f5fa;padding:0 50px 0 13px;border-radius:18px;position:relative}
 .plan-fields label{display:flex;gap:6px;align-items:center;min-height:46px;padding:0}
