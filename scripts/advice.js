@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { walkingSpeed, transferSeconds, maxConnectionGap } from './walking-limits.js';
 // Access allowances are planning assumptions, not measured station times.
 const margins = {izban:3,metro:2,tramvay:1,izdeniz:3,eshot:1};
 export const minute=60000;
@@ -22,14 +23,14 @@ export function boarding(mode,route,location,times,at,car=false) {
   const issue=locationIssue(location);
   const buffer=accessMinutes(mode,car);
   if (issue || !route || !Number.isFinite(route.duration) || route.duration<0 ||
-      !Number.isFinite(route.originGap+route.stopGap) || Math.max(route.originGap,route.stopGap)>25 || !buffer) {
+      !Number.isFinite(route.originGap+route.stopGap) || Math.max(route.originGap,route.stopGap)>maxConnectionGap || !buffer) {
     return {status:'unknown',label:issue || 'Yaya bağlantısı belirsiz'};
   }
-  const upcoming=times.filter(t=>Number.isFinite(t) && t>=at);
-  if (!upcoming.length || upcoming[0]-at>90*minute) return null;
-  const walk=Math.ceil((route.duration+(route.originGap+route.stopGap+(location.accuracy ?? 0))/1.25)*1000);
+  const upcoming=times.filter(t=>Number.isFinite(t) && t>=at && t-at<=90*minute);
+  if (!upcoming.length) return null;
+  const walk=Math.ceil((route.duration+(route.originGap+route.stopGap+(location.accuracy ?? 0))/walkingSpeed)*1000);
   const ready=at+walk+buffer*minute;
-  const eligible=upcoming.find(t=>t>=ready && t-at<=90*minute);
+  const eligible=upcoming.find(t=>t>=ready);
   const spare=upcoming[0]-ready;
   const status=spare<0 ? 'late' : spare<2*minute ? 'tight' : 'likely';
   const label=status==='likely' ? 'Yetişebilirsin' : status==='tight' ? 'Zaman kısıtlı' :
@@ -48,8 +49,8 @@ export function transferOptions(stops,results) {
   const best=new Map();
   for (const route of results) {
     const stop=byKey.get(route.code);
-    if (!stop || !Number.isFinite(route.stopGap+route.duration) || route.stopGap>25 ||
-        route.duration<0 || route.duration>720 || best.get(stop.mode)?.route.duration<=route.duration) continue;
+    if (!stop || !Number.isFinite(route.stopGap+route.duration) || route.stopGap>maxConnectionGap ||
+        route.duration<0 || route.duration>transferSeconds || best.get(stop.mode)?.route.duration<=route.duration) continue;
     best.set(stop.mode,{stop,route});
   }
   return [...best.values()].sort((a,b)=>a.route.duration-b.route.duration);

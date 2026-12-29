@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { clockMs, DAY, dailySchedule, localStations, timetable } from '../scripts/izban.js';
+import { coveredTrips } from '../scripts/reliability.js';
+import { clockMs, DAY, today, nowMs } from '../scripts/clock.js';
+import { dailySchedule, localStations, timetable } from '../scripts/izban.js';
 import { getTrack, interpolate } from '../scripts/track.js';
 import { createMetro } from '../scripts/metro.js';
 
@@ -57,4 +59,19 @@ test('İZBAN discards reversed daytime arrivals but keeps overnight journeys', a
   const rows = await timetable({id:1},{id:15},true);
   assert.equal(rows.length,1);
   assert.equal(rows[0].duration,42*60000);
+});
+
+test('all modes roll over at midnight in İzmir, regardless of host timezone',()=>{
+  const before=new Date('2026-12-31T20:59:59Z'), after=new Date('2026-12-31T21:00:00Z');
+  assert.equal(today(before),'2026-12-31');
+  assert.equal(nowMs(before),DAY-1000);
+  assert.equal(today(after),'2027-01-01');
+  assert.equal(nowMs(after),0);
+});
+
+test('a missing GTFS service day keeps overnight trips but excludes future departures',()=>{
+  const trips=[{depart:-60000,arrive:-1000},{depart:-1000,arrive:60000},
+    {depart:5000,arrive:90000},{depart:DAY,arrive:DAY+60000}];
+  assert.deepEqual(coveredTrips(trips,false),trips.slice(1,3));
+  assert.equal(coveredTrips(trips,true),trips);
 });

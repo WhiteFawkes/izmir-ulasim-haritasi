@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { loadData } from './data.js?v=6';
+import { loadData } from './data.js?v=9';
 
 // Order matches tools/update_roads.py. Widths are CSS pixels, independent of screen density.
 export function roadWidths(zoom) {
@@ -59,7 +59,7 @@ export function streetLayer(ctx,notify) {
   }
 
   function pump() {
-    while (view?.queue.length && loading.size < 4) {
+    while (!document.hidden && view?.queue.length && loading.size < 4) {
       const key = view.queue.shift();
       if (loading.has(key) || cache.has(key)) continue;
       loading.add(key);
@@ -97,6 +97,7 @@ export function streetLayer(ctx,notify) {
     pump();
   }
 
+  document.addEventListener('visibilitychange',pump);
   loadData('roads/index.json').then(data => {
     index = {...data,tiles:new Set(data.tiles)};
     render();

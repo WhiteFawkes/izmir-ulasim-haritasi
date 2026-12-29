@@ -127,6 +127,20 @@ test('prefers a quicker level path over shorter stairs', () => {
   assert.equal(b.steps,false);
 });
 
+test('a shorter transfer search preserves all reachable paths within its time budget',()=>{
+  const start={lat:38.4182,lng:27.128};
+  const [arrival]=routeStops(index,tilesFor(index,start).map(tile),start,['metro/2']);
+  const [lat,lng]=arrival.points.at(-1);
+  const from={lat,lng,nodeId:arrival.nodeId};
+  const targets=['izdeniz/1','tramvay/7','eshot/10102','izban/35'];
+  const routes=routeStops(index,tilesFor(index,from).map(tile),from,targets);
+  assert.ok(routes.length>=2);
+  for (const seconds of [120,720]) {
+    const limited=routeStops(index,tilesFor(index,from,seconds).map(tile),from,targets,seconds);
+    assert.deepEqual(limited,routes.filter(r=>r.duration<=seconds));
+  }
+});
+
 if (process.env.WALKING_AUDIT === '1') {
   test('province-wide stop pair audit', t => {
     const cache = new Map();

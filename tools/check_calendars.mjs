@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { readFileSync } from 'node:fs';
 import { calendarStatus } from '../scripts/reliability.js';
-import { today } from '../scripts/rail.js';
+import { today } from '../scripts/clock.js';
 
 const start = Date.parse((process.argv[2] ?? today())+'T00:00:00Z');
 if (!Number.isFinite(start)) throw Error('Expected YYYY-MM-DD');

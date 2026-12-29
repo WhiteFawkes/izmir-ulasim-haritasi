@@ -1,14 +1,11 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { clockMs, DAY, timetable } from './izban.js?v=8';
-import { pierDepartures } from './izdeniz.js?v=8';
-import { planTram } from './tramvay.js?v=8';
-import { today } from './rail.js';
+import { timetable } from './izban.js?v=9';
+import { pierDepartures } from './izdeniz.js?v=9';
+import { planTram } from './tramvay.js?v=9';
+import { today, nowMs, DAY } from './clock.js';
 
-import { scheduleAvailable, invalidFeed } from './reliability.js';
-import { clockLabel } from './advice.js';
-
-const clock = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Istanbul',timeStyle:'medium'});
-export const nowMs = () => clockMs(clock.format(new Date()));
+import { scheduleAvailable, invalidFeed } from './reliability.js?v=9';
+import { clockLabel } from './advice.js?v=9';
 
 export function departureLabel(depart,at) {
   const minutes = Math.ceil((depart-at)/60000);

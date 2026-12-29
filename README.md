@@ -76,7 +76,11 @@ Yaya ağına bağlı OpenStreetMap girişleri, en yakın raylı sistem istasyonu
 
 Hesaplama tarayıcıdaki bir Web Worker içinde yapılır. Kendi sunucunuzdan veya GitHub Pages üzerinden ağ dizini ve gerekli 5 × 5 km’lik sıkıştırılmış parçalar indirilir. Dosya istekleri yaklaşık bölgeyi gösterebilir. Rota hesabı için koordinatlar harici bir servise gönderilmez. Son 12 parça bellekte tutulur. Ağ verileri yüklenemezse kuş uçuşu listesi çalışmaya devam eder.
 
-Tek bir Dijkstra araması, normal yolda 1,25 m/sn, geçitte 1 m/sn, patikada 0,95 m/sn ve merdivende 0,6 m/sn hız varsayar. Arama sınırı 2.000 saniyedir (düz yolda en fazla 2,5 km). Başlangıç ve durak en yakın uygun yol parçasına en fazla 40 m uzaklıktan eşlenir. Köprü, tünel ve farklı seviyelerde bu sınır 6 m’dir. Yola kadar olan boşluk mesafeye ve süreye katılmaz. Merdivenler ve en az 2 m olan boşluklar ayrıntıda belirtilir. Konum hatası veya eksik kaldırım ve geçit verisi yanlış yol eşleşmesine neden olabilir. Bu bir rota önizlemesidir. Adım adım yönlendirme ve engelsiz erişim garantisi yoktur.
+Tek bir Dijkstra araması, normal yolda 1,25 m/sn, geçitte 1 m/sn, patikada 0,95 m/sn ve merdivende 0,6 m/sn hız varsayar. İlk yürüyüş için arama sınırı 2.000 saniye (düz yolda en fazla 2,5 km), aktarma için 720 saniyedir. Başlangıç ve durak en yakın uygun yol parçasına en fazla 40 m uzaklıktan eşlenir. Köprü, tünel ve farklı seviyelerde bu sınır 6 m’dir. Yola kadar olan boşluk mesafeye ve süreye katılmaz. Merdivenler ve en az 2 m olan boşluklar ayrıntıda belirtilir. Konum hatası veya eksik kaldırım ve geçit verisi yanlış yol eşleşmesine neden olabilir. Bu bir rota önizlemesidir. Adım adım yönlendirme ve engelsiz erişim garantisi yoktur.
+
+#### Yaya ağı kapsamı
+
+`node --test tests/access.test.mjs` istasyon girişlerinin tek bir istasyonla eşleşmesini ve bağlantısız otobüs duraklarının yakınındaki yaya yollarını denetler. Mevcut veride 115 giriş konum denetimini geçiyor. 167 otobüs durağı, Hilal İZBAN istasyonu, Urla ve Güzelbahçe iskeleleri için uygun yaya bağlantısı bulunamadı. Bu noktalar kuş uçuşu mesafeyle gösterilir. Geometri kontrolü sahadaki girişin açık olduğunu doğrulamaz.
 
 #### Yaya ağını yeniden üretme
 
@@ -84,7 +88,8 @@ Node.js 22.7+, Python 3.10+, NumPy ve Shapely 2 (GEOS 3.10+) ile [OpenStreetMap 
 
 ```sh
 python tools/update_walking.py aegean.osm.pbf
-node --test tests/walking.test.mjs
+python tools/pack_map.py
+node --test tests/walking.test.mjs tests/access.test.mjs
 ```
 
 İl genelindeki her eşleşmiş durağı başlangıç alıp 1 km çevresindeki durakları sınamak için aynı testi `WALKING_AUDIT=1` ortam değişkeniyle çalıştırın.
@@ -111,7 +116,7 @@ Liste açıkken 30 saniyede bir yenilenir. Görünen saat sorgu zamanıdır. Se�
 
 Geçersiz koordinatlar, çelişen araç kayıtları ve beklenen kesime 100 metreden uzak noktalar elenir. Yaklaşan araç doğrulanamadığında sefer listesinde tarife tahminleri gösterilir. Aktarma etiketleri yakındaki durakları belirtir ve yürüme mesafesi değişebilir. 768 hattında durak sırası ve güzergâh uyuşmadığından bildirilen araçlar haritada gösterilebilir ancak konuma dayalı varış hesabı yapılmaz.
 
-[Resmî ESHOT GTFS arşivinden](https://www.eshot.gov.tr/gtfs/bus-eshot-gtfs.zip) işlenen veri 439 hat, 11.894 durak ve 871 yön kaydı içerir. Hafta içi takvimi 7 Şubat, cumartesi takvimi 12 Şubat ve pazar takvimi 13 Şubat 2027 tarihinde sona erer. Tarife güncellemek için proje kökünde `python tools/update_eshot.py` çalıştırın. İndirilmiş dosya için `--archive dosya.zip` kullanılabilir. Araç, seferleri doğrulayıp `data/eshot/index.json` arama dizinini, `data/eshot/locations.json` durak koordinatlarını ve hat dosyalarını üretir. `node --test` ile doğruladıktan sonra güncel verileri birlikte yayımlayın.
+[Resmî ESHOT GTFS arşivinden](https://www.eshot.gov.tr/gtfs/bus-eshot-gtfs.zip) işlenen veri 439 hat, 11.894 durak ve 871 yön kaydı içerir. Hafta içi takvimi 7 Şubat, cumartesi takvimi 12 Şubat ve pazar takvimi 13 Şubat 2027 tarihinde sona erer. Tarife güncellemek için proje kökünde `python tools/update_eshot.py` çalıştırın. İndirilmiş dosya için `--archive dosya.zip` kullanılabilir. Araç, seferleri doğrulayıp `data/eshot/index.json` arama dizinini, `data/eshot/locations.json` durak koordinatlarını ve hat dosyalarını üretir. `python tools/pack_map.py` ile sıkıştırılmış dizinleri yenileyin. `node --test` ile doğruladıktan sonra güncel verileri birlikte yayımlayın.
 
 ## Yerelde çalıştırma
 
@@ -137,7 +142,7 @@ Genel görünümde ana yollar korunur. 12,5 yakınlaştırma düzeyinden itibare
 
 Veriyi yenilemek için [Ege bölgesi OSM verisinden](https://download.openstreetmap.fr/extracts/europe/turkey/) İzmir il sınırını (ilişki 223167) GeoJSON geometrisi, `highway` etiketli yolları ise satır başına bir GeoJSON Feature olarak dışa aktarın. Shapely 2 kurulu bir Python ortamında `python tools/update_roads.py izmir-boundary.json roads.geojsonseq` komutunu çalıştırın. Üretilen dizini ve parçaları birlikte doğrulayıp yayımlayın.
 
-Harita veya yol dosyaları değiştiğinde `python tools/pack_map.py` ile 100.000 bayt ve üzerindeki katmanların gzip kopyalarını yeniden üretin. `data/packed/` dizinini asıl dosyalarla birlikte yayımlayın. Tarayıcı sıkıştırılmış parçayı açamazsa özgün dosyaya döner. `node --test tests/performance.test.mjs` sıkıştırılmış verileri kaynaklarıyla karşılaştırır.
+Harita, yollar, ESHOT durak dizinleri veya yaya ağı değiştiğinde `python tools/pack_map.py` ile 100.000 bayt ve üzerindeki katmanların sıkıştırılmış kopyalarını yeniden üretin. Yol koordinatları kayıpsız fark kodlamasından sonra gzip ile sıkıştırılır. Diğer katmanlar gzip ile saklanır. `data/packed/` dizinini asıl dosyalarla birlikte yayımlayın. Tarayıcı sıkıştırılmış parçayı açamazsa özgün dosyaya döner. `node --test tests/performance.test.mjs` sıkıştırılmış verileri kaynaklarıyla karşılaştırır.
 
 ## Proje yapısı
 

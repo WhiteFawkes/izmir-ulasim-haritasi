@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { loadData } from './data.js?v=6';
-import { streetLayer } from './roads.js?v=6';
+import { drawGeography } from './geography.js';
 
 // Static İzmir background. Coordinates in the place list are latitude, longitude.
 export function addIzmirMap(map, notify) {
@@ -8,132 +7,7 @@ export function addIzmirMap(map, notify) {
   map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
   map.createPane('geography').style.zIndex = 220;
   map.createPane('cityNames').style.zIndex = 320;
-  const referenceZoom = 17;
-  const origin = map.project([38.43, 27.18], referenceZoom);
-  const water = {
-    fillColor: '#b7e0f4',
-    color: '#98cde5',
-    weight: 1
-  };
-  const styles = {
-    sea: water,
-    water,
-    green: {
-      fillColor: '#dcebd9',
-      stroke: false
-    },
-    road: {
-      color: '#fff',
-      weight: 2.6
-    },
-    minor: {
-      color: '#fff',
-      weight: 1.6
-    }
-  };
-  loadData('izmir-map.geojson').then(data => {
-    // Project each vertex once. Keep the paths in local pixel coordinates.
-    const groups = [];
-    for (const f of data.features) {
-      const key = f.properties.kind;
-      const polygon = f.geometry.type === 'MultiPolygon';
-      const shapes = f.geometry.coordinates.map(part => {
-        const bounds = L.bounds([]);
-        const rings = (polygon ? part : [part]).map(line => line.map(([lon, lat]) => {
-          const point = map.project([lat, lon], referenceZoom).subtract(origin);
-          bounds.extend(point);
-          return point;
-        }));
-        const paths = new Map();
-
-        function pathAt(level) {
-          if (key === 'water') level = referenceZoom;
-          if (paths.has(level)) return paths.get(level);
-          const path = new Path2D();
-          for (const ring of rings) {
-            const tolerance = .4 * 2 ** (referenceZoom - level);
-            const points = key === 'water' ? ring : L.LineUtil.simplify(ring, tolerance);
-            if (points.length < (polygon ? 4 : 2)) continue;
-            path.moveTo(points[0].x, points[0].y);
-            for (let i = 1; i < points.length; i++) path.lineTo(points[i].x, points[i].y);
-            if (polygon) path.closePath();
-          }
-          if (paths.size >= 3) paths.delete(paths.keys().next().value);
-          paths.set(level, path);
-          return path;
-        }
-        return {
-          bounds,
-          pathAt
-        };
-      });
-      groups.push({
-        key,
-        style: styles[key],
-        shapes
-      });
-    }
-    const canvas = L.DomUtil.create('canvas', 'leaflet-layer', map.getPane('geography'));
-    const ctx = canvas.getContext('2d');
-    const drawStreets = streetLayer(ctx,notify);
-    let lastZoom, coverage, lastOrigin;
-
-    function redraw() {
-      const z = map.getZoom(),
-        size = map.getSize();
-      const top = map.containerPointToLayerPoint([0, 0]).round();
-      const view = L.bounds(top, top.add(size));
-      const pixelOrigin = map.getPixelOrigin();
-      if (lastZoom === z && lastOrigin.equals(pixelOrigin) && coverage.contains(view)) return;
-      lastZoom = z;
-      lastOrigin = pixelOrigin.clone();
-      const extra = size.multiplyBy(.15).round();
-      const start = top.subtract(extra),
-        extent = size.add(extra.multiplyBy(2));
-      coverage = L.bounds(start, start.add(extent));
-      L.DomUtil.setPosition(canvas, start);
-      const ratio = Math.min(devicePixelRatio || 1, 2);
-      const width = Math.ceil(extent.x * ratio),
-        height = Math.ceil(extent.y * ratio);
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-        canvas.style.width = extent.x + 'px';
-        canvas.style.height = extent.y + 'px';
-      }
-      ctx.resetTransform();
-      ctx.clearRect(0, 0, width, height);
-      const scale = map.getZoomScale(z, referenceZoom);
-      const offset = origin.multiplyBy(scale).subtract(pixelOrigin).subtract(start);
-      const clip = L.bounds(offset.divideBy(-scale), extent.subtract(offset).divideBy(scale));
-      ctx.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * offset.x, ratio * offset.y);
-      ctx.lineJoin = ctx.lineCap = 'round';
-      for (const {
-          key,
-          style,
-          shapes
-        }
-        of groups) {
-        if (style.fillColor) ctx.fillStyle = style.fillColor;
-        let weight = style.weight;
-        if (key === 'road') weight = Math.min(weight, Math.max(.85, 1.2 + (z - 10) * .7));
-        if (key === 'minor') weight = Math.min(weight, Math.max(.55, .7 + (z - 10) * .3));
-        if (style.color) {
-          ctx.strokeStyle = style.color;
-          ctx.lineWidth = weight / scale
-        }
-        for (const shape of shapes) {
-          if (!clip.intersects(shape.bounds)) continue;
-          const path = shape.pathAt(Math.ceil(z));
-          if (style.fillColor) ctx.fill(path, 'evenodd');
-          if (style.color) ctx.stroke(path);
-        }
-      }
-      drawStreets(z,pixelOrigin.add(start),extent,ratio);
-    }
-    map.on('move resize', redraw);
-    redraw();
-  }).catch(() => notify('İzmir haritası yüklenemedi. Sayfayı yenileyin.'));
+  drawGeography(map,notify);
 
   const drawings = {
     agora: `<g stroke="#846245"><path fill="#e7bc82" d="M2 44v-4h36v4zM5 40V19h5v21m7 0V19h5v21m7 0V19h5v21"/>
@@ -333,25 +207,18 @@ export function addIzmirMap(map, notify) {
       below = [0, h / 2 + 5],
       left = [-w / 2 - 9, 0],
       right = [w / 2 + 9, 0];
-    const choices = {
-      lift: [below, left, above, right, [left[0], 36],
-        [right[0], 36]
-      ]
-    };
+    const lift = [below, left, above, right, [left[0],36], [right[0],36]];
     const positions = fixed ? [
         [0, (h + fixed.height) / 2 + 5],
         [(w + fixed.size) / 2 + 5, 0],
         [0, -(h + fixed.height) / 2 - 5],
         [-(w + fixed.size) / 2 - 5, 0]
       ] :
-      choices[type] || (drawings[type] ? [above, below, left, right] : [
+      type==='lift' ? lift : (drawings[type] ? [above, below, left, right] : [
         [0, 0]
       ]);
     const candidates = positions.map(([dx, dy]) => rectAt(p, w, h, dx, dy));
-    const clear = candidates.find(a => !used.some(b => overlaps(a, b)));
-    if (clear || !choices[type]) return clear;
-    // Give the lift a second placement pass around station labels.
-    return candidates.find(a => !used.some(b => !b.station && overlaps(a, b)));
+    return candidates.find(a=>!used.some(b=>overlaps(a,b)));
   }
 
   function showPlaces() {
@@ -370,18 +237,8 @@ export function addIzmirMap(map, notify) {
         t: y - radius,
         b: y + radius
       });
-      if (marker.getTooltip()?.options.permanent) {
-        const width = marker.options.title.length * 8 + 24;
-        const above = marker.options.side === 'top';
-        const l = above ? x - width / 2 : marker.options.side === 'left' ? x - width - 16 : x + 16;
-        used.push({
-          station: true,
-          l,
-          r: l + width,
-          t: above ? y - 61 : y - 16,
-          b: above ? y - 16 : y + 16
-        });
-      }
+      const box=marker.options.labelBox;
+      if (box) used.push({station:true,l:x+box.l,r:x+box.r,t:y+box.t,b:y+box.b});
     }
     const all = z + .001 >= openingZoom;
     const pins = pinLandmarks(z, used, all);
@@ -437,13 +294,21 @@ export function addIzmirMap(map, notify) {
       labels.delete(place);
     }
   }
-  map.on('zoomend', () => requestAnimationFrame(showPlaces));
+  let frame;
+  function schedulePlaces() {
+    if (frame) return;
+    frame=requestAnimationFrame(()=>{
+      frame=null;
+      showPlaces();
+    });
+  }
+  map.on('zoomend resize',schedulePlaces);
   showPlaces();
   return {
     setStations(markers, ferry = false) {
       ferryMode = ferry;
       stations = markers;
-      showPlaces()
+      schedulePlaces();
     }
   };
 }

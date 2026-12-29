@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ferrySchedule, ferryPoint, matchFerries, piers, pierDepartures } from '../scripts/izdeniz.js';
-import { clockMs, DAY } from '../scripts/izban.js';
+import { clockMs, DAY } from '../scripts/clock.js';
 import { getTrack } from '../scripts/track.js';
 
 const features = JSON.parse(readFileSync(new URL('../data/izdeniz-track.geojson', import.meta.url))).features;
@@ -113,6 +113,17 @@ test('An unavailable pier board does not turn a multi-stop route into a direct s
   assert.ok(partial);
   assert.deepEqual(trips[0].ids,[]);
   assert.equal(ferryPoint(trips[0],clockMs('07:29')),null);
+});
+
+test('a late sailing does not conceal the next sailing after midnight',async()=>{
+  const trips=await pierDepartures(3,ports,'2026-12-20',clockMs('23:57'),
+    async path=>({seferler:[entry(path.endsWith('/7') ? '23:58' : '00:12',[1])]}));
+  assert.deepEqual(trips.map(t=>t.depart),[clockMs('23:58'),DAY+clockMs('00:12')]);
+  const partial=await pierDepartures(3,ports,'2026-12-20',clockMs('23:57'),async path=>{
+    if (path.endsWith('/1')) throw Error('offline');
+    return {seferler:[entry('23:58',[1])]};
+  });
+  assert.deepEqual(partial,[trips[0]]);
 });
 
 test('a destination may be an intermediate pier and the search can continue tomorrow',async()=>{

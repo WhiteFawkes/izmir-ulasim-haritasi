@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { tilesFor, routeStops } from './walking-engine.js?v=8';
+import { tilesFor, routeStops } from './walking-engine.js?v=9';
+import { transferSeconds, maxWalkSeconds } from './walking-limits.js';
+import { loadData } from './data.js?v=9';
 
 const directory = new URL('../data/walking/',import.meta.url);
 const cache = new Map();
@@ -28,10 +30,13 @@ async function tile(name) {
 
 self.onmessage = async ({data:{origin,codes}}) => {
   try {
-    index ??= await (await load('index.json?v=7')).json();
+    index ??= await loadData('walking/index.json');
     if (index.version !== 1 || index.size !== 500000) throw Error('Unknown walking data');
-    const tiles = await Promise.all(tilesFor(index,origin).map(tile));
-    self.postMessage({routes:routeStops(index,tiles,origin,codes)});
+    const limit=origin.nodeId==null ? maxWalkSeconds : transferSeconds;
+    const targets=codes.filter(code=>index.access[code] || index.stops[String(code).replace(/^eshot\//,'')]);
+    if (!targets.length) return self.postMessage({routes:[]});
+    const tiles = await Promise.all(tilesFor(index,origin,limit).map(tile));
+    self.postMessage({routes:routeStops(index,tiles,origin,targets,limit)});
   } catch {
     self.postMessage({error:true});
   }

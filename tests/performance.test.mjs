@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { sharedRequests } from '../scripts/requests.js';
-import { loadData } from '../scripts/data.js';
+import { loadData, decodeRoads, packedName } from '../scripts/data.js';
 import { transportLocations } from '../scripts/locations.js';
 import { localStations } from '../scripts/izban.js';
 import { piers } from '../scripts/izdeniz.js';
@@ -67,11 +67,19 @@ test('all compressed map layers reproduce their source data', () => {
   const files=data('packed/index.json');
   assert.ok(files.includes('izmir-map.geojson'));
   for (const name of files) {
-    const key=name.split('/').pop().split('.')[0];
+    const key=packedName(name);
     const source=raw('data/'+name).toString().replaceAll('\r\n','\n');
     const packed=raw('data/packed/'+key+'.bin');
     assert.ok(packed.length<source.length);
-    assert.ok(gunzipSync(packed).toString()===source,name);
+    const bytes=gunzipSync(packed);
+    if (name.startsWith('roads/')) assert.deepEqual(decodeRoads(bytes),JSON.parse(source),name);
+    else assert.equal(bytes.toString(),source,name);
+  }
+});
+
+test('road decoder rejects wrong formats, truncated geometry and trailing bytes',()=>{
+  for (const bytes of [[],[82,68,49,1,2,0],[82,68,49,0,0,0,0,0,0],[82,68,49,128,128,128]]) {
+    assert.throws(()=>decodeRoads(bytes));
   }
 });
 

@@ -1,18 +1,20 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { addIzmirMap } from './map.js?v=6';
+import { addIzmirMap } from './map.js?v=9';
+import { labelStations } from './station-labels.js';
 import { planBus, busReports } from './eshot.js';
 import { createFleet, pacedRequests } from './fleet.js?v=6';
 import { createStopBoard } from './stop-board.js?v=6';
-import { busPicker } from './bus-picker.js?v=7';
-import { createTram, planTram } from './tramvay.js?v=8';
-import { today, position } from './rail.js';
-import { createMetro } from './metro.js?v=8';
+import { busPicker } from './bus-picker.js?v=9';
+import { createTram, planTram } from './tramvay.js?v=9';
+import { today, nowMs, DAY } from './clock.js';
+import { position } from './rail.js';
+import { createMetro } from './metro.js?v=9';
 import { getTrack, interpolate } from './track.js';
-import { DAY, clockMs, dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=8';
-import { piers, activePiers, ferryDate, ferrySchedule, ferryPoint } from './izdeniz.js?v=8';
-import { loadData } from './data.js?v=6';
-import { transportLocations } from './locations.js?v=8';
-import { scheduleAvailable, invalidFeed } from './reliability.js';
+import { dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=9';
+import { piers, activePiers, ferrySchedule, ferryPoint } from './izdeniz.js?v=9';
+import { loadData } from './data.js?v=9';
+import { transportLocations } from './locations.js?v=9';
+import { scheduleAvailable, invalidFeed, coveredTrips } from './reliability.js?v=9';
 const networks = transportLocations();
 
 let stations = [],
@@ -132,34 +134,7 @@ function fitRoute() {
   });
 }
 
-function labelStations() {
-  const occupied = [];
-  for (const marker of stationMarkers) {
-    const {
-      endpoint,
-      onRoute,
-      name
-    } = marker.options;
-    const pos = map.latLngToContainerPoint(marker.getLatLng());
-    const ferry = isFerry();
-    const side = marker.options.side;
-    const offset = side === 'top' ? [0, -17] : [side === 'left' ? -16 : 16, 0];
-    const anchor = ferry || isTram() || isBus() ? pos.add(side === 'top' ? [0,-38] : [offset[0]*4,0]) : pos;
-    const eligible = onRoute || (ferry && map.getZoom() >= 13);
-    const permanent = endpoint || (eligible && map.getZoom() >= 11 &&
-      !occupied.some(p => Math.abs(p.y - anchor.y) < (isTram() || isBus() ? 60 : ferry ? 46 : 36) && Math.abs(p.x - anchor.x) < 130));
-    if (permanent) occupied.push(anchor);
-    if (marker.getTooltip()?.options.permanent === permanent) continue;
-    marker.unbindTooltip().bindTooltip(name, {
-      permanent,
-      direction: side,
-      offset,
-      className: 'station-tooltip' + (endpoint ? ' endpoint' : ''),
-      opacity: 1
-    });
-  }
-}
-map.on('zoomend', labelStations);
+map.on('zoomend resize',()=>labelStations(map,stationMarkers,isFerry()));
 
 function toast(message) {
   const e = $('#toast');
@@ -194,8 +169,9 @@ function selectRoute() {
 }
 
 const transfers = {1:'Metro', 2:'İZBAN', 5:'İZBAN', 7:'Metro'};
-let ferryNetwork, ferryDay, ferryRoute, ferryRefresh = 0, cancellations = [], partial = false;
+let ferryNetwork, ferryRoute, ferryRefresh = 0, cancellations = [], partial = false;
 let trams, tramPlan, busPlan, reports, busController, nextReport = 0;
+let izbanRefresh=Infinity;
 let busPaths = [];
 const isBus = () => mode === 'eshot';
 const isTram = () => mode === 'tramvay';
@@ -267,9 +243,9 @@ async function openNearby() {
   if (!nearby) {
     openingNearby = true;
     try {
-      const { createNearby } = await import('./nearby.js?v=8');
+      const { createNearby } = await import('./nearby.js?v=9');
       nearby = createNearby(map,province,networks,requestBus,exitNearby,{
-        buses,openStation,ready:()=>networksReady,context:()=>{
+        buses,openStation,cityPlaces,ready:()=>networksReady,context:()=>{
           const [from,to]=selectRoute();
           return {lines,trams,metro,mode,from,to,tram:$('#tram-line').value,tramPlan,
             busPlan:railDay===today() ? busPlan : null};
@@ -362,6 +338,7 @@ function paintMap(trip) {
       icon: pin,
       endpoint,
       onRoute,
+      label: s.name+(transfer && !(ferry || isTram() || isBus()) ? ' · Aktarma' : ''),
       name: escapeHtml(s.name) + (transfer ? ferry || isTram() || isBus() ? '<small>' + transfer + '</small>' : ' · Aktarma' : ''),
       title: isBus() ? s.name+' · '+code : s.name,
       side: ferry ? ([2,5].includes(s.id) ? 'top' : [1,3,4,1019].includes(s.id) ? 'left' : 'right') :
@@ -379,25 +356,18 @@ function paintMap(trip) {
   }
   stationMarkers.sort((a, b) => Number(b.options.endpoint) - Number(a.options.endpoint) ||
     Number(b.options.onRoute) - Number(a.options.onRoute));
-  labelStations();
+  labelStations(map,stationMarkers,ferry);
   cityPlaces.setStations(stationMarkers, ferry);
   activeTrack = track;
   updateTrainMarkers(track);
 }
-const izmirTime = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/Istanbul',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23'
-});
 
 function fmtTime(ms) {
   return new Date(ms).toISOString().slice(11, mode === 'metro' && ms % 60000 ? 19 : 16);
 }
 
 function chooseCurrent() {
-  const at = clockMs(izmirTime.format(new Date()));
+  const at = nowMs();
   const passed = [],
     upcoming = [];
   let previous;
@@ -444,7 +414,7 @@ async function loadApproaches(from, to, id) {
   const refs = [...new Set([...hubs.slice(-2).reverse(), upstream[0], upstream.at(-1)])];
   for (const ref of refs) {
     if (document.hidden) await whenVisible();
-    if (id !== requestId) return;
+    if (id !== requestId || railDay!==today()) return;
     const track = getTrack(ordered.slice(ordered.indexOf(ref), stop + 1), trackSegments);
     if (!track) continue;
     let rows;
@@ -635,23 +605,24 @@ function drawSchedule() {
     'Bu yönde doğrudan sefer bulunamadı. Başka bir durak seçin.') : isFerry() ? 'Bu iskeleler arasında uygun sefer bulunamadı.' :
     isTram() ? (tramPlan ? 'Bu tarih için geçerli tramvay seferi bulunamadı.' : 'Bu yönde doğrudan sefer yok. Tek yönlü durakları kontrol edin.') :
     mode === 'metro' ? 'Bu tarih için geçerli Metro seferi bulunamadı.' : 'Bu güzergâh için sefer bulunamadı.';
-  const invalid = !scheduleAvailable(mode,{lines,metro,trams},railDay);
+  const invalid = !calendarValid;
   const summary = (invalid && rows.length ? '<p class="cancellation">'+invalidFeed+'</p>' : '') + previousRow + notices + incomplete +
     (rows.length ? rows[0] + hint + warning + rows.slice(1).join('') : empty(invalid ? invalidFeed : noTrips));
   showSummary(summary);
   updateTrainMarkers(activeTrack, state);
 }
 async function loadFerries(from, to, id, refresh) {
-  ferryDay = ferryDate();
+  const date=railDay;
+  const current=()=>id===requestId && date===today();
   ferryRefresh = Date.now() + 120000;
-  const at = clockMs(izmirTime.format(new Date()));
+  const at = nowMs();
   const show = result => {
-    if (id !== requestId) return false;
+    if (!current()) return false;
     displayFerries(result, from);
     return true;
   };
-  const result = await ferrySchedule(from, to, stations, trackSegments, ferryDay, at, refresh, undefined, show, () => id === requestId);
-  if (result && id === requestId) {
+  const result = await ferrySchedule(from, to, stations, trackSegments, date, at, refresh, undefined, show, current);
+  if (result && current()) {
     partial = result.partial;
     drawSchedule();
   }
@@ -684,6 +655,8 @@ async function loadSchedule(event) {
   busController = null;
   reports = null;
   railDay = today();
+  izbanRefresh=Infinity;
+  calendarValid = scheduleAvailable(mode,{lines,metro,trams},railDay);
   busPlan = isBus() ? planBus(lines.eshot,from.id,to.id,railDay) : null;
   tramPlan = isTram() ? planTram(lines.tramvay, from.id, to.id, railDay) : null;
   if (isTram()) lines.tramvay.selection = [String(from.id), String(to.id)];
@@ -704,15 +677,15 @@ async function loadSchedule(event) {
     return;
   }
   if (isBus()) {
-    schedule = scheduleAvailable(mode,{lines},railDay) ? busPlan?.trips ?? [] : [];
+    schedule = coveredTrips(busPlan?.trips ?? [],calendarValid);
     approachWindow = Math.max(0,...schedule.map(t => t.depart-t.start));
     drawSchedule();
     if (busPlan?.pattern.cuts) refreshBuses();
     return;
   }
   if (mode === 'metro' || isTram()) {
-    schedule = !scheduleAvailable(mode,{lines,trams,metro},railDay) ? [] :
-      isTram() ? tramPlan?.trips ?? [] : metro.departures(from, to, railDay);
+    const trips = isTram() ? tramPlan?.trips ?? [] : metro.departures(from,to,railDay);
+    schedule = coveredTrips(trips,calendarValid);
     approachWindow = Math.max(0, ...schedule.map(t => t.depart - t.start));
     drawSchedule();
     return;
@@ -724,6 +697,8 @@ async function loadSchedule(event) {
     if (isFerry()) return await loadFerries(from, to, id, refresh);
     const rows = await timetable(from, to, refresh);
     if (id !== requestId) return;
+    if (railDay!==today()) return loadSchedule();
+    izbanRefresh=Date.now()+15*60000;
     schedule = dailySchedule(rows);
     const origin = from.order > to.order ? stations[0] : stations.at(-1);
     loadingApproaches = !!(rows.length && activeTrack && origin.id !== from.id);
@@ -732,6 +707,7 @@ async function loadSchedule(event) {
   } catch {
     if (id !== requestId) return;
     schedule = [];
+    if (mode==='izban') izbanRefresh=Date.now()+60000;
     showSummary(empty('Sefer saatleri alınamadı. Yenile düğmesiyle tekrar deneyebilirsin.'));
   }
 }
@@ -759,7 +735,7 @@ const lines = {
   }
 };
 let mode = 'izban',
-  metro, railDay;
+  metro, railDay, calendarValid=true;
 
 function switchLine(next) {
   buses.cancel();
@@ -831,8 +807,8 @@ async function refreshBuses() {
   nextReport = Date.now()+30000;
   const timeout = setTimeout(() => controller.abort(),25000);
   try {
-    const result = await busReports(busPlan,controller.signal,() => clockMs(izmirTime.format(new Date())),requestBus);
-    if (controller !== busController || !isBus() || document.hidden) return;
+    const result = await busReports(busPlan,controller.signal,nowMs,requestBus);
+    if (controller !== busController || !isBus() || document.hidden || railDay!==today()) return;
     reports = result;
     drawSchedule();
   } finally {
@@ -1024,7 +1000,7 @@ async function init() {
       if (!lines.izban.stations.every(s => updated.some(u => u.id === s.id))) return;
       lines.izban.stations = updated;
       networks.register('izban',updated);
-      if (mode !== 'izban') return;
+      if (mode !== 'izban' || nearby?.active) return;
       const values = [$('#from').value, $('#to').value];
       stations = updated;
       fillSelects();
@@ -1041,7 +1017,7 @@ async function init() {
       stationsDue = Date.now() + 15 * 60 * 1000;
       refreshStations();
     }
-    if (railDay !== today() || (isFerry() && ferryDay !== ferryDate())) loadSchedule();
+    if (railDay !== today() || (mode==='izban' && Date.now()>=izbanRefresh)) loadSchedule();
     else if (isBus() && !stopBoard.visible) {
       if (busPlan?.pattern.cuts && Date.now() >= nextReport) refreshBuses();
       if (busPlan) drawSchedule();

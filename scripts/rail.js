@@ -1,10 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { interpolate } from './track.js';
 
-const localDate = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Europe/Istanbul'
-});
-export const today = () => localDate.format(new Date());
 const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 export function* serviceDays(feed, date) {

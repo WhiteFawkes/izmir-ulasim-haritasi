@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { today, serviceDays, position } from './rail.js';
+import { serviceDays } from './rail.js';
 import { getTrack } from './track.js';
 
 // GTFS service days may extend past midnight. Keep offsets in seconds until display.
@@ -73,8 +73,6 @@ export function createMetro(feed, features) {
     calendar:feed.calendar, exceptions:feed.exceptions,
     stations,
     departures,
-    position,
-    today,
     hasMismatch
   };
 }

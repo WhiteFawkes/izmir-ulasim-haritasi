@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { locateDevice } from './locations.js?v=8';
-import { fetchArrivals } from './stop-board.js?v=6';
-import { walkingLabel, walkingService } from './walking.js?v=8';
+import { locateDevice } from './locations.js?v=9';
+import { arrivalQueue } from './arrival-queue.js';
+import { maxConnectionGap } from './walking-limits.js';
+import { walkingLabel, walkingService } from './walking.js?v=9';
 
-import { departures, directions, departureLabel, nowMs, journeyOption } from './near-departures.js?v=8';
-import { boarding, clockLabel, accessMinutes, locationIssue, rankOptions, transferOptions } from './advice.js';
-import { today } from './rail.js';
-import { invalidFeed, scheduleAvailable } from './reliability.js';
+import { departures, directions, departureLabel, journeyOption } from './near-departures.js?v=9';
+import { boarding, clockLabel, accessMinutes, locationIssue, rankOptions, transferOptions } from './advice.js?v=9';
+import { today, nowMs } from './clock.js';
+import { invalidFeed, scheduleAvailable } from './reliability.js?v=9';
 
 const modes={
   izban:['İZBAN','#0965df','izban-train'],metro:['Metro','#cf2544','metro-train'],
@@ -15,59 +16,7 @@ const modes={
 };
 const hint = card => card.stop.mode==='eshot' ? 'Yaklaşan otobüsler için dokunun' : 'Seferler için dokunun';
 
-// Keep only one lookup in flight. A newly opened card gets the next slot.
-export function arrivalQueue(request,display) {
-  const cache = new Map();
-  let codes = [], timer, current;
-  function cancel() {
-    clearTimeout(timer);
-    current?.abort();
-    current = null;
-  }
-  async function run() {
-    if (current || !codes.length) return;
-    clearTimeout(timer);
-    const code = codes.find(id => !(cache.get(id)?.until > Date.now()));
-    if (code === undefined) {
-      timer = setTimeout(run,Math.max(0,Math.min(...codes.map(id => cache.get(id).until))-Date.now()));
-      return;
-    }
-    const controller = current = new AbortController();
-    const timeout = setTimeout(() => controller.abort(),24000);
-    let rows;
-    try {
-      rows = await fetchArrivals(code,controller.signal,request);
-    } catch {
-      rows = null;
-    } finally {
-      clearTimeout(timeout);
-    }
-    if (controller !== current) return;
-    current = null;
-    const time = Date.now();
-    const entry = {rows,time,until:time+(rows ? 30000 : 60000)};
-    cache.set(code,entry);
-    if (codes.includes(code)) display(code,entry);
-    run();
-  }
-  return {
-    watch(list) {
-      codes = [...new Set(list)];
-      for (const code of codes) {
-        const entry = cache.get(code);
-        if (entry?.until > Date.now()) display(code,entry);
-      }
-      run();
-    },
-    stop(clear = false) {
-      cancel();
-      codes = [];
-      if (clear) cache.clear();
-    }
-  };
-}
-
-export function createNearby(map,bounds,networks,request,onExit,{buses,openStation,ready,context}) {
+export function createNearby(map,bounds,networks,request,onExit,{buses,openStation,cityPlaces,ready,context}) {
   const $ = selector => document.querySelector(selector);
   const main = $('main'), panel = $('#near-panel'), list = $('#near-list'), info = $('#near-info');
   const manual = $('#near-manual'), head = $('#near-head');
@@ -83,7 +32,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
   let walkingRequest, ranked = false, originalInfo, airOrder = [], overview, entrancePin;
 
   const order=$('#near-order');
-  let smart=false, sortVersion=0, sortedOnce=false, walkingInfo='', location={};
+  let smart=false, sortVersion=0, sortedOnce=false, restoreOrder=false, walkingInfo='', location={};
 
   function clearPath() {
     list.querySelector('.transfers')?.remove();
@@ -101,6 +50,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     clearPath();
     resetOrder();
     order.hidden=true;
+    restoreOrder=false;
     ranked = false;
     overview = null;
     routes.clear();
@@ -133,7 +83,10 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     if (overview) map.setView(overview.center,overview.zoom,{animate:false});
     overview = null;
     if (smart) sortJourney();
-    else watch();
+    else if (ranked && restoreOrder) {
+      restoreOrder=false;
+      reorder([...routes.values()]);
+    } else watch();
     const card = cards.get(selected);
     if (card) {
       card.button.setAttribute('aria-expanded','false');
@@ -161,7 +114,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
       .setLatLng(top).setContent(walkingLabel(route)).addTo(path);
   }
   async function showTransfers(card,route) {
-    if (route.stopGap>25 || route.nodeId==null) return;
+    if (route.stopGap>maxConnectionGap || route.nodeId==null) return;
     const [lat,lng]=route.points.at(-1);
     const current=walkingRequest=new AbortController();
     const timeout=setTimeout(()=>current.abort(),15000);
@@ -226,7 +179,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
   async function compareWalks() {
     const current = walkingRequest = new AbortController();
     const timeout = setTimeout(() => current.abort(),20000);
-    info.textContent = 'Yürüyüş süreleri cihazınızda hesaplanıyor…';
+    info.textContent = 'Rotalar hesaplanıyor…';
     walkMode.textContent = 'Vazgeç';
     try {
       const results = await walking.compare(origin,airOrder,current.signal);
@@ -242,7 +195,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
       walkMode.textContent = 'Kuş uçuşu';
       resetOrder();
       offerOrder();
-      walkingInfo = info.textContent = locationIssue(location) || 'Yürüyüş süresine göre · '+results.length+'/'+airOrder.length+' durak. Rota için durağa dokunun.';
+      walkingInfo = info.textContent = locationIssue(location) || 'Yürüyüş süresi · '+results.length+'/'+airOrder.length+' durak';
       reorder(results);
     } catch {
       if (walkingRequest !== current) return;
@@ -265,6 +218,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
   function size(value) {
     main.dataset.nearSize = value;
     map.invalidateSize({pan:false});
+    $('#near-size').setAttribute('aria-label',value==='large' ? 'Paneli küçült' : 'Paneli büyüt');
     if (value === 'small') list.scrollTop = 0;
   }
   function reset() {
@@ -276,6 +230,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     clearTimeout(refreshTimer);
     layer.clearLayers();
     surroundingPins.clearLayers();
+    if (cards.size) cityPlaces.setStations([]);
     cards.clear();
     list.replaceChildren();
     origin = selected = accuracy = null;
@@ -361,7 +316,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
       ((detail.hidden && card.preview) || selected===stop.key);
     try {
       const date=today();
-      const rows=await departures(stop,context());
+      const rows=await departures(stop,context(),nowMs(),date);
       if (date!==today()) throw Error(invalidFeed);
       if (!current()) return;
       const at=nowMs(), upcoming=rows.filter(item=>item.depart>=at);
@@ -401,15 +356,18 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
       card.section.classList.remove('suggested');
       card.until=0;
       card.loading=null;
-      if (card.stop.mode!=='eshot') card.arrivals.textContent=hint(card);
-      for (const link of card.links.children) link.hidden=false;
+      if (card.stop.mode!=='eshot') {
+        card.arrivals.textContent=hint(card);
+        for (const link of card.links.children) link.hidden=false;
+      }
       card.planned.replaceChildren();
     }
   }
 
   function offerOrder() {
     const ctx=context();
-    const available=[...cards.values()].some(c=>routes.has(c.stop.key) && journeyOption(c.stop,ctx));
+    const available=[...routes.values()].some(route=>Math.max(route.stopGap,route.originGap)<=maxConnectionGap &&
+      journeyOption(cards.get(route.code).stop,ctx));
     order.hidden=!available || !!locationIssue(location) || !scheduleAvailable(ctx.mode,ctx);
     if (!order.hidden) {
       const label=ctx.mode==='eshot' ? ctx.busPlan.number+' · '+ctx.to.name : ctx.to.name;
@@ -421,18 +379,22 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     clearTimeout(refreshTimer);
     const version=++sortVersion, ctx=context(), date=today();
     const inDetail=!detail.hidden;
-    if (!scheduleAvailable(ctx.mode,ctx,date) || (ctx.mode==='eshot' && !ctx.busPlan)) {
+    const issue=locationIssue(location);
+    if (issue || !scheduleAvailable(ctx.mode,ctx,date) || (ctx.mode==='eshot' && !ctx.busPlan)) {
       resetOrder();
       order.hidden=true;
-      info.textContent='Tarife değişti. Hattı yeniden açın.';
-      if (inDetail) watch();
-      else reorder([...routes.values()]);
+      info.textContent=issue || 'Tarife değişti. Hattı yeniden açın.';
+      if (inDetail) {
+        restoreOrder=true;
+        watch();
+      } else reorder([...routes.values()]);
       return;
     }
     const candidates=[];
     for (const route of routes.values()) {
       const card=cards.get(route.code);
       if (inDetail && selected!==route.code) continue;
+      if (Math.max(route.stopGap,route.originGap)>maxConnectionGap) continue;
       const choice=journeyOption(card.stop,ctx);
       if (choice) candidates.push({card,route,choice});
     }
@@ -521,6 +483,11 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     selected = code;
     const card = cards.get(code);
     card.button.setAttribute('aria-expanded',String(!initial));
+    if (!initial && card.stop.mode==='eshot' && !card.links.hasChildNodes()) {
+      const lines=locations.linesByStop.get(card.stop.code) ?? [];
+      if (lines.length) card.links.append('Hatlar ');
+      for (const line of lines) card.links.append(button(line,()=>buses.openLine(line,card.stop.code)));
+    }
     if (old && old !== card && !old.preview) {
       if (!smart) old.planned.replaceChildren();
       old.arrivals.textContent = hint(old);
@@ -549,6 +516,8 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     const card = cards.get('eshot/'+code);
     if (!card) return;
     const container = card.arrivals;
+    if (card.displayTime===time && container.childElementCount) return;
+    card.displayTime=time;
     container.replaceChildren();
     if (!rows?.length) container.textContent = rows ? 'Yaklaşan araç bildirilmedi.' : 'Durak verisi alınamadı. Tekrar denenecek.';
     for (const bus of rows ?? []) {
@@ -596,11 +565,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     const arrivals = document.createElement('div');
     arrivals.textContent = cards.size < 3 ? 'Seferler sorgulanıyor…' : hint({stop});
     const links = document.createElement('footer');
-    if (mode==='eshot') {
-      const lines = locations.linesByStop.get(stop.code) ?? [];
-      if (lines.length) links.append('Hatlar ');
-      for (const number of lines) links.append(button(number,() => buses.openLine(number,stop.code)));
-    } else {
+    if (mode!=='eshot') {
       const choices=directions(stop,context());
       if (mode==='izdeniz') links.append(button('İskeleden seferler',()=>openStation(stop,{})));
       for (const choice of choices) links.append(button(choice.title,()=>openStation(stop,choice)));
@@ -638,6 +603,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
       (precision ? ' · Konum ±'+Math.round(precision)+' m' : ' · Seçilen nokta');
     if (missing.length) info.textContent=(stops.length ? info.textContent+' · ' : '')+missing.join(', ')+' yüklenemedi.';
     for (const stop of stops) add(stop);
+    cityPlaces.setStations([...cards.values()].map(card=>card.pin));
     airOrder = stops.map(stop => stop.key);
     originalInfo = info.textContent;
     walkMode.hidden = !stops.length;
@@ -676,6 +642,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
   manual.onclick = () => pick();
   map.on('click',event => { if (picking) search(event.latlng); });
   for (const option of document.querySelectorAll('#near-radius button')) option.onclick = () => {
+    if (radius===Number(option.value)) return;
     radius = Number(option.value);
     for (const el of option.parentElement.children) el.setAttribute('aria-pressed',String(el === option));
     if (origin) search(origin,accuracy,ranked || !!walkingRequest,location.measured);
@@ -683,11 +650,12 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
   const sizes = ['small','mid','large'];
   $('#near-size').onclick = () => size(sizes[(sizes.indexOf(main.dataset.nearSize)+1)%3]);
   head.onpointerdown = event => {
-    if (event.target.closest('button')) return;
+    if (event.target.closest('button') || !event.isPrimary) return;
     startY = event.clientY;
     head.setPointerCapture(event.pointerId);
   };
   head.onpointerup = event => {
+    if (!event.isPrimary) return;
     if (Math.abs(event.clientY-startY)>24) {
       const next = sizes.indexOf(main.dataset.nearSize)+Math.sign(startY-event.clientY);
       size(sizes[Math.max(0,Math.min(2,next))]);

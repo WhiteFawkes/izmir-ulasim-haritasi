@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 // Same centimetre grid and direction bits as tools/update_walking.py.
 const FORWARD = 1, BACKWARD = 2, SLOW = 4, STAIRS = 8, CROSSING = 16, GRADE = 32;
-const speed = 1.25, limit = 2000; // 4.5 km/h, up to 2.5 km on level streets
-const reach = speed*limit*100 + 4000;
+import { walkingSpeed as speed, maxWalkSeconds } from './walking-limits.js';
+const reachFor = seconds => speed*seconds*100 + 4000;
 const project = ({lat,lng}) => [(lng-27)*8716000,(lat-38.5)*11119500];
 const coordinates = ({x,y}) => [38.5+y/11119500,27+x/8716000];
 
-export function tilesFor(index,origin) {
+export function tilesFor(index,origin,seconds=maxWalkSeconds) {
+  const reach=reachFor(seconds);
   const [x,y] = project(origin);
   const files = [];
   for (let i=Math.floor((x-reach)/index.size); i<=Math.floor((x+reach)/index.size); i++) {
@@ -25,7 +26,7 @@ function addEdge(a,b,flags) {
   if (flags & BACKWARD) b.edges.push({to:a,length,time:length/pace,flags});
 }
 
-function graph(tiles,origin) {
+function graph(tiles,origin,reach) {
   const nodes = new Map();
   function node(id,x,y) {
     if (!nodes.has(id)) nodes.set(id,{id,x,y,edges:[],time:Infinity});
@@ -43,6 +44,8 @@ function graph(tiles,origin) {
       // Seam segments may be repeated. Never join different IDs at a crossing.
       if ((flags & FORWARD ? a.edges : b.edges).some(e => e.to === (flags & FORWARD ? b : a) && e.flags === flags)) continue;
       addEdge(a,b,flags);
+      if (origin.nodeId!=null || Math.min(ax,bx)>x+4000 || Math.max(ax,bx)<x-4000 ||
+          Math.min(ay,by)>y+4000 || Math.max(ay,by)<y-4000) continue;
       const dx=bx-ax, dy=by-ay;
       const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy || 1)));
       const px=ax+t*dx, py=ay+t*dy, gap=Math.hypot(x-px,y-py);
@@ -94,8 +97,8 @@ function pop(heap) {
 }
 
 // One bounded Dijkstra search for every candidate, including shared platform nodes.
-export function routeStops(index,tiles,origin,codes) {
-  const net=graph(tiles,origin);
+export function routeStops(index,tiles,origin,codes,limit=maxWalkSeconds) {
+  const net=graph(tiles,origin,reachFor(limit));
   if (!net) return [];
   const targets = new Map(), remaining = new Set();
   for (const code of codes) {

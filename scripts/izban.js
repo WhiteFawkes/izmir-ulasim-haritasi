@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { sharedRequests } from './requests.js';
-import { today } from './rail.js';
+import { today, clockMs, DAY } from './clock.js';
 const BASE = 'https://openapi.izmir.bel.tr/api/izban';
 const FALLBACK = [
   [1, 'Aliağa', 38, 38.7889, 26.9669],
@@ -62,13 +62,6 @@ export async function fetchStations() {
     lat: Number(s.Enlem),
     lon: Number(s.Boylam)
   })).filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)).sort((a, b) => b.order - a.order)
-}
-
-export const DAY = 86400000;
-
-export function clockMs(value) {
-  const [hour, minute, second = 0] = value.split(':').map(Number);
-  return (hour * 3600 + minute * 60 + second) * 1000;
 }
 
 export function dailySchedule(rows) {

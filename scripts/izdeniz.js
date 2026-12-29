@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { sharedRequests } from './requests.js';
-import { DAY, clockMs } from './izban.js?v=8';
+import { DAY, clockMs } from './clock.js';
 import { getTrack, interpolate } from './track.js';
 
 const base = 'https://openapi.izmir.bel.tr/api/izdeniz/';
@@ -19,8 +19,6 @@ const landings = [
   [12,'Güzelbahçe',38.3798674,26.8935362],
   [13,'Mordoğan',38.5179517,26.6275591]
 ];
-const localDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Istanbul'});
-export const ferryDate = () => localDate.format(new Date());
 
 async function fetchJson(path) {
   for (let attempt = 0; ; attempt++) {
@@ -102,8 +100,14 @@ export async function pierDepartures(id,ports,date,at,read=request,destination) 
   const trips=[];
   for (const offset of [0,1]) {
     const weekday=(day-1+offset)%7+1;
-    const board = await read('iskelesefersaatleri/'+id+'/'+weekday);
-    if (!Array.isArray(board?.seferler)) throw Error('Invalid pier board');
+    let board;
+    try {
+      board = await read('iskelesefersaatleri/'+id+'/'+weekday);
+      if (!Array.isArray(board?.seferler)) throw Error('Invalid pier board');
+    } catch (error) {
+      if (trips.length) break;
+      throw error;
+    }
     const cancelled = new Set();
     const rows = new Map();
     for (const entry of board.seferler) {
@@ -120,7 +124,8 @@ export async function pierDepartures(id,ports,date,at,read=request,destination) 
       else rows.set(key,{to,car,depart:start+offset*DAY,title:port.name+(car ? ' · Arabalı' : '')});
     }
     for (const [key,row] of rows) if (!cancelled.has(key)) trips.push(row);
-    if (trips.length) break;
+    // Near midnight the next reachable sailing may be on tomorrow's board.
+    if (trips.length && at < DAY-90*60000) break;
   }
   return trips.sort((a,b)=>a.depart-b.depart);
 }

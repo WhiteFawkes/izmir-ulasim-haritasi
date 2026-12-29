@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setImmediate as flush } from 'node:timers/promises';
 import { stopIndex, busLocations } from '../scripts/locations.js';
-import { arrivalQueue } from '../scripts/nearby.js';
+import { arrivalQueue } from '../scripts/arrival-queue.js';
 
 const locations = JSON.parse(readFileSync(new URL('../data/eshot/locations.json',import.meta.url)));
 const nearbyStops = (rows,origin,radius) => stopIndex('eshot',busLocations(rows)).nearby(origin,radius);
@@ -77,4 +77,17 @@ test('Successful lookups refresh after 30 seconds and closing clears cached stop
   queue.stop(true);
   queue.watch([1]);
   assert.equal(calls,3);
+});
+
+test('leaving a stop cancels its outstanding lookup and ignores a late response', async t=>{
+  const pending=[], shown=[];
+  const queue=arrivalQueue((url,{signal})=>new Promise(resolve=>pending.push({signal,resolve})),
+    code=>shown.push(code));
+  t.after(()=>queue.stop(true));
+  queue.watch([1]);
+  queue.watch([2]);
+  assert.equal(pending[0].signal.aborted,true);
+  for (const request of pending) request.resolve(Response.json([]));
+  await flush();
+  assert.deepEqual(shown,[2]);
 });

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { loadData } from './data.js?v=6';
+import { loadData } from './data.js?v=9';
 
 const titles = {izban:'İZBAN',metro:'Metro',izdeniz:'İZDENİZ',tramvay:'Tramvay',eshot:'ESHOT'};
 const rad = Math.PI/180;

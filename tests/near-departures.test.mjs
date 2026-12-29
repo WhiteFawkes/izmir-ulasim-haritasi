@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { departures, directions, departureLabel } from '../scripts/near-departures.js';
 import { createTram } from '../scripts/tramvay.js';
 import { createMetro } from '../scripts/metro.js';
-import { clockMs, DAY, localStations } from '../scripts/izban.js?v=6';
+import { clockMs, DAY } from '../scripts/clock.js';
+import { localStations } from '../scripts/izban.js';
 
 const data=name=>JSON.parse(readFileSync(new URL('../data/'+name,import.meta.url)));
 const metro=createMetro(data('metro-schedule.json'),data('metro-track.geojson').features);

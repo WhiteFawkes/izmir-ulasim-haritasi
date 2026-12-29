@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { serviceDays, today } from './rail.js';
+import { today, DAY } from './clock.js';
+import { serviceDays } from './rail.js';
 
 export const invalidFeed = 'Bugün için geçerli tarife yok. Yetişme tahmini yapılamıyor.';
 
@@ -21,4 +22,10 @@ export function feedFor(mode,{metro,lines,trams}) {
 
 export function scheduleAvailable(mode,context,date=today()) {
   return ['izban','izdeniz'].includes(mode) || calendarStatus(feedFor(mode,context),date)==='valid';
+}
+
+// GTFS builders already filter each service day. In a calendar gap keep only
+// services continuing past midnight, never tomorrow's departures.
+export function coveredTrips(trips,valid) {
+  return valid ? trips : trips.filter(t=>t.depart<DAY && t.arrive>=0);
 }
