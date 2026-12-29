@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { timetable } from './izban.js?v=9';
-import { pierDepartures } from './izdeniz.js?v=9';
+import { timetable } from './izban.js?v=12';
+import { pierDepartures } from './izdeniz.js?v=12';
 import { planTram } from './tramvay.js?v=9';
 import { today, nowMs, DAY } from './clock.js';
 

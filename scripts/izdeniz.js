@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { sharedRequests } from './requests.js';
+import { scheduleReader } from './saved-schedules.js';
 import { DAY, clockMs } from './clock.js';
 import { getTrack, interpolate } from './track.js';
 
 const base = 'https://openapi.izmir.bel.tr/api/izdeniz/';
-const request = sharedRequests(fetchJson,120000,128);
+const request = scheduleReader('izdeniz',fetchJson,120000,128);
 // Keep pier selection usable even if the separate route layer is unavailable.
 const landings = [
   [1,'Konak',38.4187814,27.1251343],
@@ -49,7 +49,7 @@ export function piers(features = [], remote) {
 }
 
 export async function activePiers(features) {
-  const remote = await request('iskeleler');
+  const remote = await fetchJson('iskeleler');
   if (!Array.isArray(remote) || !remote.length) throw Error('Invalid pier list');
   return piers(features, remote);
 }

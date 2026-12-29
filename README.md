@@ -9,6 +9,23 @@
 
 **Tren konumları tahminidir.** İZBAN için uygulama, önceki istasyonlardan gelen seferlerin varış saatlerini seçilen istasyonun kalkış saatleriyle eşleştirir. Ortak bir tren kimliği olmadığı için aynı saate denk gelen farklı seferler karışabilir. Henüz hareket etmemiş veya eşleştirilememiş trenler listede kalır, haritada gösterilmez. Konum hesabı tarife noktaları arasında sabit hız varsayar. Gecikmeler ve iptaller hesaba katılmaz.
 
+## Ana ekrana ekleme ve çevrimdışı kullanım
+
+[İzmir Ulaşım Haritası’nı açın](https://whitefawkes.github.io/izmir-ulasim-haritasi/). Telefonda **Seferler** panelini genişletin. Panelin sonundaki **Ana ekrana ekle** düğmesi kurulum seçeneklerini ve çevrimdışı hazırlık durumunu gösterir. Kurduktan sonra uygulamayı ilk kez internet bağlantısıyla açın.
+
+- iPhone’da Safari’nin **Paylaş → Ana Ekrana Ekle** seçeneğini kullanın. Görünüyorsa **Web Uygulaması Olarak Aç** seçeneğini etkinleştirin. [Apple Destek](https://support.apple.com/tr-tr/guide/iphone/iphea86e5236/ios)
+- Android’de uygulama içindeki yükleme düğmesini veya Chrome menüsündeki yükleme seçeneğini kullanın. [Chrome Yardım](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=tr)
+
+| İçerik | Bağlantı kesildiğinde |
+| --- | --- |
+| Temel harita, raylı hatlar ve iskeleler | İlk başarılı hazırlıktan sonra harita açılır. |
+| Metro, Tramvay ve ESHOT | Yerel takvim geçerliyse sefer saatleri gösterilir. Hat çizimi kayıtlı olmayan otobüslerde duraklar ve saatler kullanılabilir. |
+| İZBAN ve İZDENİZ | Yalnızca İzmir saatiyle aynı gün alınmış tarife kayıtları okunur. Sonradan duyurulan değişiklikler ve iptaller görünmeyebilir. |
+| Sokak ayrıntıları, otobüs çizimleri ve yürüyüş yolları | Önceden yüklenmiş parçalarla sınırlıdır. Eksik yaya ağı yolculuk planlamasını engelleyebilir. |
+| Canlı otobüsler ve durağa yaklaşan araçlar | İnternet gerekir. Bu veriler çevrimdışı kullanım için kaydedilmez. |
+
+Tarife önbelleği en fazla 80 yanıt tutar. Önceki günün kayıtları yeni bir tarife yazıldığında temizlenir. Hat, sokak ve yürüyüş önbellekleri sırasıyla 40, 64 ve 16 dosyayla sınırlıdır. Tarayıcı depolama alanı gerektiğinde kayıtları silebilir. Bir güzergâhı favorilere eklemek tarifenin kalıcı olarak tutulacağını garanti etmez.
+
 ## Birleşik yolculuk planlayıcı
 
 Haritadaki **Nereye?** düğmesine dokunun. Durak adı, ESHOT durak kodu, iskele veya Saat Kulesi gibi bir yer arayın. Başlangıç **Konumum** olarak gelir. Konum izni vermeden planlamak için önce **Nereden** alanından bir durak seçin. Her iki alan için de **Haritadan seç** kullanılabilir.
@@ -149,6 +166,12 @@ python -m http.server 8011 --bind 127.0.0.1
 ```
 
 [Haritayı tarayıcıda açın](http://127.0.0.1:8011/). Sayfayı doğrudan dosya olarak açmak GeoJSON verilerinin yüklenmesini engelleyebilir. Leaflet 1.9.4 siteyle birlikte sunulur. Belediye servislerinden güncel sefer ve araç bilgisi almak için internet bağlantısı gerekir.
+
+### Çevrimdışı sürümü güncelleme
+
+Service worker için HTTPS veya aynı cihazda localhost gerekir. Yerel ağdaki düz HTTP adreslerinde çevrimiçi harita kullanılabilir. Uygulama kodu, simge, harita veya tarife değişikliğinden sonra proje kökünde `node tools/build_pwa.mjs` çalıştırın ve üretilen `offline-files.js` dosyasını değişikliklerle birlikte yayımlayın. `node --test tests/pwa.test.mjs` listeyi ve sürüm kimliğini denetler.
+
+Yeni sürümün temel dosyaları birlikte indirilir. İndirme tamamlanamazsa mevcut sürüm korunur. Açık harita sekmeleri ve uygulama pencereleri kapandıktan sonra yeni sürüm etkinleşir. Güncelleme favorileri silmez.
 
 ## Konum ve veri paylaşımı
 

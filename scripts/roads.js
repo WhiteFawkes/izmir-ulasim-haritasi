@@ -77,6 +77,7 @@ export function streetLayer(ctx,notify) {
   }
 
   function unavailable() {
+    if (!navigator.onLine) return;
     if (!notified) notify('Bazı sokaklar yüklenemedi. Ana yollar gösteriliyor.');
     notified = true;
   }
@@ -98,6 +99,7 @@ export function streetLayer(ctx,notify) {
   }
 
   document.addEventListener('visibilitychange',pump);
+  window.addEventListener('online',render);
   loadData('roads/index.json').then(data => {
     index = {...data,tiles:new Set(data.tiles)};
     render();

@@ -3,12 +3,22 @@ import { busSearch, createBus } from './eshot.js';
 import { loadData } from './data.js?v=9';
 import { sharedRequests } from './requests.js';
 
+// Reuse the compact planner index when a line's detailed geometry has never been visited.
+export function scheduledBus(number,index,locations,journeys,connections) {
+  const [,title,codes]=index.lines.find(([id])=>String(id)===number);
+  const stops={};
+  for (const id of codes) stops[id]=[index.names[id],...locations.get(id)];
+  const patterns=journeys.filter(p=>String(p.number)===number);
+  const line=createBus({number,title,stops,patterns},index,connections);
+  return {...line,scheduleOnly:true};
+}
+
 export function busPicker(connections, select, notify) {
   const dialog = document.querySelector('#bus-picker');
   const input = dialog.querySelector('input');
   const results = dialog.querySelector('.bus-results');
   const trigger = document.querySelector('#bus-line');
-  let index, search, version = 0;
+  let index, search, version = 0, locations, journeys;
 
   function render() {
     const matches = search(input.value);
@@ -41,7 +51,14 @@ export function busPicker(connections, select, notify) {
   async function getLine(number) {
     index ??= await loadData('eshot/index.json');
     if (!index.lines.some(([id])=>String(id)===String(number))) return null;
-    const line=await readLine(String(number));
+    let line;
+    try {
+      line=await readLine(String(number));
+    } catch {
+      locations ??= new Map((await loadData('eshot/locations.json')).map(([id,y,x])=>[id,[y,x]]));
+      journeys ??= await loadData('journeys.json');
+      line=scheduledBus(String(number),index,locations,journeys,connections());
+    }
     // Keep the active selection out of the shared timetable cache.
     return {...line,selection:[...line.selection]};
   }

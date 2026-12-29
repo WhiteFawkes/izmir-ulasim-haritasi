@@ -566,3 +566,24 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
  .planning #planner{width:46%;height:100%;border-radius:0 20px 20px 0}
  .planning .zoom{bottom:12px}
 }
+
+#install-open[hidden],#install [hidden],#offline[hidden]{display:none}
+#install-open{width:100%;min-height:50px;margin-top:12px;font-size:14px;font-weight:650;color:#085dc5;border-radius:15px;background:#eef5ff;gap:10px}
+#install{width:min(380px,92vw);padding:22px 24px 24px;border:0;border-radius:26px;color:var(--ink);box-shadow:var(--shadow)}
+#install::backdrop{background:#12233855;backdrop-filter:blur(5px)}
+#install form{float:right}
+#install button{color:#075ecb;min-height:44px;font-weight:600;font-size:15px}
+#install h2{font-size:21px;margin:10px 0}
+#install p{font-size:14px;line-height:1.5;color:var(--gray);margin-top:12px}
+#install #install-status{color:#066c53;background:#eef8f5;border-radius:12px;padding:10px 12px;font-size:13px}
+#install #install-now{display:flex;width:100%;margin-top:18px;border-radius:14px;color:white;background:#0965df}
+#install #install-now[hidden]{display:none}
+.eshot.schedule-only :is(.tools,.legend){display:none}
+#offline{position:absolute;left:var(--inset);bottom:104px;background:#172e49eb;color:white;border-radius:12px;padding:7px 11px;font-size:12px;font-weight:550;pointer-events:none}
+.planning #offline,.nearby #offline{top:var(--edge);bottom:auto}
+@media(max-width:760px),(max-height:500px) and (max-width:1000px){
+ main:not(.details) #install-open{display:none}
+ #offline{left:calc(10px + env(safe-area-inset-left));bottom:calc(var(--sheet) + 76px)}
+ .planning #offline,.nearby #offline{top:var(--top)}
+ .details #offline{top:calc(var(--top) + 53px);bottom:auto}
+}

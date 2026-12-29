@@ -147,7 +147,7 @@ export function createFavorites({current,context,activate}) {
     edit.textContent=editing ? 'Bitti' : 'Düzenle';
     close.textContent=editing ? 'Vazgeç' : 'Kapat';
     note.textContent=editing ? 'Değişiklikleri kaydetmek için Bitti’ye dokunun.' :
-      routes.length ? 'Sıradaki kalkışlar · Tarife tahmini' :
+      routes.length ? (navigator.onLine ? 'Sıradaki kalkışlar · Tarife tahmini' : 'Çevrimdışı · Kayıtlı tarifeler') :
       add.hidden ? 'Kaydetmek için geçerli bir güzergâh seçin.' : 'Favorileriniz bu tarayıcıda saklanır.';
     list.replaceChildren(...routes.map(editing ? editor : journey));
     refresh();
@@ -181,6 +181,9 @@ export function createFavorites({current,context,activate}) {
     render();
   };
   dialog.onclose=()=>{ stop(); editing=false; };
+  const connection=()=>{ if (dialog.open && !editing) render(); };
+  window.addEventListener('online',connection);
+  window.addEventListener('offline',connection);
   document.addEventListener('visibilitychange',()=>{
     if (!dialog.open) return;
     if (document.hidden) stop();

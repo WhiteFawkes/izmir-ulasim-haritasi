@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { DAY } from './clock.js';
 import { serviceDays } from './rail.js';
-import { dailySchedule, timetable } from './izban.js?v=9';
-import { sailingTimes } from './izdeniz.js?v=11';
+import { dailySchedule, timetable } from './izban.js?v=12';
+import { sailingTimes } from './izdeniz.js?v=12';
 import { planTram } from './tramvay.js?v=9';
 import { calendarStatus } from './reliability.js?v=9';
 import { accessMinutes, minute } from './advice.js?v=9';

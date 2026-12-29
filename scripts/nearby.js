@@ -465,10 +465,11 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
       if (card.stop.mode==='eshot') {
         if (card.stop.key===selected) busCodes.unshift(card.stop.code);
         else busCodes.push(card.stop.code);
+        if (!navigator.onLine) card.arrivals.textContent='Yaklaşan araçlar için internet gerekiyor.';
         if (!smart) updateBusPlan(card);
       } else if (!smart || !card.planned.hasChildNodes()) updateBoard(card);
     }
-    if (busCodes.length) queue.watch(busCodes);
+    if (navigator.onLine && busCodes.length) queue.watch(busCodes);
     else queue.stop();
     if (smart) refreshTimer=setTimeout(sortJourney,20000);
     else if (ranked || visible.length>busCodes.length) refreshTimer=setTimeout(watch,20000);
@@ -663,6 +664,13 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     startY = undefined;
   };
   head.onpointercancel = () => { startY = undefined; };
+  window.addEventListener('offline',()=>{
+    queue.stop(true);
+    for (const card of cards.values()) if (card.stop.mode==='eshot') {
+      card.arrivals.textContent='Yaklaşan araçlar için internet gerekiyor.';
+    }
+  });
+  window.addEventListener('online',()=>{ if (!panel.hidden) watch(); });
   document.addEventListener('visibilitychange',() => {
     if (panel.hidden) return;
     if (document.hidden) {

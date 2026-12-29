@@ -70,6 +70,11 @@ export function createStopBoard(map, networks, request, onTarget, onToggle) {
   async function update() {
     stopRequests();
     if (!active || document.hidden) return;
+    if (navigator.onLine===false) {
+      message('Yaklaşan otobüsleri görmek için internete bağlan.');
+      $('#stop-time').textContent='';
+      return;
+    }
     const current = controller = new AbortController();
     refresh.disabled = true;
     list.setAttribute('aria-busy','true');
@@ -190,6 +195,8 @@ export function createStopBoard(map, networks, request, onTarget, onToggle) {
     if (stop) onTarget(stop.key);
   };
   refresh.onclick = update;
+  window.addEventListener('offline',update);
+  window.addEventListener('online',update);
   expand.onclick = () => setExpanded(!board.classList.contains('full'));
   $('#stop-close').onclick = close;
   map.on('moveend',render);
