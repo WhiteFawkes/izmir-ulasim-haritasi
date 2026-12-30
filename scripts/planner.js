@@ -3,14 +3,14 @@ import { catalog, journeys, visiblePlans } from './journeys.js?v=15';
 import { planClock, timePicker } from './plan-time.js';
 import { journeyData, permittedPosition } from './stop-search.js';
 import { locateDevice } from './locations.js?v=9';
-import { walkingService } from './walking.js?v=11';
+import { accessWarning, walkingService } from './walking.js?v=16';
+import { journeyGuide, pointName } from './journey-guide.js';
 import { getTrack } from './track.js';
 import { today } from './clock.js';
 import { accessMinutes, minute, locationIssue } from './advice.js?v=13';
 
 const colors={metro:'#cf2544',izban:'#0965df',tramvay:'#ac145b',eshot:'#087952',izdeniz:'#007f86'};
 const device={name:'Konumum',gps:true};
-const pointName=point=>point.mode==='eshot' ? point.name+' · '+point.code : point.name;
 const duration=ms=>Math.ceil(ms/minute)+' dk';
 const node=(tag,text)=>{
   const el=document.createElement(tag);
@@ -44,13 +44,43 @@ export function createPlanner(map,bounds,context,onClose) {
   const fields=[$('plan-from'),$('plan-to')], matches=$('plan-matches'), results=$('plan-results');
   const order=$('plan-order'), actions=$('plan-actions'), gps=$('plan-gps');
   const more=$('plan-more');
-  const walking=walkingService(), layer=L.layerGroup();
+  const layer=L.layerGroup();
+  const walking=walkingService($('plan-stairs'),()=>{
+    showAccess();
+    if (points.every(Boolean) && !picking) plan();
+  });
+  function showAccess() {
+    $('plan-access').hidden=!walking.avoidStairs;
+    $('plan-access').textContent='İşaretli merdivenler dışlanır. '+accessWarning;
+  }
   let active=1,points,plans=[],preference,saved,ctx,search,job,view=0,picking=false,position,chosen;
   let when;
   const clock=ms=>planClock(ms,when.date);
   const picker=timePicker(()=>{
     preference='fast';
     if (points.every(Boolean)) plan();
+  });
+  const guide=journeyGuide({
+    draw(step) {
+      panel.scrollTop=0;
+      map.invalidateSize({pan:false});
+      draw(chosen,step);
+    },
+    exit() {
+      map.invalidateSize({pan:false});
+      render();
+      const start=results.querySelector('.guide-start');
+      start.focus({preventScroll:true});
+      start.scrollIntoView({block:'nearest'});
+    },
+    replan() {
+      picker.reset();
+      preference='fast';
+      points[0]=null;
+      fields[0].value='';
+      map.invalidateSize({pan:false});
+      fields[0].focus();
+    }
   });
   function cancel() {
     job?.abort();
@@ -65,6 +95,7 @@ export function createPlanner(map,bounds,context,onClose) {
   }
   function close() {
     if (panel.hidden) return;
+    guide.reset();
     cancel();
     walking.close();
     layer.remove();
@@ -150,7 +181,7 @@ export function createPlanner(map,bounds,context,onClose) {
   };
   $('plan-close').onclick=close;
   $('plan-go').onclick=plan;
-  panel.onkeydown=e=>{ if (e.key==='Escape') close(); };
+  panel.onkeydown=e=>{ if (e.key==='Escape') guide.active ? guide.leave() : close(); };
   for (const button of order.children) button.onclick=()=>{
     preference=button.value;
     chosen=null;
@@ -162,10 +193,11 @@ export function createPlanner(map,bounds,context,onClose) {
     map.fitBounds(area,{paddingTopLeft:[rect.width<map.getSize().x ? rect.right+45 : 42,55],
       paddingBottomRight:[55,45],maxZoom,animate:false});
   }
-  async function draw(plan) {
+  async function draw(plan,step) {
     const id=++view;
     layer.clearLayers();
-    const area=L.latLngBounds(points);
+    const ends=step ? [step.from,step.to] : points;
+    const area=L.latLngBounds(ends);
     function drawLine(path,color,walk=false) {
       if (path.length<2) return;
       const opts={interactive:false,lineCap:'round',lineJoin:'round'};
@@ -173,22 +205,26 @@ export function createPlanner(map,bounds,context,onClose) {
       L.polyline(path,{...opts,color,weight:6,dashArray:walk ? '1 10' : null}).addTo(layer);
       area.extend(L.latLngBounds(path));
     }
-    const paths=await Promise.all(plan.rides.map(r=>geometry(r,ctx).catch(()=>[])));
+    const rides=step ? step.walk ? [] : [step.ride] : plan.rides;
+    const paths=await Promise.all(rides.map(r=>geometry(r,ctx).catch(()=>[])));
     if (id!==view) return;
-    plan.rides.forEach((r,i)=>{
+    rides.forEach((r,i)=>{
       drawLine(paths[i],colors[r.mode]);
+      if (step) return;
       for (const stop of [r.from,r.to]) {
         area.extend(stop);
         L.circleMarker(stop,{color:colors[r.mode],weight:3,radius:6,fillColor:'#fff',fillOpacity:1})
           .bindTooltip(node('b',stop.name)).addTo(layer);
       }
     });
-    for (const walk of [plan.start,plan.finish,plan.transfer]) drawLine(walk.points,'#344c72',true);
-    for (const [i,p] of points.entries()) {
+    const walks=step ? [step.walk] : [plan.start,plan.finish,plan.transfer];
+    for (const walk of walks) if (walk) drawLine(walk.points,'#344c72',true);
+    for (const [i,p] of ends.entries()) {
       L.circleMarker(p,{color:'#fff',weight:3,radius:9,fillColor:i ? '#182b47' : '#0965df',fillOpacity:1})
-        .bindTooltip(node('b',p.name),{permanent:true,direction:'top',offset:[0,-8]}).addTo(layer);
+        .bindTooltip(node('b',p.name),{permanent:!step || i===(step.kind==='board' ? 0 : 1),
+          direction:'top',offset:[0,-8]}).addTo(layer);
     }
-    fit(area,16);
+    fit(area,step?.walk ? 17 : 16);
     const warning=' Bazı hat çizimleri eksik.';
     status.textContent=status.textContent.replace(warning,'')+(paths.some(path=>!path.length) ? warning : '');
   }
@@ -223,6 +259,13 @@ export function createPlanner(map,bounds,context,onClose) {
       box.append(ride);
     }
     walk(plan.finish,points[1].name);
+    const start=node('button','Yolculuğu başlat');
+    start.className='guide-start';
+    start.onclick=()=>{
+      chosen=plan;
+      guide.start(plan,points,when.date,walking.avoidStairs);
+    };
+    box.append(start);
     if (plan.previous) {
       const earlier=node('details',''), previous=plan.previous;
       earlier.append(node('summary','Bir önceki seçenek · '+clock(previous.at)+' çıkış'));
@@ -237,6 +280,8 @@ export function createPlanner(map,bounds,context,onClose) {
     return box;
   }
   function render(preserve=false) {
+    // Municipal responses can arrive after the passenger starts a local plan.
+    if (guide.active) return;
     for (const button of order.children) button.setAttribute('aria-pressed',String(button.value===preference));
     const list=visiblePlans(plans,preference,chosen);
     const selected=Math.max(0,list.indexOf(chosen));
@@ -361,6 +406,7 @@ export function createPlanner(map,bounds,context,onClose) {
     open() {
       saved={center:map.getCenter(),zoom:map.getZoom()};
       picker.reset();
+      showAccess();
       points=[device,null];
       position=null;
       fields[0].value=device.name;

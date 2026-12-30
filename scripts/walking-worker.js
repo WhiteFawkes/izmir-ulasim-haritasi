@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { tilesFor, routeStops } from './walking-engine.js?v=11';
+import { tilesFor, routeStops } from './walking-engine.js?v=16';
 import { transferSeconds, maxWalkSeconds } from './walking-limits.js';
 import { loadData } from './data.js?v=9';
 

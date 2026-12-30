@@ -546,6 +546,14 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .plan-fields input::placeholder{font-weight:400;font-size:14px;color:var(--gray)}
 #plan-swap{position:absolute;right:7px;top:calc(50% - 20px);width:40px;height:40px;border-radius:50%;color:var(--blue);background:white;box-shadow:0 2px 8px #15335918}
 #plan-actions{display:flex;justify-content:space-between}
+.plan-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.walk-options{display:grid;justify-items:end;flex:none}
+.stairs-toggle{color:var(--gray);font-size:12px;font-weight:600;min-height:40px;gap:6px;border-radius:10px;padding:0 4px}
+.stairs-toggle[hidden]{display:none}
+.stairs-toggle:before{content:'';width:16px;height:16px;border-radius:5px;border:1px solid #8497ae;font-size:13px;line-height:16px}
+.stairs-toggle[aria-pressed=true]{color:#0754ae}
+.stairs-toggle[aria-pressed=true]:before{content:'✓';background:#0965df;border-color:#0965df;color:white}
+#planner #plan-access{margin:0 0 6px;line-height:1.45}
 #plan-when{min-height:44px;color:#075ecb;font-size:14px;font-weight:600;border-radius:12px;padding:0 7px}
 #plan-when svg{width:17px;height:17px}
 #plan-when svg:last-child{width:13px}
@@ -581,13 +589,26 @@ h2{font-size:19px;letter-spacing:-.6px;font-weight:680}
 .plan-steps>div{padding:4px 9px;border-left:3px solid;background:white;border-radius:4px 10px 10px 4px;margin:6px 0}
 .plan-steps>p{padding:4px 0;color:#405672}
 #plan-results .plan-steps button{border:none;min-height:40px;font-size:13px;color:#0754ae;font-weight:550;padding:4px 0}
-#plan-results .plan-steps button:after{content:'↗';font-size:16px}
+#plan-results .plan-steps button:not(.guide-start):after{content:'↗';font-size:16px}
+#planner #journey-guide:not([hidden])~*{display:none}
+#planner:has(#journey-guide:not([hidden])){bottom:auto;max-height:calc(100% - 2 * var(--edge))}
+#guide-count{color:var(--gray);font-size:13px;font-weight:600}
+#guide-current{background:#edf5ff;border-radius:18px;padding:14px;line-height:1.45;overflow-wrap:anywhere}
+#guide-title{font-size:18px;letter-spacing:-.3px;outline:none}
+#guide-detail{font-size:14px;margin-top:4px}
+.guide-actions{display:flex;gap:12px;font-size:14px;font-weight:600;margin-top:12px}
+#guide-back{color:#0754ae;min-height:44px;padding:0 8px}
+#plan-results .plan-steps .guide-start,#guide-next{background:#0965df;color:white;border-radius:13px;justify-content:center;min-height:44px;padding:0 12px;font-size:14px;font-weight:650}
+#guide-next{flex:1}
+#plan-results .plan-steps .guide-start{margin:9px 0 2px}
 @media(max-width:1020px){
  #plan-open{top:calc(var(--edge) + 106px)}
 }
 @media(max-width:760px),(max-height:500px) and (max-width:1000px){
  #plan-open{left:calc(10px + env(safe-area-inset-left));top:auto;bottom:calc(var(--sheet) + 26px);height:44px;font-size:14px}
  main.planning{--sheet:min(54dvh,450px)}
+ main.planning:has(#journey-guide:not([hidden])){--sheet:min(calc(265px + var(--safe)),48dvh)}
+ main.planning #planner:has(#journey-guide:not([hidden])){bottom:0;max-height:100%}
  .planning .zoom{top:auto;bottom:calc(var(--sheet) + 8px)}
  #planner{padding:0 max(14px,env(safe-area-inset-right)) calc(18px + var(--safe)) max(14px,env(safe-area-inset-left))}
  .plan-head{padding:2px 0}

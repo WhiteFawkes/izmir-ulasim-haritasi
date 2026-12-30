@@ -6,7 +6,18 @@ export function walkingLabel({distance,duration}) {
   return '≈ '+time+' · '+Math.round(distance)+' m';
 }
 
-export function walkingService() {
+export const accessWarning='Basamaksız erişim doğrulanamadı. Eğim, kaldırım, asansör ve istasyon içi geçişler bilinmiyor.';
+
+// Shared by Nearby and the planner for the current page only.
+let avoidStairs=false;
+export function walkingService(toggle,onChange) {
+  toggle.onclick=()=>{
+    avoidStairs=!avoidStairs;
+    for (const button of document.querySelectorAll('.stairs-toggle')) {
+      button.setAttribute('aria-pressed',String(avoidStairs));
+    }
+    onChange();
+  };
   let worker;
   function close() {
     worker?.terminate();
@@ -15,7 +26,7 @@ export function walkingService() {
   function compare({lat,lng,nodeId,key,reverse,transfer},codes,signal) {
     return new Promise((resolve,reject) => {
       signal.throwIfAborted();
-      worker ??= new Worker(new URL('./walking-worker.js?v=11',import.meta.url),{type:'module'});
+      worker ??= new Worker(new URL('./walking-worker.js?v=16',import.meta.url),{type:'module'});
       function finish(routes) {
         signal.removeEventListener('abort',abort);
         worker.onmessage = worker.onerror = worker.onmessageerror = null;
@@ -29,8 +40,8 @@ export function walkingService() {
       signal.addEventListener('abort',abort,{once:true});
       worker.onerror = worker.onmessageerror = abort;
       worker.onmessage = event => finish(event.data.routes);
-      worker.postMessage({origin:{lat,lng,nodeId,key,reverse,transfer},codes});
+      worker.postMessage({origin:{lat,lng,nodeId,key,reverse,transfer,avoidStairs},codes});
     });
   }
-  return {compare,close};
+  return {compare,close,get avoidStairs() { return avoidStairs; }};
 }

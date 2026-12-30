@@ -256,7 +256,7 @@ async function openNearby() {
   if (!nearby) {
     openingNearby = true;
     try {
-      const { createNearby } = await import('./nearby.js?v=13');
+      const { createNearby } = await import('./nearby.js?v=16');
       nearby = createNearby(map,province,networks,requestBus,exitNearby,{
         buses,openStation,cityPlaces,ready:()=>networksReady,context:()=>{
           const [from,to]=selectRoute();
@@ -296,7 +296,7 @@ $('#plan-open').onclick=async()=>{
   if (openingNearby || exploring()) return;
   openingNearby=true;
   try {
-    const { createPlanner }=await import('./planner.js?v=15');
+    const { createPlanner }=await import('./planner.js?v=16');
     planner ??= createPlanner(map,province,async()=>{
       await networksReady;
       let busStops,index;

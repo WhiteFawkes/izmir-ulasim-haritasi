@@ -127,6 +127,31 @@ test('prefers a quicker level path over shorter stairs', () => {
   assert.equal(b.steps,false);
 });
 
+test('avoiding stairs searches for a longer detour in both directions and at transfers',()=>{
+  const stairs=[1,0,0,2,1200,0,11];
+  const detour=[1,0,0,3,0,3600,3,3,0,3600,2,1200,0,3];
+  const accessible={...origin,avoidStairs:true};
+  assert.equal(search([stairs,detour]).find(r=>r.code==='b').steps,true);
+  for (const start of [accessible,{...accessible,reverse:true},{...accessible,nodeId:1},
+    {...accessible,key:'eshot/a',transfer:true}]) {
+    const b=search([stairs,detour],start).find(r=>r.code==='b');
+    assert.equal(b.steps,false);
+    assert.ok(b.distance>73 && b.points.length===3);
+    assert.equal(b.points[start.reverse ? 2 : 0][1],origin.lng);
+    assert.deepEqual(search([detour,stairs],start).find(r=>r.code==='b'),b);
+    assert.deepEqual(routeStops(network,[stairs,detour],start,['b'],45),[]);
+  }
+});
+
+test('avoiding stairs rejects isolated steps and never jumps to a parallel street',()=>{
+  const stairs=[1,-500,0,2,500,0,11], street=[3,-500,300,4,500,300,3];
+  const start={...origin,avoidStairs:true};
+  assert.deepEqual(search([stairs,street],start),[]);
+  assert.deepEqual(search([street,stairs],start),[]);
+  assert.deepEqual(search([stairs,street],{...start,key:'eshot/a'}),[]);
+  assert.deepEqual(search([street,stairs],{...start,nodeId:3}).map(r=>r.code),['c','d']);
+});
+
 test('a shorter transfer search preserves all reachable paths within its time budget',()=>{
   const start={lat:38.4182,lng:27.128};
   const [arrival]=routeStops(index,tilesFor(index,start).map(tile),start,['metro/2']);

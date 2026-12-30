@@ -43,17 +43,23 @@ function graph(tiles,origin,reach) {
       if (origin.reverse) flags=(flags & ~3) | ((flags & FORWARD)<<1) | ((flags & BACKWARD)>>1);
       if (Math.min(ax,bx)>x+reach || Math.max(ax,bx)<x-reach ||
           Math.min(ay,by)>y+reach || Math.max(ay,by)<y-reach) continue;
-      const a = node(data[i],ax,ay), b = node(data[i+3],bx,by);
-      // Seam segments may be repeated. Never join different IDs at a crossing.
-      if ((flags & FORWARD ? a.edges : b.edges).some(e => e.to === (flags & FORWARD ? b : a) && e.flags === flags)) continue;
-      addEdge(a,b,flags);
+      const excluded=origin.avoidStairs && (flags & STAIRS);
+      if (!excluded) {
+        const a = node(data[i],ax,ay), b = node(data[i+3],bx,by);
+        // Seam segments may be repeated. Never join different IDs at a crossing.
+        if ((flags & FORWARD ? a.edges : b.edges).some(e => e.to === (flags & FORWARD ? b : a) && e.flags === flags)) continue;
+        addEdge(a,b,flags);
+      }
       if (origin.links || origin.nodeId!=null || Math.min(ax,bx)>x+4000 || Math.max(ax,bx)<x-4000 ||
           Math.min(ay,by)>y+4000 || Math.max(ay,by)<y-4000) continue;
       const dx=bx-ax, dy=by-ay;
       const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy || 1)));
       const px=ax+t*dx, py=ay+t*dy, gap=Math.hypot(x-px,y-py);
-      if (gap > (flags & GRADE ? 600 : 4000) || (snap && gap >= snap.gap)) continue;
-      snap={a,b,flags,gap,x:px,y:py,t};
+      // Do not silently snap across a stairway to another street. At a shared
+      // endpoint prefer the non-stair segment, independent of tile order.
+      if (gap > (flags & GRADE ? 600 : 4000) ||
+          (snap && (gap>snap.gap || (gap===snap.gap && (!snap.excluded || excluded))))) continue;
+      snap={a:nodes.get(data[i]),b:nodes.get(data[i+3]),flags,gap,x:px,y:py,t,excluded};
     }
   }
   if (origin.links) {
@@ -65,7 +71,7 @@ function graph(tiles,origin,reach) {
     const start=nodes.get(origin.nodeId);
     return start ? {nodes,start,gap:0} : null;
   }
-  if (!snap) return null;
+  if (!snap || snap.excluded) return null;
   const {a,b,t,flags} = snap;
   // A start on a one-way segment may only leave in the permitted direction.
   const start = t === 0 ? a : t === 1 ? b : {...snap,edges:[]};

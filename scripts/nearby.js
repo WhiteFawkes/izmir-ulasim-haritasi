@@ -2,7 +2,7 @@
 import { locateDevice } from './locations.js?v=9';
 import { arrivalQueue } from './arrival-queue.js';
 import { maxConnectionGap } from './walking-limits.js';
-import { walkingLabel, walkingService } from './walking.js?v=9';
+import { accessWarning, walkingLabel, walkingService } from './walking.js?v=16';
 
 import { departures, directions, departureLabel, journeyOption } from './near-departures.js?v=9';
 import { boarding, clockLabel, accessMinutes, locationIssue, rankOptions, transferOptions } from './advice.js?v=13';
@@ -26,7 +26,12 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
   const queue = arrivalQueue(request,display);
   let filter = 'all', refreshTimer, locations, origin, selected, saved, startY, accuracy, picking;
   let generation = 0, radius = 500;
-  const walking = walkingService();
+  const stairs=$('#near-stairs');
+  const walking = walkingService(stairs,()=>{
+    stopWalking();
+    reorder([]);
+    compareWalks();
+  });
   const walkMode = $('#walk-mode'), detail = $('#walk-detail');
   const path = L.layerGroup(), routes = new Map();
   let walkingRequest, ranked = false, originalInfo, airOrder = [], overview, entrancePin;
@@ -161,7 +166,8 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     if (!route) {
       panel.classList.add('walk-failed');
       $('#walk-time').textContent = 'Rota bulunamadı';
-      note.textContent = 'Yaya bağlantısı doğrulanamadı. Mesafe kuş uçuşudur.';
+      note.textContent = (walking.avoidStairs ? 'Merdivenden kaçınırken rota bulunamadı. ' : 'Yaya bağlantısı doğrulanamadı. ')+
+        'Mesafe kuş uçuşudur.';
       focus(card.stop,16);
       return;
     }
@@ -172,11 +178,12 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     if (route.originGap >= 2) gaps.push('başlangıçta '+Math.round(route.originGap)+' m');
     if (route.stopGap >= 2) gaps.push('durakta '+Math.round(route.stopGap)+' m');
     const access = card.stop.mode==='eshot' ? '' : route.entrance ? 'İstasyon girişine kadar. ' : 'Yakındaki yola kadar. ';
-    note.textContent = access + (route.steps ? 'Merdiven var. ' : '') + (gaps.length ?
+    note.textContent = access + (route.steps ? 'Merdiven var. ' : walking.avoidStairs ? accessWarning+' ' : '') + (gaps.length ?
       'Yola uzaklık süreye dahil değil ('+gaps.join(', ')+').' : 'Süre yol ağı üzerinden tahmin edilir.');
   }
 
   async function compareWalks() {
+    stairs.hidden=false;
     const current = walkingRequest = new AbortController();
     const timeout = setTimeout(() => current.abort(),20000);
     info.textContent = 'Rotalar hesaplanıyor…';
@@ -186,7 +193,8 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
       if (walkingRequest !== current) return;
       if (!results.length) {
         stopWalking();
-        info.textContent = 'Yaya bağlantısı bulunamadı. Kuş uçuşu mesafeler gösteriliyor.';
+        info.textContent = (walking.avoidStairs ? 'Merdivenden kaçınırken rota bulunamadı.' : 'Yaya bağlantısı bulunamadı.')+
+          ' Kuş uçuşu mesafeler gösteriliyor.';
         return;
       }
       for (const route of results) routes.set(route.code,route);
@@ -209,6 +217,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
   walkMode.onclick = () => {
     if (ranked || walkingRequest) {
       stopWalking();
+      stairs.hidden=true;
       info.textContent = originalInfo;
       reorder([]);
     } else compareWalks();
@@ -224,6 +233,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
   function reset() {
     generation++;
     stopWalking();
+    stairs.hidden=true;
     walkMode.hidden = true;
     airOrder = [];
     queue.stop();
@@ -338,13 +348,15 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     const {stop,planned}=card;
     planned.replaceChildren();
     const ctx=context();
-    const choice=ranked && routes.has(stop.key) && journeyOption(stop,ctx);
+    const route=routes.get(stop.key);
+    const choice=ranked && route && journeyOption(stop,ctx);
     if (!choice) return;
+    const current=()=>ranked && !smart && routes.get(stop.key)===route && cards.get(stop.key)===card && !document.hidden;
     const at=nowMs();
     departures(stop,ctx,at,today(),choice).then(rows=>{
-      if (!ranked || smart || !rows.length || cards.get(stop.key)!==card || document.hidden) return;
+      if (!current() || !rows.length) return;
       renderTrips(card,planned,rows,at);
-    }).catch(()=>{ planned.textContent='Hat tarifesi doğrulanamadı.'; });
+    }).catch(()=>{ if (current()) planned.textContent='Hat tarifesi doğrulanamadı.'; });
   }
 
   function resetOrder() {

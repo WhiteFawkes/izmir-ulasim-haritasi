@@ -60,6 +60,20 @@ Metro, Tramvay ve ESHOT için yerel hizmet takvimi ve yayımlanmış istisnalar 
 - Performans için aday sayısı sınırlandırılır. Her sıralamada en fazla beş farklı hat birleşimi gösterilir. En hızlı sonuç yalnızca karşılaştırılan seçenekler içindir. Bir sonucun bulunamaması o yönde hiç sefer olmadığı anlamına gelmez.
 - Konum ve arama metni cihazda işlenir. İZBAN ve İZDENİZ saatleri için belediye servislerine istasyon veya iskele kodlarıyla istek yapılır. İlk grupta en fazla 12 farklı yolculuk ayağı sorgulanır. Kalan seçenekler varsa **Daha fazla ara** aynı çıkış saatiyle sıradaki grubu kontrol eder ve önceki sonuçları korur. Beş dakika sonra veya gün değiştiğinde **Yenile** ile yeni arama yapın. Alınamayan tarifeler ayrıca belirtilir.
 
+### Merdivenden kaçın
+
+**Nereye?** ekranında saat seçiminin yanından veya **Yakınımda → Yürüyüş** listesinden **Merdivenden kaçın** seçeneğini açın. İki ekran aynı tercihi paylaşır. Sayfayı yeniden yüklediğinizde tercih sıfırlanır.
+
+İlk yürüyüş, aktarma ve son yürüyüş için arama merdiven olarak işaretli yolları dışarıda bırakarak yeniden yapılır. Daha uzun bir yol bulunabilir veya bazı seçenekler elenebilir. En yakın yol parçası bir merdivense konum başka bir sokağa kaydırılmaz. Yakınımda ekranında yaya bağlantısı bulunamayan durakların kuş uçuşu mesafesi gösterilir.
+
+**Basamaksız erişim garanti edilmez.** Yaya ağı eksik olabilir. Kaldırımlar, rampaların eğimi, asansörlerin çalışması, istasyon içi geçişler ve araca biniş koşulları doğrulanmaz.
+
+### Yolculuk rehberi
+
+Bir planı açıp **Yolculuğu başlat** düğmesine dokunun. Kart ve harita sıradaki yürüyüşü, binişi veya inişi gösterir. Otobüslerde fiziksel durak kodu da görünür. **Bindim** ve **İndim** ile ilerleyin. **Önceki adım** son onayı geri alır. Kalkış saati geçtiğinde kartta uyarı görünür. Tarife saati tek başına adımı değiştirmez.
+
+**Yeniden planla** varışı ve merdiven tercihini korur. Çıkış zamanı **Şimdi** olur. Yeni başlangıcı durak arayarak, haritadan veya **Konumum** ile seçebilirsiniz. Durak ya da harita noktasıyla başlayan ve biten bir yolculuk için konum izni gerekmez. Rehber konumunuzu takip etmez, arka planda bildirim göndermez ve sayfa yenilendiğinde kapanır.
+
 ## Favorilerim
 
 İZBAN, Metro, İZDENİZ, Tramvay veya ESHOT’ta güzergâhı seçin. Ulaşım sekmelerinin yanındaki **yıldız → Favorilere ekle** ile kaydedin. Dönüş yönünü ayrıca kaydedebilirsiniz. Dolu yıldız seçili güzergâhın kayıtlı olduğunu gösterir.
@@ -139,7 +153,9 @@ Tek bir Dijkstra araması, normal yolda 1,25 m/sn, geçitte 1 m/sn, patikada 0,9
 
 #### Yaya ağı kapsamı
 
-`node --test tests/access.test.mjs` istasyon girişlerinin tek bir istasyonla eşleşmesini ve bağlantısız otobüs duraklarının yakınındaki yaya yollarını denetler. Mevcut veride 115 giriş konum denetimini geçiyor. 167 otobüs durağı, Hilal İZBAN istasyonu, Urla ve Güzelbahçe iskeleleri için uygun yaya bağlantısı bulunamadı. Bu noktalar kuş uçuşu mesafeyle gösterilir. Geometri kontrolü sahadaki girişin açık olduğunu doğrulamaz.
+`node --test tests/access.test.mjs` istasyon girişlerinin tek bir istasyonla eşleşmesini ve bağlantısız durak, istasyon ve iskelelerin yakınındaki yaya yollarını denetler. Mevcut veride 115 giriş konum denetimini geçiyor. 167 otobüs durağı, Hilal İZBAN istasyonu, Urla ve Güzelbahçe iskeleleri için uygun yaya bağlantısı bulunamadı. Bu noktalar kuş uçuşu mesafeyle gösterilir. Geometri kontrolü sahadaki girişin açık olduğunu doğrulamaz.
+
+Hilal İZBAN koordinatına en yakın uygun yol yaklaşık 43 m uzakta. Hilal Metro ayrı bir erişim noktasıdır. 806 hattında 50, 803 hattında 37, 770 hattında 35 bağlantısız durak var. Ortak duraklar bir kez sayıldığında toplam 85 durak mevcut 40 m sınırının dışında kalıyor. Bu noktalara elle bağlantı eklemeden önce girişin konumunu, yolun seviyesini ve geçişi hem geometriyle hem sahada doğrulayın.
 
 #### Yaya ağını yeniden üretme
 
