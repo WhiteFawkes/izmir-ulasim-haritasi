@@ -11,6 +11,7 @@ import { createBus, planBus } from '../scripts/eshot.js';
 import { createMetro } from '../scripts/metro.js';
 import { createTram } from '../scripts/tramvay.js';
 import { clockMs, DAY } from '../scripts/clock.js';
+import { searchTime } from '../scripts/plan-time.js';
 import { boarding, minute } from '../scripts/advice.js';
 import { transportLocations } from '../scripts/locations.js';
 import { routeStops, tilesFor } from '../scripts/walking-engine.js';
@@ -278,4 +279,39 @@ test('the thirteenth remote leg is announced and fetched only on demand without 
   assert.equal(calls.length,13);
   assert.equal(new Set(calls).size,13);
   assert.equal(ctx.missing.size,0);
+});
+
+test('future journeys use dated local schedules and never replay municipal responses',async t=>{
+  const request=t.mock.method(globalThis,'fetch',async ()=>{ throw Error('unexpected remote call'); });
+  const now=new Date('2026-12-18T10:00:00Z');
+  const origin=stops.get('metro/6'), destination=stops.get('metro/2');
+  for (const kind of ['depart','arrive','last']) {
+    const when=searchTime({kind,date,time:'09:00'},now);
+    const ctx={...context(),at:when.at,when};
+    const plans=await journeys(origin,destination,ctx);
+    assert.equal(ctx.missing.size,0);
+    const direct=plans.find(p=>p.rides.length===1 && p.rides[0].mode==='metro');
+    assert.ok(direct);
+    if (kind==='depart') assert.ok(direct.rides[0].depart>=when.at+2*minute);
+    if (kind==='arrive') assert.ok(direct.arrival<=when.at);
+    if (kind==='last') {
+      const expected=metro.departures({id:6},{id:2},date).filter(r=>r.serviceOffset===0);
+      assert.equal(direct.rides[0].depart,expected.at(-1).depart);
+      assert.equal(direct.previous.rides[0].depart,expected.at(-2).depart);
+    }
+  }
+  const when=searchTime({kind:'last',date:'2027-09-01'},now);
+  const ctx={...context(),date:when.date,at:when.at,when};
+  assert.deepEqual(await journeys(origin,destination,ctx),[]);
+  assert.deepEqual(ctx.missing,new Set(['Metro','Tramvay','ESHOT']));
+  assert.equal(request.mock.callCount(),0);
+});
+
+test('late scheduled departure never copies an undated İZBAN trip into tomorrow',async t=>{
+  t.mock.method(globalThis,'fetch',async ()=>Response.json([{HareketSaati:'00:15',VarisSaati:'00:40'}]));
+  const when=searchTime({kind:'depart',date,time:'23:50'},new Date(date+'T15:00:00Z'));
+  const ctx={...context(),at:when.at,when};
+  const zero={seconds:0,distance:0};
+  const options=[{start:zero,finish:zero,rides:[{mode:'izban',key:'late',from:{code:201},to:{code:202}}]}];
+  assert.deepEqual(await scheduleOptions(options,{},ctx),[]);
 });

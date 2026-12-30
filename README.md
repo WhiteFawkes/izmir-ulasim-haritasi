@@ -36,11 +36,26 @@ Tarayıcı konum iznini önceden vermişseniz ve ölçüm doğruluğu 50 m veya 
 
 Haritadaki **Nereye?** düğmesine dokunun. Durak adı, ESHOT durak kodu, iskele veya Saat Kulesi gibi bir yer arayın. Başlangıç **Konumum** olarak gelir. Konum izni vermeden planlamak için önce **Nereden** alanından bir durak seçin. Her iki alan için de **Haritadan seç** kullanılabilir.
 
-**En hızlı**, **Az yürüyüş** ve **Az aktarma** seçenekleri bulunan yolculukları sıralar. Bir sonuca dokununca hatlar kendi renkleriyle, yürüyüş yolları kesikli çizgilerle görünür. Yürüyüş adımına dokunarak yolu yakından inceleyin. Yolculuk başlığı tüm rotayı yeniden gösterir. **Yenile** güncel saate göre tekrar hesaplar.
+### Yolculuk zamanı
 
-- Toplam süre, arama anından tahmini varışa kadar yürüyüşleri, beklemeyi ve araçta geçen süreyi içerir. Saatler İzmir saatidir. Hesap tarife temellidir. İZDENİZ’de bildirilen iptaller elenir. Araçların gerçek gecikmeleri ve istasyon içindeki geçiş süreleri bilinmez.
+**Nereye? → Şimdi** düğmesinden zamanı seçip **Uygula**'ya dokunun. Tarih ve saatler cihazın saat diliminden bağımsız olarak İzmir'e göre yorumlanır.
+
+| Seçim | Arama kapsamı |
+| --- | --- |
+| Şimdi | Hemen yola çıktığınızda yetişebileceğiniz ilk 90 dakika içindeki kalkışlar. |
+| Şu saatte çık | Seçilen tarih ve saatte başlangıç noktasından yola çıkarsınız. İlk biniş için o andan itibaren 90 dakika taranır. |
+| Şu saatte var | Son yürüyüş dahil hedefe en geç belirtilen saatte ulaşmak için gereken en geç çıkış hesaplanır. Hedef saatten geriye doğru en çok 24 saat aranır. Geçmişte kalan çıkışlar elenir. |
+| Son sefer | İlk aracın seçilen hizmet gününe ait seferleri arasında her güzergâh için bulunan en geç çıkış gösterilir. Tarifenin 24.10 kaydı ertesi gün 00.10 olarak, takvim tarihiyle görünür. Yeni hizmet gününün sabah seferleri bu listeye karışmaz. |
+
+**Çıkış**, başlangıç noktasından yola çıkacağınız saattir. Aracın kalkışı, yürüyüş ve biniş payından sonra gelir. Varış veya son sefer aramasında varsa **Bir önceki seçenek** satırını açarak aynı güzergâhta daha erken bir bağlantıyı inceleyebilirsiniz. Sınırlı sayıda güzergâh karşılaştırıldığı için sonuçlar tüm ağın kesin son seferini garanti etmez.
+
+Metro, Tramvay ve ESHOT için yerel hizmet takvimi ve yayımlanmış istisnalar kullanılır. İZBAN servisi tarih, İZDENİZ servisi ise haftanın günü dışında kesin bir tarih sunmadığı için ileri tarihli aramalara bu iki tür dahil edilmez. Bugün için saatli aramalarda İZBAN kalkışları ertesi güne kopyalanmaz. İZDENİZ'de iskelenin listesinde eşleşen, varış saati geçerli ve iptal edilmediği hat tarifesinde belirtilen seferler kullanılır. Özel gün değişiklikleri verilere yansımamış olabilir.
+
+**En hızlı** (varış ve son sefer için **En geç çıkış**), **Az yürüyüş** ve **Az aktarma** seçenekleri bulunan yolculukları sıralar. Bir sonuca dokununca hatlar kendi renkleriyle, yürüyüş yolları kesikli çizgilerle görünür. Yürüyüş adımına dokunarak yolu yakından inceleyin. Yolculuk başlığı tüm rotayı yeniden gösterir. **Yenile** seçilen zaman ölçütünü korur.
+
+- Toplam süre, yola çıkıştan tahmini varışa kadar yürüyüşleri, beklemeyi ve araçta geçen süreyi içerir. Hesap tarife temellidir. İZDENİZ’de bildirilen iptaller elenir. Araçların gerçek gecikmeleri ve istasyon içindeki geçiş süreleri bilinmez.
 - İZBAN, Metro, Tramvay, İZDENİZ ve ESHOT arasında doğrudan veya en fazla bir aktarmalı seçenekler aranır. Başlangıç ve varış için 1 km çevredeki duraklar ve en fazla 20 dakikalık yaya yolları değerlendirilir. Aktarmada 450 m çevrede en fazla 12 dakikalık yürüyüş aranır.
-- **Nereye?** ve **Yakınımda** ilk biniş için arama anından itibaren 90 dakika içindeki kalkışları karşılaştırır. Yürüyüşe yol bağlantı mesafeleri, cihazın bildirdiği konum doğruluğu ve araca göre 1–5 dakikalık biniş payı eklenir. Haritadan seçilen noktaya veya aktarmaya GPS payı eklenmez. Aktarma yürüyüşü bittikten sonra bekleme en fazla 90 dakikadır. İlk araçla bağlantı kurulamıyorsa daha geç kalkışlar da değerlendirilir.
+- **Nereye?** ve **Yakınımda** aynı biniş hesabını kullanır. Yürüyüşe yol bağlantı mesafeleri, cihazın bildirdiği konum doğruluğu ve araca göre 1–5 dakikalık biniş payı eklenir. Haritadan seçilen noktaya veya aktarmaya GPS payı eklenmez. Aktarma yürüyüşü bittikten sonra bekleme en fazla 90 dakikadır. İlk araçla bağlantı kurulamıyorsa daha geç kalkışlar da değerlendirilir.
 - Yürüyüşler cihazdaki yol ağıyla hesaplanır. Durakların yola bağlantısında 25 m sınırı kullanılır. Bazı simgeler için yakındaki yol noktası esas alınır ve mesafe açıklanır. İşaretlenmemiş geçişler, merdivenler ve erişim kısıtları olabilir.
 - Performans için aday sayısı sınırlandırılır. Her sıralamada en fazla beş farklı hat birleşimi gösterilir. En hızlı sonuç yalnızca karşılaştırılan seçenekler içindir. Bir sonucun bulunamaması o yönde hiç sefer olmadığı anlamına gelmez.
 - Konum ve arama metni cihazda işlenir. İZBAN ve İZDENİZ saatleri için belediye servislerine istasyon veya iskele kodlarıyla istek yapılır. İlk grupta en fazla 12 farklı yolculuk ayağı sorgulanır. Kalan seçenekler varsa **Daha fazla ara** aynı çıkış saatiyle sıradaki grubu kontrol eder ve önceki sonuçları korur. Beş dakika sonra veya gün değiştiğinde **Yenile** ile yeni arama yapın. Alınamayan tarifeler ayrıca belirtilir.

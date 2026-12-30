@@ -9,10 +9,10 @@ import { lineNotices } from './notices.js';
 import { offline } from './saved-schedules.js';
 import { createFavorites } from './favorites.js?v=14';
 import { currentRoute } from './favorite-routes.js';
-import { createTram, planTram } from './tramvay.js?v=9';
+import { createTram, planTram } from './tramvay.js?v=15';
 import { today, nowMs, DAY } from './clock.js';
 import { position } from './rail.js';
-import { createMetro } from './metro.js?v=9';
+import { createMetro } from './metro.js?v=15';
 import { getTrack, interpolate } from './track.js';
 import { dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=12';
 import { piers, activePiers, ferrySchedule, ferryPoint } from './izdeniz.js?v=12';
@@ -296,7 +296,7 @@ $('#plan-open').onclick=async()=>{
   if (openingNearby || exploring()) return;
   openingNearby=true;
   try {
-    const { createPlanner }=await import('./planner.js?v=14');
+    const { createPlanner }=await import('./planner.js?v=15');
     planner ??= createPlanner(map,province,async()=>{
       await networksReady;
       let busStops,index;

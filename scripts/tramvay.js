@@ -66,7 +66,7 @@ export function planTram(line, from, to, date) {
           if (!Number.isInteger(onward)) continue;
           const start = (offset * 86400 + origin) * 1000;
           trips.push({
-            start, stops, terminal, estimated:estimated.includes(service),
+            start, stops, terminal, serviceOffset:offset, estimated:estimated.includes(service),
             depart:start + stops[board].departure * 1000,
             arrive:(offset * 86400 + onward + stops[exit].arrival) * 1000
           });

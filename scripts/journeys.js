@@ -2,8 +2,9 @@
 import { DAY } from './clock.js';
 import { serviceDays } from './rail.js';
 import { dailySchedule, timetable } from './izban.js?v=12';
-import { sailingTimes } from './izdeniz.js?v=12';
-import { planTram } from './tramvay.js?v=9';
+import { sailingTimes } from './izdeniz.js?v=15';
+import { planTram } from './tramvay.js?v=15';
+import { shiftDay } from './plan-time.js';
 import { calendarStatus } from './reliability.js?v=9';
 import { accessMinutes, approachMillis, firstBoarding, maxWait, minute } from './advice.js?v=13';
 import { transferSeconds } from './walking-limits.js';
@@ -92,15 +93,17 @@ function patterns(ctx) {
   function valid(mode,feed) {
     if (calendarStatus(feed,date)==='valid') return true;
     missing.add(modes[mode]);
-    return false;
+    return ctx.when?.kind==='arrive' && calendarStatus(feed,shiftDay(date,-1))==='valid';
   }
+  const future=ctx.when && date!==ctx.when.current;
   for (const mode of ['izban','metro']) {
+    if (mode==='izban' && future) continue;
     if (mode==='metro' && !valid(mode,metro)) continue;
     const ids=lines[mode].stations.map(s=>s.id);
     add(mode,ids);
     add(mode,ids.slice().reverse());
   }
-  const piers=lines.izdeniz.stations;
+  const piers=future ? [] : lines.izdeniz.stations;
   for (const a of piers) for (const b of piers) {
     if (a!==b) add('izdeniz',[a.id,b.id]);
   }
@@ -203,7 +206,7 @@ export function busTrips(ride,index,date) {
     for (const start of bus.starts[service] ?? []) {
       const base=offset*DAY+start*1000;
       const depart=base+(bus.offsets[i]+10)*1000,arrive=base+bus.offsets[j]*1000;
-      if (arrive>depart) trips.push({depart,arrive});
+      if (arrive>depart) trips.push({depart,arrive,serviceOffset:offset});
     }
   }
   return trips;
@@ -219,10 +222,17 @@ async function times(ride,ctx) {
     const plan=planTram(trams.get(pattern.tram),a.id,b.id,date);
     return plan && !plan.change ? plan.trips : [];
   }
-  if (mode==='izban') return dailySchedule(await timetable(a,b));
-  const trips=await sailingTimes(a,b,lines.izdeniz.stations,date);
+  const scheduled=ctx.when && ctx.when.kind!=='now';
+  if (mode==='izban') {
+    const rows=await timetable(a,b);
+    // The endpoint has no calendar date. Do not repeat today's rows on a planned day.
+    return scheduled ? rows.map(r=>({depart:r.start,arrive:r.start+r.duration})) : dailySchedule(rows);
+  }
+  const trips=await sailingTimes(a,b,lines.izdeniz.stations,date,undefined,
+    scheduled ? ()=>ctx.missing.add(modes.izdeniz) : undefined);
+  if (scheduled) return trips;
   if (ctx.at>DAY-180*minute && !ctx.signal.aborted) {
-    const tomorrow=new Date(Date.parse(date)+DAY).toISOString().slice(0,10);
+    const tomorrow=shiftDay(date,1);
     const next=await sailingTimes(a,b,lines.izdeniz.stations,tomorrow).catch(()=>{
       ctx.missing.add(modes.izdeniz);
       return [];
@@ -236,13 +246,71 @@ function timedRide(ride,{depart,arrive,ids,car}) {
   return {...ride,depart,arrive,ids,car};
 }
 
-export function connect(candidate,schedules,at,origin={}) {
+// Search backwards from the destination. A late first ride is useful only if
+// the onward boarding, transfer walk and final walk all fit the time budget.
+function latestConnection(candidate,schedules,when,foot,car) {
+  const {start,finish,transfer=emptyWalk,rides:[first,second]}=candidate;
+  const last=when.kind==='last';
+  const cutoff=last ? Infinity : when.at-finish.seconds*1000;
+  const earliest=Math.max(when.earliest,last ? -DAY : when.at-DAY);
+  const usable=t=>Number.isFinite(t.depart) && Number.isFinite(t.arrive) &&
+    t.arrive>t.depart && t.arrive<=cutoff;
+  const firstTrips=[];
+  for (const trip of schedules.get(first.key) ?? []) {
+    if (!usable(trip)) continue;
+    // GTFS 24:xx belongs to the previous service day, unlike 00:xx on a new day.
+    if (last && (trip.serviceOffset ?? Math.floor(trip.depart/DAY))!==0) continue;
+    const leave=Math.floor((trip.depart-(trip.car ? car : foot).ready)/1000)*1000;
+    if (leave>=earliest) firstTrips.push({trip,leave});
+  }
+  firstTrips.sort((a,b)=>b.leave-a.leave || a.trip.arrive-b.trip.arrive);
+  const connections=second ? (schedules.get(second.key) ?? []).filter(usable)
+    .sort((a,b)=>a.depart-b.depart) : [];
+  if (second && !connections.length) return null;
+  function onward(ready) {
+    let low=0,high=connections.length;
+    while (low<high) {
+      const mid=(low+high)>>>1;
+      if (connections[mid].depart<ready) low=mid+1;
+      else high=mid;
+    }
+    let best;
+    for (let i=low;i<connections.length;i++) {
+      const t=connections[i];
+      if (t.depart>ready+maxWait || (best && t.depart>=best.arrive)) break;
+      if (t.depart>=ready+accessMinutes(second.mode,t.car)*minute &&
+          (!best || t.arrive<best.arrive)) best=t;
+    }
+    return best;
+  }
+  let best=null;
+  for (const {trip,leave} of firstTrips) {
+    const next=second && onward(trip.arrive+transfer.seconds*1000);
+    if (second && !next) continue;
+    const arrival=(next || trip).arrive+finish.seconds*1000;
+    const rides=[timedRide(first,trip)];
+    if (next) rides.push(timedRide(second,next));
+    const result={rides,at:leave,arrival};
+    if (!best || (leave===best.at && arrival<best.arrival)) {
+      best={...result,latest:true,start,finish,transfer,walk:start.distance+transfer.distance+finish.distance};
+    } else if (leave<best.at && trip.depart<best.rides[0].depart) {
+      best.previous=result;
+      break;
+    }
+  }
+  return best;
+}
+
+export function connect(candidate,schedules,at,origin={},when) {
   const {start,finish,transfer=emptyWalk}=candidate;
   const [first,second]=candidate.rides;
   const approach=start.duration==null ? {duration:start.seconds,originGap:0,stopGap:0} : start;
-  const foot=firstBoarding(first.mode,approach,origin,at);
+  const reverse=when?.kind==='arrive' || when?.kind==='last';
+  const base=reverse ? 0 : at;
+  const foot=firstBoarding(first.mode,approach,origin,base);
   if (foot.status==='unknown') return null;
-  const car=first.mode==='izdeniz' ? firstBoarding(first.mode,approach,origin,at,true) : foot;
+  const car=first.mode==='izdeniz' ? firstBoarding(first.mode,approach,origin,base,true) : foot;
+  if (reverse) return latestConnection(candidate,schedules,when,foot,car);
   const choices=(schedules.get(first.key) ?? []).filter(t=>
     t.depart>=(t.car ? car : foot).ready && t.depart<=foot.latest && t.arrive>t.depart && Number.isFinite(t.arrive)
   ).sort((a,b)=>a.arrive-b.arrive);
@@ -271,7 +339,8 @@ export function connect(candidate,schedules,at,origin={}) {
 export function ranked(plans,preference) {
   const cost=p=>preference==='walk' ? p.walk : preference==='changes' ? p.rides.length : 0;
   const seen=new Set();
-  return plans.slice().sort((a,b)=>cost(a)-cost(b) || a.arrival-b.arrival || a.walk-b.walk)
+  return plans.slice().sort((a,b)=>cost(a)-cost(b) || (a.latest ? b.at-a.at : 0) ||
+    a.arrival-b.arrival || a.walk-b.walk)
     .filter(plan=>{
       const key=plan.rides.map(r=>r.title).join('/');
       if (seen.has(key)) return false;
@@ -340,7 +409,7 @@ export async function scheduleOptions(options,origin,ctx) {
     signal.throwIfAborted();
     pending=pending.filter(row=>{
       if (!row.rides.every(ride=>schedules.has(ride.key))) return true;
-      const plan=connect(row,schedules,ctx.at,origin);
+      const plan=connect(row,schedules,ctx.at,origin,ctx.when);
       if (plan) results.push(plan);
       return false;
     });

@@ -156,12 +156,25 @@ export function matchFerries(from, to, ports, board, data, offset = 0) {
 }
 
 // The journey planner only needs confirmed times, not vessel positions.
-export async function sailingTimes(from,to,ports,date,read=request) {
+export async function sailingTimes(from,to,ports,date,read=request,onUnconfirmed) {
   const day=new Date(date+'T12:00:00Z').getUTCDay() || 7;
-  const {seferler}=await read('iskelesefersaatleri/'+from.id+'/'+day);
+  const {seferler,gunId}=await read('iskelesefersaatleri/'+from.id+'/'+day);
+  if (gunId!=null && Number(gunId)!==day) throw Error('Unexpected ferry service day');
   if (!seferler.some(e=>itinerary(e,ports).includes(to.id))) return [];
   const times=await read('vapursaatleri/'+[from.id,to.id,day,0].join('/'));
-  return matchFerries(from,to,ports,seferler,times,0).filter(t=>!t.cancelled && t.arrive!==null);
+  const trips=matchFerries(from,to,ports,seferler,times,0);
+  if (!onUnconfirmed) return trips.filter(t=>!t.cancelled && t.arrive!==null);
+  const listed=new Set(trips.map(t=>t.depart));
+  if (seferler.some(e=>itinerary(e,ports).includes(to.id) && !e.IptalMi &&
+      !listed.has(parseTime(e.KalkisSaati)))) onUnconfirmed();
+  const confirmed=new Set(sailings(times,from.id,to.id)
+    .filter(t=>t.row.IptalMi===false && t.end!==null).map(t=>t.start));
+  return trips.filter(t=>{
+    if (t.cancelled) return false;
+    if (t.ids.length && confirmed.has(t.depart)) return true;
+    onUnconfirmed();
+    return false;
+  });
 }
 
 export function ferryPoint(trip, at) {

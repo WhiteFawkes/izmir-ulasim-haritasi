@@ -18,7 +18,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="preconnect" href="https://openapi.izmir.bel.tr">
   <link rel="stylesheet" href="assets/leaflet/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles/app.css?v=14">
+  <link rel="stylesheet" href="styles/app.css?v=15">
   <script defer src="scripts/install.js"></script>
 </head>
 <body>
@@ -108,6 +108,10 @@
         <label><span>Nereye</span><input id="plan-to" type="search" autocomplete="off" placeholder="Durak, iskele veya yer"></label>
         <button id="plan-swap" aria-label="Başlangıç ve varışı değiştir"><svg aria-hidden="true"><use href="#i-swap"/></svg></button>
       </div>
+      <button id="plan-when" aria-haspopup="dialog" aria-controls="plan-time">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+        <span>Şimdi</span><svg aria-hidden="true"><use href="#i-down"/></svg>
+      </button>
       <div id="plan-actions">
         <button id="plan-gps"><svg aria-hidden="true"><use href="#i-locate"/></svg>Konumum</button>
         <button id="plan-pick"><svg aria-hidden="true"><use href="#i-fit"/></svg>Haritadan seç</button>
@@ -171,6 +175,27 @@
       <div class="board-meta"><strong>Yaklaşan otobüsler</strong><span id="stop-time"></span></div>
       <div id="stop-list" role="status"></div>
     </aside>
+    <dialog id="plan-time" aria-labelledby="time-title">
+      <form>
+        <h2 id="time-title">Yolculuk zamanı</h2>
+        <label>Planlama
+          <select id="time-kind">
+            <option value="now">Şimdi</option>
+            <option value="depart">Şu saatte çık</option>
+            <option value="arrive">Şu saatte var</option>
+            <option value="last">Son sefer</option>
+          </select>
+          <svg aria-hidden="true"><use href="#i-down"/></svg>
+        </label>
+        <div class="time-fields">
+          <label>Tarih<input id="time-date" type="date" required></label>
+          <label>Saat<input id="time-clock" type="time" required></label>
+        </div>
+        <p id="time-hint"></p>
+        <p id="time-error" role="alert"></p>
+        <div class="time-buttons"><button type="button" id="time-cancel">Vazgeç</button><button type="submit">Uygula</button></div>
+      </form>
+    </dialog>
     <dialog id="install" aria-labelledby="install-title">
       <form method="dialog"><button>Kapat</button></form>
       <img src="assets/icons/favicon.svg" width="58" height="58" alt="">
@@ -201,6 +226,6 @@
     <div id="toast" role="status"></div>
   </main>
   <script src="assets/leaflet/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="scripts/app.js?v=14"></script>
+  <script type="module" src="scripts/app.js?v=15"></script>
 </body>
 </html>

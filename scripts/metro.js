@@ -43,7 +43,7 @@ export function createMetro(feed, features) {
         if (!board || !exit || board.departure >= exit.arrival) continue;
         const start = (offset * 86400 + origin) * 1000;
         result.push({
-          start,
+          start,serviceOffset:offset,
           stops,
           depart: start + board.departure * 1000,
           arrive: start + exit.arrival * 1000,
