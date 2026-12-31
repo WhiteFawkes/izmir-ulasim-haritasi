@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { directions, inspect, severity } from '../tools/check_calendars.mjs';
+import { serviceDate } from './service-date.mjs';
 
 const start='2026-12-30';
 const daily={service_id:'daily',start_date:'20261201',end_date:'20270401',
@@ -10,6 +11,13 @@ const weekly={...daily,service_id:'weekly',saturday:'0',sunday:'0',end_date:'202
 const feed={calendar:[daily,weekly],lines:[['1'],['2']]};
 const buses=[{number:'1',index:0,starts:{daily:[0]}},{number:'2',index:1,starts:{weekly:[3600]}}];
 const rows=directions(feed,buses);
+
+test('dated regression examples follow a replacement calendar without extending it',()=>{
+  assert.equal(serviceDate('2026-12-21',[feed]),'2026-12-21');
+  const next={calendar:[{...daily,start_date:'20270208'}]};
+  assert.equal(serviceDate('2026-12-21',[feed,next]),'2027-02-15');
+  assert.throws(()=>serviceDate('2027-06-01',[feed]),/No shared/);
+});
 
 test('detect partial weekday expiry even when another line still runs',()=>{
   assert.deepEqual(inspect(feed,rows,start),{

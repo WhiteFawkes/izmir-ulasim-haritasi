@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { serviceDate } from './service-date.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ const data = name => JSON.parse(readFileSync(new URL('../data/tramvay-' + name, 
 const feed = data('schedule.json');
 const {features} = data('track.geojson');
 const lines = createTram(feed, features);
-const plan = (key, from, to, day = '2026-12-21') => planTram(lines.get(key), from, to, day);
+const plan = (key, from, to, day = serviceDate('2026-12-21')) => planTram(lines.get(key), from, to, day);
 
 test('Five lines cover eight patterns with continuous tracks and valid service times', () => {
   assert.equal(lines.size, 5);

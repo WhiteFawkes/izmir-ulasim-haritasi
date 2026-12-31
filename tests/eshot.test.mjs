@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { serviceDate } from './service-date.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,17 +7,19 @@ import { createBus, planBus, busSearch, reportedBuses, busReports } from '../scr
 import { position } from '../scripts/rail.js';
 import { getTrack } from '../scripts/track.js';
 
+const source=JSON.parse(readFileSync(new URL('../tools/gtfs-sources.json',import.meta.url))).eshot;
+
 const data = name => JSON.parse(readFileSync(new URL('../data/eshot/'+name+'.json',import.meta.url)));
 const index = data('index');
-const day = '2026-12-21';
+const day = serviceDate('2026-12-21');
 const line = createBus(data(446),index);
 const plan = planBus(line,21056,20027,day);
 const at = 9*3600000;
 const sample = {OtobusId:11844,HatNumarasi:446,KoorX:'38,517935',KoorY:'27,06508833',
   KalanDurakSayisi:14,EngelliMi:true,BisikletAparatliMi:false};
 
-test('All 439 bus files cover their indexed stops, schedules and directional paths', () => {
-  assert.equal(index.lines.length,439);
+test('All indexed bus files cover their indexed stops, schedules and directional paths', () => {
+  assert.equal(index.lines.length,source.routes);
   const ids = new Set();
   for (const [number,title,codes] of index.lines) {
     const raw = data(number);

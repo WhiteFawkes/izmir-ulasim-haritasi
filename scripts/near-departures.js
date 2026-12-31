@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { timetable } from './izban.js?v=12';
+import { dailySchedule, timetable } from './izban.js?v=18';
 import { pierDepartures } from './izdeniz.js?v=12';
 import { planTram } from './tramvay.js?v=9';
-import { today, nowMs, DAY } from './clock.js';
+import { today, nowMs } from './clock.js';
 
 import { scheduleAvailable, invalidFeed } from './reliability.js?v=9';
 import { clockLabel } from './advice.js?v=9';
@@ -80,7 +80,7 @@ export async function departures(stop,context,at=nowMs(),date=today(),choice=nul
       trips=busPlan.trips.map(trip=>({depart:trip.start+shift}));
     } else {
       const rows=await timetable({id:stop.code},{id:option.to});
-      trips=rows.flatMap(r=>[{depart:r.start},{depart:r.start+DAY}]).sort((a,b)=>a.depart-b.depart);
+      trips=dailySchedule(rows);
     }
     const times=trips.filter(t=>t.depart>=at).map(t=>t.depart);
     return times.length ? {...option,depart:times[0],times} : null;

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { catalog, journeys, visiblePlans } from './journeys.js?v=17';
+import { catalog, journeys, visiblePlans } from './journeys.js?v=18';
 import { planClock, timePicker } from './plan-time.js';
 import { journeyData, permittedPosition } from './stop-search.js';
 import { locateDevice } from './locations.js?v=9';
@@ -40,12 +40,13 @@ async function geometry(ride,ctx) {
 
 // Keep the optional transfer index only while this planner session is open.
 function localFallback() {
-  let search;
+  let search, loadedBuses;
   return async (origin,starts,ends,input)=>{
-    if (!search) {
+    if (!search || loadedBuses!==input.buses) {
       try {
-        const {loadPilot}=await import('./raptor.js?v=17');
+        const {loadPilot}=await import('./raptor.js?v=18');
         search=await loadPilot(input);
+        loadedBuses=input.buses;
       } catch (error) {
         input.signal.throwIfAborted();
         throw Error('Aktarma verileri yüklenemedi. Bağlantını kontrol edip yeniden dene.',{cause:error});
@@ -366,11 +367,11 @@ export function createPlanner(map,bounds,context,onClose) {
       if (!points.every(p=>bounds.contains(p))) throw Error('İzmir içinde bir nokta seçin.');
       if (map.distance(points[0],points[1])<5) throw Error('Başlangıç ve varış noktaları aynı.');
       when=picker.read();
-      const {date,at,current,kind}=when, missing=new Set(), started=Date.now();
+      const {date,at,current,kind}=when, missing=new Set(), gaps=new Set(), started=Date.now();
       const reverse=kind==='last' || kind==='arrive';
       order.firstElementChild.textContent=reverse ? 'En geç çıkış' : 'En hızlı';
       const scope=date!==current ? ' İZBAN ve İZDENİZ bu tarih için doğrulanamadı.' :
-        kind!=='now' ? ' İZBAN ve İZDENİZ için yalnız bugünkü kalkışlar incelenir.' : '';
+        kind!=='now' || at>=21*60*minute ? ' İZBAN ve İZDENİZ için yalnız bugünkü kalkışlar incelenir.' : '';
       progress('Hatlar hazırlanıyor…');
       ctx.buses ??= await journeyData();
       signal.throwIfAborted();
@@ -380,7 +381,9 @@ export function createPlanner(map,bounds,context,onClose) {
         signal.throwIfAborted();
         if (current!==today()) throw Error('Gün değişti. Yeniden planlayın.');
         plans=found;
-        const warning=missing.size ? ' Bazı tarifeler alınamadı · '+[...missing].join(', ')+'.' : '';
+        const failed=[...missing].filter(name=>!gaps.has(name));
+        const warning=(gaps.size ? ' Bu tarih için '+[...gaps].join(', ')+' tarifesi yok.' : '')+
+          (failed.length ? ' Tarife alınamadı · '+failed.join(', ')+'.' : '');
         const partial=next ? ' Bazı seçenekler henüz kontrol edilmedi.' : '';
         const empty=kind==='arrive' ? 'Bu saate kadar varan uygun bir seçenek bulunamadı.' :
           'Kontrol edilen tarifelerde uygun sefer bulunamadı.';
@@ -402,7 +405,7 @@ export function createPlanner(map,bounds,context,onClose) {
         try { show(await next()); }
         catch (error) { progress(error.message); }
       };
-      show(await journeys(...points,{...ctx,compare:walking.compare,avoidStairs:walking.avoidStairs,signal,date,at,when,progress,missing,
+      show(await journeys(...points,{...ctx,compare:walking.compare,avoidStairs:walking.avoidStairs,signal,date,at,when,progress,missing,gaps,
         onLocal:local=>{
           if (signal.aborted || current!==today()) return;
           plans=local;

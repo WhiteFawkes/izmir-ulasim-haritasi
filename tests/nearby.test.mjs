@@ -6,12 +6,14 @@ import { setImmediate as flush } from 'node:timers/promises';
 import { stopIndex, busLocations } from '../scripts/locations.js';
 import { arrivalQueue } from '../scripts/arrival-queue.js';
 
+const source=JSON.parse(readFileSync(new URL('../tools/gtfs-sources.json',import.meta.url))).eshot;
+
 const locations = JSON.parse(readFileSync(new URL('../data/eshot/locations.json',import.meta.url)));
 const nearbyStops = (rows,origin,radius) => stopIndex('eshot',busLocations(rows)).nearby(origin,radius);
 const origin = {lat:38.515,lng:27.0534};
 
 test('Nearby search keeps both İlkevler platforms and orders all radii by distance', () => {
-  assert.equal(locations.length,11894);
+  assert.equal(locations.length,source.stops);
   let previous = [];
   for (const radius of [250,500,1000]) {
     const stops = nearbyStops(locations,origin,radius);

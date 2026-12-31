@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { serviceDate } from './service-date.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,10 +9,12 @@ import { createTram, planTram } from '../scripts/tramvay.js';
 import { createMetro } from '../scripts/metro.js';
 import { localStations } from '../scripts/izban.js';
 import { piers } from '../scripts/izdeniz.js';
-import { clockMs, DAY } from '../scripts/clock.js';
+import { clockMs } from '../scripts/clock.js';
+
+const source=JSON.parse(readFileSync(new URL('../tools/gtfs-sources.json',import.meta.url))).eshot;
 
 const data=name=>JSON.parse(readFileSync(new URL('../data/'+name,import.meta.url)));
-const date='2026-12-21', at=clockMs('09:00');
+const date=serviceDate('2026-12-21'), at=clockMs('09:00');
 const metro=createMetro(data('metro-schedule.json'),data('metro-track.geojson').features);
 const trams=createTram(data('tramvay-schedule.json'),data('tramvay-track.geojson').features);
 const lines={metro,izban:{title:'İZBAN',stations:localStations()},izdeniz:{title:'İZDENİZ',stations:piers()}};
@@ -30,9 +33,9 @@ test('invalid records are ignored and reverse journeys stay separate',()=>{
   assert.equal(currentRoute({mode:'izban',lines,from:{id:1},to:{id:1}}),null);
 });
 
-test('all 439 bus lines restore physical platforms and logical selections in both available directions',()=>{
+test('all indexed bus lines restore physical platforms and logical selections in both available directions',()=>{
   const index=data('eshot/index.json');
-  assert.equal(index.lines.length,439);
+  assert.equal(index.lines.length,source.routes);
   let merged=0;
   for (const [number] of index.lines) {
     const line=createBus(data('eshot/'+number+'.json'),index);
@@ -84,12 +87,12 @@ test('Metro checks the selected destination and rejects an expired calendar',asy
   await assert.rejects(nextDeparture(item,result,ctx,'2099-12-21',at),/geçerli tarife/);
 });
 
-test('İZBAN rolls over after the last departure for the exact station pair',async t=>{
+test('İZBAN favorites never repeat undated departures on the next day',async t=>{
   t.mock.method(globalThis,'fetch',async url=>{
     assert.ok(url.endsWith('/1/2'));
     return Response.json([{HareketSaati:'00:05',VarisSaati:'00:08'}]);
   });
-  assert.equal(await nextDeparture(route,resolveRoute(route,ctx,date),ctx,date,at),DAY+clockMs('00:05'));
+  assert.equal(await nextDeparture(route,resolveRoute(route,ctx,date),ctx,date,at),undefined);
 });
 
 test('ferry favorites skip cancellations and departures for other piers',async t=>{

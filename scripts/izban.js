@@ -65,15 +65,13 @@ export async function fetchStations() {
 }
 
 export function dailySchedule(rows) {
-  // Include adjacent days for trains crossing midnight and tomorrow's first departure.
-  const sorted = [...rows].sort((a, b) => a.start - b.start);
-  return [-DAY, 0, DAY].flatMap(offset => sorted.map(({
-    start,
-    duration
-  }) => ({
-    depart: start + offset,
-    arrive: start + offset + duration
-  })));
+  // The API has no date. Only a train already crossing midnight can
+  // carry over for the map. Never offer a repeated departure tomorrow.
+  const trips = rows.map(({start,duration}) => ({depart:start,arrive:start+duration}))
+    .sort((a,b)=>a.depart-b.depart);
+  const overnight = trips.filter(t=>t.arrive>DAY)
+    .map(t=>({depart:t.depart-DAY,arrive:t.arrive-DAY}));
+  return overnight.concat(trips);
 }
 
 const readTimetable = scheduleReader('izban',fetchTimetable,15*60000);

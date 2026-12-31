@@ -4,7 +4,7 @@ import { arrivalQueue } from './arrival-queue.js';
 import { maxConnectionGap } from './walking-limits.js';
 import { accessWarning, walkingLabel, walkingService } from './walking.js?v=16';
 
-import { departures, directions, departureLabel, journeyOption } from './near-departures.js?v=9';
+import { departures, directions, departureLabel, journeyOption } from './near-departures.js?v=18';
 import { boarding, clockLabel, accessMinutes, locationIssue, rankOptions, transferOptions } from './advice.js?v=13';
 import { today, nowMs } from './clock.js';
 import { invalidFeed, scheduleAvailable } from './reliability.js?v=9';
@@ -306,7 +306,7 @@ export function createNearby(map,bounds,networks,request,onExit,{buses,openStati
     const {stop}=card;
     container.replaceChildren(...upcoming.map(item=>tripButton(card,item,at)));
     if (!upcoming.length) {
-      container.textContent='Yaklaşan sefer bulunamadı.';
+      container.textContent=stop.mode==='izban' ? 'Bugün için başka İZBAN kalkışı bulunamadı.' : 'Yaklaşan sefer bulunamadı.';
       return;
     }
     const note=document.createElement('small');

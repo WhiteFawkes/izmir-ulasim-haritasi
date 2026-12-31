@@ -69,7 +69,7 @@ export function resolveRoute(route,ctx,date=today()) {
 export async function nextDeparture(route,resolved,ctx,date=today(),at=nowMs()) {
   if (!scheduleAvailable(route.mode,ctx,date)) throw Error(invalidFeed);
   if (resolved.trips) return resolved.trips.find(t=>t.depart>=at)?.depart;
-  const {departures}=await import('./near-departures.js?v=9');
+  const {departures}=await import('./near-departures.js?v=18');
   const rows=await departures({mode:route.mode,code:route.from},ctx,at,date,{to:route.to});
   return rows[0]?.depart;
 }

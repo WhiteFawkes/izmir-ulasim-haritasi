@@ -7,14 +7,14 @@ import { createStopBoard } from './stop-board.js?v=12';
 import { busPicker } from './bus-picker.js?v=14';
 import { lineNotices } from './notices.js';
 import { offline } from './saved-schedules.js';
-import { createFavorites } from './favorites.js?v=14';
-import { currentRoute } from './favorite-routes.js';
+import { createFavorites } from './favorites.js?v=18';
+import { currentRoute } from './favorite-routes.js?v=18';
 import { createTram, planTram } from './tramvay.js?v=15';
 import { today, nowMs, DAY } from './clock.js';
 import { position } from './rail.js';
 import { createMetro } from './metro.js?v=17';
 import { getTrack, interpolate } from './track.js';
-import { dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=12';
+import { dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=18';
 import { piers, activePiers, ferrySchedule, ferryPoint } from './izdeniz.js?v=12';
 import { loadData } from './data.js?v=9';
 import { transportLocations } from './locations.js?v=9';
@@ -256,7 +256,7 @@ async function openNearby() {
   if (!nearby) {
     openingNearby = true;
     try {
-      const { createNearby } = await import('./nearby.js?v=16');
+      const { createNearby } = await import('./nearby.js?v=18');
       nearby = createNearby(map,province,networks,requestBus,exitNearby,{
         buses,openStation,cityPlaces,ready:()=>networksReady,context:()=>{
           const [from,to]=selectRoute();
@@ -296,7 +296,7 @@ $('#plan-open').onclick=async()=>{
   if (openingNearby || exploring()) return;
   openingNearby=true;
   try {
-    const { createPlanner }=await import('./planner.js?v=17');
+    const { createPlanner }=await import('./planner.js?v=18');
     planner ??= createPlanner(map,province,async()=>{
       await networksReady;
       let busStops,index;
@@ -649,7 +649,7 @@ function drawSchedule() {
   const noTrips = isBus() ? (busPlan ? 'Bu tarih için geçerli otobüs seferi bulunamadı.' :
     'Bu yönde doğrudan sefer bulunamadı. Başka bir durak seçin.') : isFerry() ? 'Bu iskeleler arasında uygun sefer bulunamadı.' :
     isTram() ? (tramPlan ? 'Bu tarih için geçerli tramvay seferi bulunamadı.' : 'Bu yönde doğrudan sefer yok. Tek yönlü durakları kontrol edin.') :
-    mode === 'metro' ? 'Bu tarih için geçerli Metro seferi bulunamadı.' : 'Bu güzergâh için sefer bulunamadı.';
+    mode === 'metro' ? 'Bu tarih için geçerli Metro seferi bulunamadı.' : 'Bugün için başka İZBAN kalkışı bulunamadı. Yarınki tarife henüz doğrulanmadı.';
   const invalid = !calendarValid;
   const summary = (invalid && rows.length ? '<p class="cancellation">'+invalidFeed+'</p>' : '') + previousRow + notices + incomplete +
     (rows.length ? rows[0] + hint + warning + rows.slice(1).join('') : empty(invalid ? invalidFeed : noTrips));

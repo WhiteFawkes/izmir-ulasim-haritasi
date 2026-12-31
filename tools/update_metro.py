@@ -23,8 +23,7 @@ def seconds(value):
     return hours * 3600 + minutes * 60 + secs
 
 
-def build():
-    archive = zipfile.ZipFile(io.BytesIO(fetch(URL)))
+def build(archive):
 
     def read(name):
         return list(csv.DictReader(io.TextIOWrapper(archive.open(name + '.txt'), encoding='utf-8-sig')))
@@ -51,11 +50,13 @@ def build():
     if not frequency:
         raise ValueError('No frequency data')
     return dict(source=URL, names=names, patterns=patterns, trips=trips,
-                calendar=read('calendar'), exceptions=read('calendar_dates'), frequency=frequency)
+                calendar=read('calendar'), exceptions=read('calendar_dates') if 'calendar_dates.txt' in archive.namelist() else [],
+                frequency=frequency)
 
 
 if __name__ == '__main__':
-    data = build()
+    with zipfile.ZipFile(io.BytesIO(fetch(URL))) as archive:
+        data = build(archive)
     print(len(data['trips']), 'trips,', len(data['patterns']), 'patterns')
     (ROOT / 'data' / 'metro-schedule.json').write_text(
         json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

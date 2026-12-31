@@ -43,7 +43,10 @@ def pack():
             raw = road_bytes(json.loads(raw))
         elif source.parent != ROOT:
             name = source.parent.name + '-' + name
-        (output / (name + '.bin')).write_bytes(gzip.compress(raw, compresslevel=6, mtime=0))
+        target = output / (name + '.bin')
+        # Different zlib versions should not rewrite unrelated map tiles.
+        if not target.exists() or gzip.decompress(target.read_bytes()) != raw:
+            target.write_bytes(gzip.compress(raw, compresslevel=6, mtime=0))
     (output / 'index.json').write_text(json.dumps(names, separators=(',', ':')) + '\n', encoding='utf8')
 
 

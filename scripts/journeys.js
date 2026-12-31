@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 import { DAY } from './clock.js';
 import { serviceDays } from './rail.js';
-import { dailySchedule, timetable } from './izban.js?v=12';
+import { dailySchedule, timetable } from './izban.js?v=18';
 import { sailingTimes } from './izdeniz.js?v=15';
 import { planTram } from './tramvay.js?v=15';
 import { shiftDay } from './plan-time.js';
@@ -91,9 +91,13 @@ function patterns(ctx,starts,ends) {
     if (path.every(Boolean)) result.push({mode,path,title:modes[mode],...extra});
   }
   function valid(mode,feed) {
-    if (calendarStatus(feed,date)==='valid') return true;
+    const status=calendarStatus(feed,date);
+    if (status==='valid') return true;
     missing.add(modes[mode]);
-    return ctx.when?.kind==='arrive' && calendarStatus(feed,shiftDay(date,-1))==='valid';
+    if (status==='missing') return false;
+    ctx.gaps?.add(modes[mode]);
+    // A GTFS service day can include 24:xx departures on a calendar gap.
+    return ctx.when?.kind!=='last' && calendarStatus(feed,shiftDay(date,-1))==='valid';
   }
   const future=ctx.when && date!==ctx.when.current;
   for (const mode of ['izban','metro']) {
@@ -232,24 +236,10 @@ async function times(ride,ctx) {
     const plan=planTram(trams.get(pattern.tram),a.id,b.id,date);
     return plan && !plan.change ? plan.trips : [];
   }
-  const scheduled=ctx.when && ctx.when.kind!=='now';
-  if (mode==='izban') {
-    const rows=await timetable(a,b);
-    // The endpoint has no calendar date. Do not repeat today's rows on a planned day.
-    return scheduled ? rows.map(r=>({depart:r.start,arrive:r.start+r.duration})) : dailySchedule(rows);
-  }
-  const trips=await sailingTimes(a,b,lines.izdeniz.stations,date,undefined,
-    scheduled ? ()=>ctx.missing.add(modes.izdeniz) : undefined);
-  if (scheduled) return trips;
-  if (ctx.at>DAY-180*minute && !ctx.signal.aborted) {
-    const tomorrow=shiftDay(date,1);
-    const next=await sailingTimes(a,b,lines.izdeniz.stations,tomorrow).catch(()=>{
-      ctx.missing.add(modes.izdeniz);
-      return [];
-    });
-    for (const t of next) trips.push({...t,depart:t.depart+DAY,arrive:t.arrive+DAY});
-  }
-  return trips;
+  if (mode==='izban') return dailySchedule(await timetable(a,b)).filter(t=>t.depart>=0);
+  // Both departure modes require the same confirmed, same-day sailing.
+  return sailingTimes(a,b,lines.izdeniz.stations,date,undefined,
+    ()=>ctx.missing.add(modes.izdeniz));
 }
 
 function timedRide(ride,{depart,arrive,ids,car}) {
@@ -398,8 +388,11 @@ export async function journeys(origin,destination,ctx) {
     }
   }
   function fallback() {
-    if (!ctx.fallback || !['now','depart'].includes(ctx.when?.kind) ||
-        ['metro','eshot','tramvay'].some(mode=>ctx.missing.has(modes[mode]))) return [];
+    if (!ctx.fallback || !['now','depart'].includes(ctx.when?.kind)) return [];
+    const feeds=[ctx.metro,ctx.trams?.values().next().value,ctx.buses && ctx.index];
+    const previous=shiftDay(ctx.date,-1);
+    if (!feeds.some(feed=>calendarStatus(feed,ctx.date)==='valid' ||
+      calendarStatus(feed,previous)==='valid')) return [];
     signal.throwIfAborted();
     progress('Yerel tarifelerde iki aktarmaya kadar bağlantı aranıyor…');
     return ctx.fallback(origin,starts,ends,ctx);
@@ -416,7 +409,10 @@ export async function scheduleOptions(options,origin,ctx,onEmpty) {
   const remote=[];
   for (const ride of unique.values()) {
     if (['izban','izdeniz'].includes(ride.mode)) remote.push(ride);
-    else schedules.set(ride.key,await times(ride,ctx));
+    else {
+      const trips=await times(ride,ctx);
+      schedules.set(ride.key,ctx.missing.has(modes[ride.mode]) ? trips.filter(t=>t.serviceOffset===-1) : trips);
+    }
   }
   // Only advance past the first batch on request. Reuse local calculations
   // and the preceding batches for the same search and departure time.

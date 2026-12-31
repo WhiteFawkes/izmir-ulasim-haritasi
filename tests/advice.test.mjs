@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
 
+import { serviceDate } from './service-date.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -74,7 +75,7 @@ test('journey options exclude unrelated modes, destinations, opposite directions
 });
 
 test('446 uses the actual boarding platform and GTFS seconds, without any live stop-count conversion',async()=>{
-  const date='2026-12-21', line=createBus(data(446),index);
+  const date=serviceDate('2026-12-21'), line=createBus(data(446),index);
   const busPlan=planBus(line,21056,20027,date);
   const ctx={mode:'eshot',from:{id:21056},to:{id:20027},busPlan,lines:{eshot:line}};
   const stop={mode:'eshot',code:busPlan.pattern.stops[1].id};

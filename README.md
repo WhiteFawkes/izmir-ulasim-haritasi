@@ -49,7 +49,7 @@ Haritadaki **Nereye?** düğmesine dokunun. Durak adı, ESHOT durak kodu, iskele
 
 **Çıkış**, başlangıç noktasından yola çıkacağınız saattir. Aracın kalkışı, yürüyüş ve biniş payından sonra gelir. Varış veya son sefer aramasında varsa **Bir önceki seçenek** satırını açarak aynı güzergâhta daha erken bir bağlantıyı inceleyebilirsiniz. Sınırlı sayıda güzergâh karşılaştırıldığı için sonuçlar tüm ağın kesin son seferini garanti etmez.
 
-Metro, Tramvay ve ESHOT için yerel hizmet takvimi ve yayımlanmış istisnalar kullanılır. İZBAN servisi tarih, İZDENİZ servisi ise haftanın günü dışında kesin bir tarih sunmadığı için ileri tarihli aramalara bu iki tür dahil edilmez. Bugün için saatli aramalarda İZBAN kalkışları ertesi güne kopyalanmaz. İZDENİZ'de iskelenin listesinde eşleşen, varış saati geçerli ve iptal edilmediği hat tarifesinde belirtilen seferler kullanılır. Özel gün değişiklikleri verilere yansımamış olabilir.
+Metro, Tramvay ve ESHOT için yerel hizmet takvimi ve yayımlanmış istisnalar kullanılır. İZBAN servisi tarih, İZDENİZ servisi ise haftanın günü dışında kesin bir tarih sunmadığı için ileri tarihli aramalara bu iki tür dahil edilmez. Planlayıcıda **Şimdi** ve **Şu saatte çık** aynı tarih kuralını kullanır. İZBAN kalkışları haritada, Yakınımda’da ve favorilerde de ertesi güne kopyalanmaz. Bugün 23.56’da kalkan bir trenin yarın 00.21’de varması mümkündür. İZDENİZ'de iskelenin listesinde eşleşen, varış saati geçerli ve iptal edilmediği hat tarifesinde belirtilen seferler kullanılır. Özel gün değişiklikleri verilere yansımamış olabilir.
 
 **En hızlı** (varış ve son sefer için **En geç çıkış**), **Az yürüyüş** ve **Az aktarma** seçenekleri bulunan yolculukları sıralar. Bir sonuca dokununca hatlar kendi renkleriyle, yürüyüş yolları kesikli çizgilerle görünür. Yürüyüş adımına dokunarak yolu yakından inceleyin. Yolculuk başlığı tüm rotayı yeniden gösterir. **Yenile** seçilen zaman ölçütünü korur.
 
@@ -62,7 +62,7 @@ Metro, Tramvay ve ESHOT için yerel hizmet takvimi ve yayımlanmış istisnalar 
 
 ### İki aktarmalı yolculuklar
 
-**Şimdi** ve **Şu saatte çık** aramalarında önceki tarama sonuç vermezse planlayıcı otomatik olarak **ESHOT, Metro ve Tramvay** tarifelerinde iki aktarmaya kadar arar. **Daha fazla ara** görünüyorsa önce kalan tarifeleri kontrol edin. İZBAN ve İZDENİZ bu ek taramada yer almaz. **Şu saatte var** ve **Son sefer** aramaları en fazla bir aktarmayla sınırlıdır.
+**Şimdi** ve **Şu saatte çık** aramalarında önceki tarama sonuç vermezse planlayıcı otomatik olarak **ESHOT, Metro ve Tramvay** tarifelerinde iki aktarmaya kadar arar. **Daha fazla ara** görünüyorsa önce kalan tarifeleri kontrol edin. Bir yerel takvim eksikse planlayıcı bunu belirtir ve kalan geçerli tarifelerle devam eder. Önceki hizmet gününden gece yarısına sarkan kayıtlar korunur. İZBAN ve İZDENİZ bu ek taramada yer almaz. **Şu saatte var** ve **Son sefer** aramaları en fazla bir aktarmayla sınırlıdır.
 
 Örneğin 9 Ocak 2027 saat 17.45 için 12724 kodlu Peker Mahallesi Eski Son Durak’tan 32265 kodlu Ulucak Ardıç’a giderken 157 ile Bahribaba’ya, Konak’tan Metro ile Evka 3’e ve 966 ile Ulucak’a ulaşabilirsiniz. Bu tarife örneğinde aktarma yürüyüşleri sırasıyla 240 m ve 68 m’dir. Harita ve yolculuk rehberi ikisini ayrı gösterir.
 
@@ -148,6 +148,23 @@ Biniş payları ESHOT ve tramvay için 1, Metro için 2, İZBAN ve yolcu vapuru 
 Metro, Tramvay ve ESHOT için hizmet günü ve takvim istisnaları İzmir tarihine göre kontrol edilir. Geçersiz yerel tarifeden öneri üretilmez. `node tools/check_calendars.mjs` bugünden başlayarak 45 günü tarar. Başlangıç tarihi isteğe bağlıdır (`node tools/check_calendars.mjs 2027-02-06`). Araç ayrıca boş yön tarifelerini, dizinde bulunup sefer kaydı olmayan otobüs hatlarını ve bazı yönlerin takviminin diğerlerinden önce bitmesini denetler. Her yönün kendi hizmet günleri ve istisnaları dikkate alınır. Dönemsel değişiklikleri işletmenin duyurularıyla karşılaştırın.
 
 GitHub Actions'taki **Check transit calendars** her gün İzmir saatiyle 09.17'de veya elle çalışır. İlk eksik güne 31–44 gün kaldığında bilgi, 30 gün veya daha az kaldığında uyarı, 14 gün veya daha az kaldığında hata, son 7 günde kritik hata verir. Hata ve kritik hata durumlarında çıkış kodu 1 olur. İş akışı depodaki veriyi denetler. Güncelleme gerektiğinde resmî kaynağı doğrulayın, ilgili dizinleri ve çevrimdışı dosya listesini yeniden üretin. **Transit regression tests** ana dala gönderilen değişikliklerde ve pull request’lerde il genelindeki yürüyüş denetimi dahil testleri çalıştırır.
+
+#### Tarife güncellemesi ve geri dönüş
+
+[Inspect and stage transit feeds](.github/workflows/refresh-feeds.yml) her gün İzmir saatiyle 07.43’te ESHOT, Metro ve Tramvay arşivlerini ayrı işlerde kontrol eder. Kaynağın SHA-256 değerini ve kayıt sayılarını [son incelenen arşivlerle](tools/gtfs-sources.json) karşılaştırır. ZIP boyutu ve bütünlüğü, durak koordinatları, hizmet günleri, özel günler, hat ve sefer bağlantıları denetlenir. İş özetinden değişiklik sayılarına, 14 gün saklanan raporlardan takvimlere, durak ve hat farklarına ulaşabilirsiniz. 8 Şubat 2027’deki ilk ESHOT boşluğu, 31 Aralık 2026’da incelenen arşivin sınırıdır. İşletmenin seferleri durdurduğu anlamına gelmez.
+
+1. Arşiv değişirse veya iş elle başlatılırsa sürümü ve sağlama değeri sabitlenmiş [MobilityData GTFS Validator](https://github.com/MobilityData/gtfs-validator/releases/tag/v9.0.1) çalışır. Hatalı aday yayımlanmaz. İndirme ya da doğrulama başarısız olursa mevcut sürüm çalışmaya devam eder.
+2. Değişen veri ayrı bir klasörde derlenir. Metro ve Tramvay için ek belediye servisleri de gereklidir. ESHOT durak koordinatları değişirse OSM France Ege verisiyle yaya ağı yeniden oluşturulur. Aktarma dizini, sıkıştırılmış veriler ve çevrimdışı paket sürümü birlikte denetlenir.
+3. Adayın en az 30 günü kapsaması, 45 günlük pencerede mevcut kapsamı geriletmemesi ve ilk yedi günde aktif yönlerin %10’undan fazlasını kaybetmemesi gerekir. Bunlar inceleme eşikleridir. Uygulama tarihleri kendiliğinden uzatmaz. Mevcut sürüm ve aday ayrı ayrı test edilir. Sabit yolculuk örneklerinin günü kapsam dışına çıktığında testler aynı haftanın gününü yeni ortak takvimde arar.
+4. Denetimleri geçen aday, arşiv özetine göre adlandırılan ayrı bir `feeds/` dalına gider. GitHub izin verirse taslak PR açılır. İzin kapalıysa Actions özetindeki bağlantıdan PR açılabilir. Otomatik birleştirme yoktur. Birleştirmeden önce farkları ve işletmenin duyurularını kontrol edin. Eşzamanlı tarife değişikliklerinde son ana dal üzerinden çevrimdışı dosya listesini yeniden üretin.
+5. Birleştirme sonrası sorun görülürse tarife değişikliğini GitHub üzerinden **Revert** ile bir bütün olarak geri alın. Bu işlem verileri, kaynak kaydını ve çevrimdışı sürümü birlikte geri getirir. Testler ve Pages dağıtımı tamamlanınca açık uygulama pencerelerini kapatıp çevrimiçi yeniden açın.
+
+Yerelde inceleme için proje dışında yeni bir klasör seçin. İlk komuta `--archive dosya.zip` vererek daha önce indirdiğiniz kaynağı kullanabilirsiniz. İkinci komut yalnız bu klasördeki `candidate` kopyasını günceller. Duraklar değişirse Python ortamında NumPy ve Shapely 2 gereklidir. Mevcut bölgesel dosyayı `--pbf aegean.osm.pbf` ile verebilirsiniz. MobilityData doğrulaması ve tam testler Actions’ta ayrıca çalışır.
+
+```sh
+python -B tools/refresh_feeds.py eshot --output ../eshot-review
+python -B tools/refresh_feeds.py eshot --output ../eshot-review --stage
+```
 
 ### Yürüyüş rotası
 

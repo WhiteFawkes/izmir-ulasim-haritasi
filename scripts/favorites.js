@@ -2,7 +2,7 @@
 import { today, nowMs, DAY } from './clock.js';
 import { watchNotices } from './notices.js';
 import { invalidFeed } from './reliability.js?v=9';
-import { storageKey, routeKey, readRoutes, resolveRoute, nextDeparture } from './favorite-routes.js';
+import { storageKey, routeKey, readRoutes, resolveRoute, nextDeparture } from './favorite-routes.js?v=18';
 
 const description=route=>route.origin+' → '+route.destination;
 const caption=route=>route.service+' · '+description(route);
@@ -89,11 +89,11 @@ export function createFavorites({current,context,activate}) {
           const resolved=resolveRoute(route,ctx,date);
           if (!resolved) label='Hat değişti';
           else {
-            const {departureLabel}=await import('./near-departures.js?v=9');
+            const {departureLabel}=await import('./near-departures.js?v=18');
             if (!active()) return;
             const depart=await nextDeparture(route,resolved,ctx,date);
             const at=nowMs();
-            if (depart==null) label='Sefer yok';
+            if (depart==null) label=route.mode==='izban' ? 'Bugün başka sefer yok' : 'Sefer yok';
             else if (depart<at) label='Yenileniyor…';
             else label=departureLabel(depart,at);
           }

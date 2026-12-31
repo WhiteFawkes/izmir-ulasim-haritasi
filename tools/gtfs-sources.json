@@ -1,0 +1,20 @@
+{
+  "eshot": {
+    "sha256": "62be6744842bedc3a8f12e2fbea130b592410b1e8dbfa98047fa57c9faa2a69e",
+    "routes": 439,
+    "stops": 11894,
+    "trips": 65457
+  },
+  "metro": {
+    "sha256": "c1a86738dac8de3749aff96f0ce92f432be6a4e9ce67769c2854a530f92ce5fd",
+    "routes": 2,
+    "stops": 24,
+    "trips": 844
+  },
+  "tramvay": {
+    "sha256": "9af3877eb5d567ebe54a634f2f7188e66c8192fcbea96a89ca0496bf11a214fe",
+    "routes": 5,
+    "stops": 53,
+    "trips": 2021
+  }
+}

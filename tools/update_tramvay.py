@@ -53,7 +53,9 @@ def build(archive, api):
         return list(csv.DictReader(io.StringIO(archive.read(name + ".txt").decode("utf-8-sig"))))
 
     calendar = table("calendar")
-    if table("calendar_dates") or {r["service_id"] for r in calendar} != set(SERVICES):
+    exceptions = table("calendar_dates") if "calendar_dates.txt" in archive.namelist() else []
+    if {r["service_id"] for r in calendar} != set(SERVICES) or any(
+            e["service_id"] not in SERVICES for e in exceptions):
         raise ValueError("Review changed service calendar")
     routes = {r["route_id"]: r for r in table("routes")}
     times = defaultdict(list)
@@ -113,7 +115,7 @@ def build(archive, api):
             starts[service] = actual
         directions.append(dict(id=i, line=route_id, color="#" + routes[route_id]["route_color"],
                                ids=ids, offsets=offsets, starts=starts, estimated=estimated))
-    return dict(calendar=calendar, names=names, directions=directions)
+    return dict(calendar=calendar, names=names, directions=directions, **({"exceptions": exceptions} if exceptions else {}))
 
 
 def save(feed):
@@ -127,11 +129,15 @@ def fetch(url):
         return response.read()
 
 
-if __name__ == "__main__":
-    archive = ZipFile(io.BytesIO(fetch(GTFS)))
+def updated(archive):
     api = {}
     for resource in ("istasyonlar", "seferler"):
         for direction in range(1, 9):
             key = f"{resource}/{direction}"
             api[key] = json.loads(fetch(API + key))
-    save(build(archive, api))
+    return build(archive, api)
+
+
+if __name__ == "__main__":
+    with ZipFile(io.BytesIO(fetch(GTFS))) as archive:
+        save(updated(archive))

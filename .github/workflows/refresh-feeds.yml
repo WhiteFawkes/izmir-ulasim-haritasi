@@ -1,0 +1,111 @@
+name: Inspect and stage transit feeds
+
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: transit-feed-review
+
+jobs:
+  review:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [eshot, metro, tramvay]
+    env:
+      PROVIDER: ${{ matrix.provider }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check the official archive against the reviewed snapshot
+        id: inspect
+        run: python3 -B tools/refresh_feeds.py "$PROVIDER" --output "$RUNNER_TEMP/feed"
+      - uses: actions/setup-java@v4
+        if: steps.inspect.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run the pinned MobilityData validator
+        if: steps.inspect.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        working-directory: ${{ runner.temp }}/feed
+        env:
+          CHANGED: ${{ steps.inspect.outputs.changed }}
+        run: |
+          curl -fLsS --retry 2 -o validator.jar https://github.com/MobilityData/gtfs-validator/releases/download/v9.0.1/gtfs-validator-9.0.1-cli.jar
+          echo '59616efa88ea0abe83feb00bc961f925e7ac6ea5629bf5e0ca8a1cc6cc4e2ccb  validator.jar' | sha256sum -c -
+          java -Xmx4g -jar validator.jar -i feed.zip -o validation
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          notices = json.loads(Path('validation/report.json').read_text())['notices']
+          errors = [n for n in notices if n['severity'] == 'ERROR']
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print(f"Validator · {len(notices)} notice types, {len(errors)} error types", file=out)
+          for n in errors:
+              print(n['code'], n.get('totalNotices'))
+          if errors and os.environ['CHANGED'] == 'true':
+              raise SystemExit('Review GTFS errors before staging')
+          if errors:
+              print('::warning::Existing feed has validator errors. See the report before the next update.')
+          PY
+      - name: Keep the comparison and validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gtfs-${{ matrix.provider }}
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/feed/changes.json
+            ${{ runner.temp }}/feed/invalid.json
+            ${{ runner.temp }}/feed/validation/*.json
+      - name: Rebuild a separate candidate and test both snapshots
+        if: steps.inspect.outputs.changed == 'true'
+        run: |
+          node --test --test-reporter=spec
+          if [[ "$PROVIDER" == eshot ]]; then
+            python3 -m pip install 'numpy>=1.26,<3' 'shapely>=2,<3'
+          fi
+          python3 -B tools/refresh_feeds.py "$PROVIDER" --output "$RUNNER_TEMP/feed" --stage
+          cd "$RUNNER_TEMP/feed/candidate"
+          python3 -B -m unittest discover -s tests -p 'test_*.py'
+          WALKING_AUDIT=1 node --test --test-reporter=spec
+      - name: Publish a review branch only after all checks pass
+        if: steps.inspect.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.inspect.outputs.digest }}
+        run: |
+          candidate="$RUNNER_TEMP/feed/candidate"
+          branch="feeds/$PROVIDER-${DIGEST:0:16}"
+          gh auth setup-git
+          if ! git ls-remote --exit-code --heads origin "$branch"; then
+            rsync -a --delete "$candidate/data/" data/
+            cp "$candidate/offline-files.js" .
+            cp "$candidate/tools/gtfs-sources.json" tools/
+            git add -- data offline-files.js tools/gtfs-sources.json
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "data($PROVIDER): stage verified GTFS snapshot ${DIGEST:0:16}"
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          echo "[Review $PROVIDER changes]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/master...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$(gh pr list --head "$branch" --state all --json number --jq '.[0].number')" ]]; then
+            gh pr create --base master --head "$branch" --draft \
+              --title "data($PROVIDER): review updated transit schedules" \
+              --body "Verified archive $DIGEST. Review calendar, stop and line changes before merging. [Validation reports]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)." ||
+              echo "::warning::Automatic PR creation unavailable. Open the review link in the job summary."
+          fi

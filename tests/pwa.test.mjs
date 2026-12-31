@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { serviceDate } from './service-date.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -31,10 +32,13 @@ test('regenerate the offline file list after changing any core file',()=>{
     'Run node tools/build_pwa.mjs and include offline-files.js');
 });
 
-function worker(compressed) {
+function worker(compressed,failInstall=false) {
   const events={},removed=[],urls=[];
   const self={registration:{scope},clients:{claim(){}},addEventListener:(name,fn)=>{events[name]=fn;}};
-  const cache={addAll:async requests=>urls.push(...requests.map(r=>r.url)),match:async key=>key};
+  const cache={addAll:async requests=>{
+    if (failInstall) throw Error('Incomplete shell');
+    urls.push(...requests.map(r=>r.url));
+  },match:async key=>key};
   const caches={open:async()=>cache,delete:async name=>removed.push(name),keys:async()=>[
     'izmir-ulasim:/izmir-ulasim-haritasi/:app:previous:shell',
     'izmir-ulasim:/izmir-ulasim-haritasi/:app:'+self.offlineFiles.revision+':shell',
@@ -55,6 +59,12 @@ function worker(compressed) {
   }
   return {lifecycle,urls,removed,fetchKey};
 }
+
+test('a failed upgrade leaves the last installed shell and optional data untouched',async()=>{
+  const {lifecycle,removed}=worker(true,true);
+  await assert.rejects(lifecycle('install'),/Incomplete shell/);
+  assert.deepEqual(removed,[]);
+});
 
 test('worker supports both map formats, scoped navigation, and isolated cache retirement',async()=>{
   for (const compressed of [true,false]) {
@@ -120,7 +130,7 @@ test('the offline bus timetable preserves all physical directions without invent
     const original=createBus(data('data/eshot/'+number+'.json'),index);
     assert.deepEqual(fallback.stations.map(s=>s.id),original.stations.map(s=>s.id),number);
     for (const {stops} of original.patterns) {
-      const args=[stops[0].key,stops.at(-1).key,'2026-12-21'];
+      const args=[stops[0].key,stops.at(-1).key,serviceDate('2026-12-21')];
       const planned=planBus(fallback,...args);
       assert.equal(planned.segments.length,0);
       assert.deepEqual(planned.trips.map(t=>[t.depart,t.arrive]),planBus(original,...args).trips.map(t=>[t.depart,t.arrive]),number);

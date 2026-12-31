@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { serviceDate } from './service-date.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { context,busStops,stops } from '../tools/raptor/network.mjs';
 import { footpaths } from '../tools/raptor/footpaths.mjs';
 
 const edges=JSON.parse(gunzipSync(readFileSync(new URL('../data/transfers.bin',import.meta.url))));
-const row={date:'2027-01-09',time:'17:45',avoidStairs:true};
+const row={date:serviceDate('2027-01-09'),time:'17:45',avoidStairs:true};
 const from=stops.get('eshot/12724'),to=stops.get('eshot/32265');
 
 test('two transfers from Peker to Ulucak keep separate walking routes, times and guide steps',async()=>{
@@ -36,13 +37,14 @@ test('two transfers from Peker to Ulucak keep separate walking routes, times and
   assert.equal(steps[5].walk,plan.transfers[1]);
 });
 
-test('existing options, reverse searches and unavailable local calendars bypass the pilot',async()=>{
+test('existing options and reverse searches bypass the pilot',async()=>{
   const ctx={...context(row),busStops,fallback:()=>assert.fail('unexpected pilot')};
   assert.ok((await journeys(stops.get('metro/6'),stops.get('metro/2'),ctx)).length);
   for (const kind of ['arrive','last']) {
     await journeys(from,to,{...ctx,when:{...ctx.when,kind,earliest:0}});
   }
-  assert.deepEqual(await journeys(from,to,{...ctx,buses:null}),[]);
+  const unavailable={...ctx,index:null,metro:null,trams:null,buses:null};
+  assert.deepEqual(await journeys(from,to,unavailable),[]);
   for (const bus of ctx.buses) for (const code of bus.codes) {
     assert.ok(busStops.linesByStop.get(code).includes(bus.number));
   }
@@ -75,6 +77,37 @@ test('pilot waits for the last municipal batch and respects a late success',asyn
 });
 
 const zero={seconds:0,distance:0,points:[]};
+
+test('a missing tram feed does not suppress a valid bus/Metro/bus connection',async()=>{
+  const ctx={...context(row),busStops,trams:null,gaps:new Set()};
+  const [plan]=await journeys(from,to,{...ctx,fallback:pilot(buildNetwork(ctx,edges))});
+  assert.deepEqual(plan.rides.map(r=>r.mode),['eshot','metro','eshot']);
+  assert.deepEqual([...ctx.missing],['Tramvay']);
+  assert.equal(ctx.gaps.size,0);
+});
+
+test('an ESHOT calendar gap allows a rail-only pilot and never borrows the following day',async()=>{
+  const ctx={...context({...row,date:'2027-02-08'}),busStops,gaps:new Set()};
+  // Freeze the service boundary independently of future feed renewals.
+  ctx.index={calendar:[{service_id:'sun',start_date:'20270207',end_date:'20270207',sunday:'1'}]};
+  let called=false;
+  const fallback=pilot(buildNetwork(ctx,edges));
+  await journeys(from,to,{...ctx,fallback:async (...args)=>{
+    called=true;
+    return fallback(...args);
+  }});
+  assert.ok(called);
+  assert.deepEqual([...ctx.gaps],['ESHOT']);
+  const point=code=>({key:'eshot/'+code,code});
+  const stops=new Map([1,2].map(i=>[point(i).key,point(i)]));
+  const index={calendar:[...ctx.index.calendar,
+    {service_id:'tue',start_date:'20270209',end_date:'20270209',tuesday:'1'}]};
+  const buses=[{number:'1',codes:[1,2],starts:{sun:[86460],tue:[60]},offsets:[0,600]}];
+  const search=pilot(buildNetwork({stops,index,buses},{}));
+  const query=at=>search({},new Map([['eshot/1',zero]]),new Map([['eshot/2',zero]]),{...ctx,at});
+  assert.equal((await query(0))[0].arrival,660000);
+  assert.deepEqual(await query(DAY-60000),[]);
+});
 function run({first=[60],middle=[720],last=[1400],at=0,avoidStairs=false,edges={},verify=()=>[],signal,
               origin={},extra=[]}={}) {
   const index={calendar:[{service_id:'s',start_date:'20270104',end_date:'20270104',monday:'1'}]};

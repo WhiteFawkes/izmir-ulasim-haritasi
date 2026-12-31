@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { createBus } from '../scripts/eshot.js';
 import { fleetTracks, decodeFleet, readFleet, pacedRequests } from '../scripts/fleet.js';
 
+const source=JSON.parse(readFileSync(new URL('../tools/gtfs-sources.json',import.meta.url))).eshot;
+
 const data = name => JSON.parse(readFileSync(new URL('../data/eshot/'+name+'.json',import.meta.url)));
 const index = data('index');
 const tracks = number => fleetTracks(createBus(data(number),index));
@@ -23,10 +25,11 @@ test('Every ESHOT pattern supports fleet positions independently of timetable cu
       count++;
     }
   }
-  assert.equal(index.lines.length,439);
+  assert.equal(index.lines.length,source.routes);
   // 483 has identical stops, timings and geometry in both source directions.
   assert.deepEqual(data(483).patterns[0].points,data(483).patterns[1].points);
-  assert.equal(count,870);
+  const patterns=JSON.parse(readFileSync(new URL('../data/journeys.json',import.meta.url)));
+  assert.equal(count,patterns.length-1);
 });
 
 test('202 inbound fixes follow the airport to city track even with Yon 0', () => {

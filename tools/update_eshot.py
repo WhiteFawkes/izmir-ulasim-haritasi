@@ -130,16 +130,7 @@ def write_journeys(lines):
                                                encoding='utf8', newline='\n')
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--archive', type=Path)
-    args = parser.parse_args()
-    source = args.archive
-    if not source:
-        with urlopen(Request(URL, headers={'User-Agent': 'IzmirUlasimHaritasi/1.0'}), timeout=90) as response:
-            source = io.BytesIO(response.read())
-    with ZipFile(source) as archive:
-        lines = build(archive)
+def save(lines):
     OUT.mkdir(exist_ok=True)
     write_journeys(lines)
     for name, data in lines.items():
@@ -149,4 +140,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--archive', type=Path)
+    source = parser.parse_args().archive
+    if not source:
+        with urlopen(Request(URL, headers={'User-Agent': 'IzmirUlasimHaritasi/1.0'}), timeout=90) as response:
+            source = io.BytesIO(response.read())
+    with ZipFile(source) as archive:
+        save(build(archive))

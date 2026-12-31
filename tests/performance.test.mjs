@@ -12,6 +12,8 @@ import { piers } from '../scripts/izdeniz.js';
 import { createMetro } from '../scripts/metro.js';
 import { createTram } from '../scripts/tramvay.js';
 
+const source=JSON.parse(readFileSync(new URL('../tools/gtfs-sources.json',import.meta.url))).eshot;
+
 const raw = path => readFileSync(new URL('../'+path,import.meta.url));
 const data = name => JSON.parse(raw('data/'+name));
 
@@ -45,7 +47,7 @@ test('the shared stop directory distinguishes modes and loads bus platforms once
   assert.equal(a,b);
   assert.equal(loads,1);
   assert.ok(a.linesByStop.get(21056).includes('446'));
-  assert.equal(a.byCode.size,11894);
+  assert.equal(a.byCode.size,source.stops);
   const origin={lat:38.43,lng:27.13};
   const stops=catalog.nearby(origin,10000);
   assert.equal(new Set(stops.map(s=>s.mode)).size,5);

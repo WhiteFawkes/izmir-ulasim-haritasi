@@ -2,7 +2,7 @@
 import { DAY } from './clock.js';
 import { accessMinutes,firstBoarding,maxWait,minute } from './advice.js?v=13';
 import { serviceDays } from './rail.js';
-import { walkLeg } from './journeys.js?v=17';
+import { walkLeg } from './journeys.js?v=18';
 import { transferSeconds } from './walking-limits.js';
 
 const same={seconds:0,distance:0,points:[]};
@@ -13,7 +13,7 @@ function append(map,key,value) {
 
 // Each pattern has identical stop offsets for all of its runs. In particular
 // Metro short turns never inherit stops from a longer pattern.
-export function buildNetwork({stops,buses,index,metro:{feed:metroFeed},trams},edges) {
+export function buildNetwork({stops,buses,index,metro,trams},edges) {
   const boards=new Map(),exits=new Map(),out=new Map(),incoming=new Map();
   for (const [from,neighbors] of Object.entries(edges)) {
     out.set(from,neighbors);
@@ -29,12 +29,14 @@ export function buildNetwork({stops,buses,index,metro:{feed:metroFeed},trams},ed
       if (i) append(exits,key,{route,i});
     });
   }
-  for (const bus of buses) {
+  for (const bus of index ? buses ?? [] : []) {
     add('eshot','ESHOT '+bus.number,bus.codes,bus.offsets,bus.offsets.map(s=>s+10),bus.starts,index,{bus});
   }
-  for (const [tram,line] of trams) for (const p of line.patterns) {
+  for (const [tram,line] of trams ?? []) for (const p of line.patterns) {
     add('tramvay',line.title,p.stops.map(s=>s.station.id),p.offsets,p.offsets,p.starts,line,{tram});
   }
+  const metroFeed=metro?.feed;
+  if (!metroFeed) return {boards,exits,out,incoming};
   const starts=metroFeed.patterns.map(()=>({}));
   for (const [service,p,time] of metroFeed.trips) (starts[p][service]??=[]).push(time);
   metroFeed.patterns.forEach((rows,i)=>add('metro','Metro',rows.map(r=>r[0]),rows.map(r=>r[1]),
@@ -47,7 +49,11 @@ function timetable(date) {
   return route=>{
     if (runs.has(route)) return runs.get(route);
     const {feed,starts}=route;
-    if (!days.has(feed)) days.set(feed,[...serviceDays(feed,date)]);
+    if (!days.has(feed)) {
+      const window=[...serviceDays(feed,date)];
+      // An uncovered date must never borrow a subsequent day's departures.
+      days.set(feed,window[1].services.size ? window : window.slice(0,1));
+    }
     const times=[];
     for (const {services,offset} of days.get(feed)) for (const service of services) {
       for (const t of starts[service] ?? []) times.push(offset*DAY+t*1000);

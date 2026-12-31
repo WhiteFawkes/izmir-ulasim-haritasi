@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
+import { serviceDate } from './service-date.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ import { routeStops, tilesFor } from '../scripts/walking-engine.js';
 
 const read=name=>readFileSync(new URL('../data/'+name,import.meta.url));
 const data=name=>JSON.parse(read(name));
-const date='2026-12-21',at=clockMs('09:00');
+const date=serviceDate('2026-12-21'),at=clockMs('09:00');
 const index=data('eshot/index.json'),buses=data('journeys.json');
 const metro=createMetro(data('metro-schedule.json'),data('metro-track.geojson').features);
 const trams=createTram(data('tramvay-schedule.json'),data('tramvay-track.geojson').features);
@@ -300,7 +301,7 @@ test('future journeys use dated local schedules and never replay municipal respo
       assert.equal(direct.previous.rides[0].depart,expected.at(-2).depart);
     }
   }
-  const when=searchTime({kind:'last',date:'2027-09-01'},now);
+  const when=searchTime({kind:'last',date:'2099-09-01'},now);
   const ctx={...context(),date:when.date,at:when.at,when};
   assert.deepEqual(await journeys(origin,destination,ctx),[]);
   assert.deepEqual(ctx.missing,new Set(['Metro','Tramvay','ESHOT']));
@@ -314,4 +315,20 @@ test('late scheduled departure never copies an undated İZBAN trip into tomorrow
   const zero={seconds:0,distance:0};
   const options=[{start:zero,finish:zero,rides:[{mode:'izban',key:'late',from:{code:201},to:{code:202}}]}];
   assert.deepEqual(await scheduleOptions(options,{},ctx),[]);
+  ctx.when.kind='now';
+  assert.deepEqual(await scheduleOptions(options,{},ctx),[]);
+});
+
+test('a confirmed late departure may arrive after midnight on Friday and at year end',async t=>{
+  t.mock.method(globalThis,'fetch',async ()=>Response.json([
+    {HareketSaati:'23:56',VarisSaati:'00:21'}, {HareketSaati:'00:05',VarisSaati:'00:30'}
+  ]));
+  const zero={seconds:0,distance:0};
+  const options=[{start:zero,finish:zero,rides:[{mode:'izban',key:'late',from:{code:203},to:{code:204}}]}];
+  for (const date of ['2026-12-31','2027-01-01']) for (const kind of ['now','depart']) {
+    const when=searchTime({kind,date,time:'23:50'},new Date(date+'T20:50:00Z'));
+    const [plan]=await scheduleOptions(options,{},{...context(),when,at:when.at,date});
+    assert.equal(plan.rides[0].depart,clockMs('23:56'));
+    assert.equal(plan.arrival,DAY+21*minute);
+  }
 });
