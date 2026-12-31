@@ -27,6 +27,7 @@ self.addEventListener('activate',event=>{
 });
 
 function optional(path) {
+  if (path==='data/transfers.bin') return ['transfers',1];
   if (/^data\/eshot\/\d+\.json$/.test(path)) return ['lines',40];
   if (/^data\/(roads\/\d+-\d+\.json|packed\/\d+-\d+\.bin)$/.test(path)) return ['roads',64];
   if (/^data\/walking\/-?\d+_-?\d+\.[a-f0-9]+\.bin$/.test(path)) return ['walks',16];

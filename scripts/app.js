@@ -12,7 +12,7 @@ import { currentRoute } from './favorite-routes.js';
 import { createTram, planTram } from './tramvay.js?v=15';
 import { today, nowMs, DAY } from './clock.js';
 import { position } from './rail.js';
-import { createMetro } from './metro.js?v=15';
+import { createMetro } from './metro.js?v=17';
 import { getTrack, interpolate } from './track.js';
 import { dailySchedule, timetable, localStations, fetchStations } from './izban.js?v=12';
 import { piers, activePiers, ferrySchedule, ferryPoint } from './izdeniz.js?v=12';
@@ -296,7 +296,7 @@ $('#plan-open').onclick=async()=>{
   if (openingNearby || exploring()) return;
   openingNearby=true;
   try {
-    const { createPlanner }=await import('./planner.js?v=16');
+    const { createPlanner }=await import('./planner.js?v=17');
     planner ??= createPlanner(map,province,async()=>{
       await networksReady;
       let busStops,index;

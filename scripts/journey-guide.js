@@ -11,7 +11,7 @@ export function guideSteps(plan,[origin,destination]) {
   const steps=[];
   let from=origin;
   for (const [i,ride] of plan.rides.entries()) {
-    const walk=i ? plan.transfer : plan.start;
+    const walk=i ? plan.transfers?.[i-1] ?? plan.transfer : plan.start;
     if (walk.seconds) steps.push({kind:'walk',from,to:ride.from,walk,ride});
     steps.push({kind:'board',ride,from:ride.from,to:ride.to},
       {kind:'ride',ride,from:ride.from,to:ride.to});

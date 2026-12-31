@@ -19,7 +19,7 @@ export function buildManifest() {
   const variants=['izmir-map.geojson','eshot/index.json','eshot/locations.json','walking/index.json']
     .map(path=>['data/'+path,'data/packed/'+path.split('.')[0].replace('/','-')+'.bin']);
   const hash=createHash('sha256');
-  for (const path of ['sw.js',...core,...variants.flat()]) {
+  for (const path of ['sw.js','data/transfers.bin',...core,...variants.flat()]) {
     const bytes=readFileSync(new URL(path,root));
     hash.update(path).update(/\.(bin|png)$/.test(path) ? bytes : bytes.toString().replaceAll('\r\n','\n'));
   }

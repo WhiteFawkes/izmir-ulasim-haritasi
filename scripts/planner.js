@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Celal Burak Süzmetaş. All rights reserved except as expressly granted in LICENSE.
-import { catalog, journeys, visiblePlans } from './journeys.js?v=15';
+import { catalog, journeys, visiblePlans } from './journeys.js?v=17';
 import { planClock, timePicker } from './plan-time.js';
 import { journeyData, permittedPosition } from './stop-search.js';
 import { locateDevice } from './locations.js?v=9';
 import { accessWarning, walkingService } from './walking.js?v=16';
-import { journeyGuide, pointName } from './journey-guide.js';
+import { journeyGuide, pointName } from './journey-guide.js?v=17';
 import { getTrack } from './track.js';
 import { today } from './clock.js';
 import { accessMinutes, minute, locationIssue } from './advice.js?v=13';
@@ -36,6 +36,23 @@ async function geometry(ride,ctx) {
   }
   if (mode==='izdeniz' && ride.ids?.length) path=ride.ids.map(id=>({id}));
   return getTrack(path,features ?? [])?.coordinates.map(p=>[p.lat,p.lon]) ?? [];
+}
+
+// Keep the optional transfer index only while this planner session is open.
+function localFallback() {
+  let search;
+  return async (origin,starts,ends,input)=>{
+    if (!search) {
+      try {
+        const {loadPilot}=await import('./raptor.js?v=17');
+        search=await loadPilot(input);
+      } catch (error) {
+        input.signal.throwIfAborted();
+        throw Error('Aktarma verileri yüklenemedi. Bağlantını kontrol edip yeniden dene.',{cause:error});
+      }
+    }
+    return search(origin,starts,ends,input);
+  };
 }
 
 export function createPlanner(map,bounds,context,onClose) {
@@ -217,7 +234,7 @@ export function createPlanner(map,bounds,context,onClose) {
           .bindTooltip(node('b',stop.name)).addTo(layer);
       }
     });
-    const walks=step ? [step.walk] : [plan.start,plan.finish,plan.transfer];
+    const walks=step ? [step.walk] : [plan.start,plan.finish,...(plan.transfers ?? [plan.transfer])];
     for (const walk of walks) if (walk) drawLine(walk.points,'#344c72',true);
     for (const [i,p] of ends.entries()) {
       L.circleMarker(p,{color:'#fff',weight:3,radius:9,fillColor:i ? '#182b47' : '#0965df',fillOpacity:1})
@@ -249,13 +266,13 @@ export function createPlanner(map,bounds,context,onClose) {
     walk(plan.start,plan.rides[0].from.name);
     for (const [i,r] of plan.rides.entries()) {
       if (i) {
-        box.append(node('small','Aktarma için '+duration(r.depart-plan.rides[0].arrive)));
-        walk(plan.transfer,r.from.name);
+        box.append(node('small','Aktarma için '+duration(r.depart-plan.rides[i-1].arrive)));
+        walk(plan.transfers?.[i-1] ?? plan.transfer,pointName(r.from));
       }
       const ride=node('div','');
       ride.style.borderColor=colors[r.mode];
       ride.append(node('b',r.title+(r.car ? ' · Arabalı' : '')+' · '+clock(r.depart)+' – '+clock(r.arrive)),
-        node('p',r.from.name+' → '+r.to.name));
+        node('p',pointName(r.from)+' → '+pointName(r.to)));
       box.append(ride);
     }
     walk(plan.finish,points[1].name);
@@ -294,7 +311,8 @@ export function createPlanner(map,bounds,context,onClose) {
       const button=node('button','');
       const summary=node('span',plan.rides.map(r=>r.title).join(' → '));
       if (plan.latest) summary.append(node('small',clock(plan.at)+' çıkış · '+clock(plan.arrival)+' varış'));
-      summary.append(node('small',(plan.latest ? '' : clock(plan.arrival)+' varış · ')+plan.walk+' m yürüme · '+(plan.rides.length===1 ? 'Direkt' : '1 aktarma')));
+      summary.append(node('small',(plan.latest ? '' : clock(plan.arrival)+' varış · ')+plan.walk+' m yürüme · '+
+        (plan.rides.length===1 ? 'Direkt' : (plan.rides.length-1)+' aktarma')));
       button.append(summary,node('strong',duration(plan.arrival-plan.at)));
       button.setAttribute('aria-expanded',String(i===selected));
       button.onclick=()=>{ chosen=plan; render(); };
@@ -309,7 +327,9 @@ export function createPlanner(map,bounds,context,onClose) {
         results.append(steps);
       }
     }
-    results.append(node('p','Tarife tahminidir. Toplam süreye bekleme ve yürüyüş dahildir. Doğrudan ve tek aktarmalı seçenekler incelenir. '+
+    const scope=list[0]?.transfers ? 'Yerel tarifelerde iki aktarmaya kadar arandı. ' :
+      'Doğrudan ve tek aktarmalı seçenekler incelenir. ';
+    results.append(node('p','Tarife tahminidir. Toplam süreye bekleme ve yürüyüş dahildir. '+scope+
       (when.kind==='last' ? 'Her güzergâh için bulunan en geç çıkış gösterilir. Daha geç bir sefer olabilir.' : 'Tüm seferler karşılaştırılamayabilir.')));
     if (list.length) {
       const button=results.querySelector('[aria-expanded=true]');
@@ -382,7 +402,7 @@ export function createPlanner(map,bounds,context,onClose) {
         try { show(await next()); }
         catch (error) { progress(error.message); }
       };
-      show(await journeys(...points,{...ctx,compare:walking.compare,signal,date,at,when,progress,missing,
+      show(await journeys(...points,{...ctx,compare:walking.compare,avoidStairs:walking.avoidStairs,signal,date,at,when,progress,missing,
         onLocal:local=>{
           if (signal.aborted || current!==today()) return;
           plans=local;
@@ -428,7 +448,7 @@ export function createPlanner(map,bounds,context,onClose) {
       context().then(async data=>{
         if (panel.hidden || session!==saved) return;
         const directory=catalog(data);
-        ctx={...data,stops:directory.stops};
+        ctx={...data,stops:directory.stops,fallback:localFallback()};
         search=directory.search;
         if (points.every(Boolean)) plan();
         else showMatches();

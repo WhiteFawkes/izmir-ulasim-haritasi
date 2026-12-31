@@ -54,11 +54,19 @@ Metro, Tramvay ve ESHOT için yerel hizmet takvimi ve yayımlanmış istisnalar 
 **En hızlı** (varış ve son sefer için **En geç çıkış**), **Az yürüyüş** ve **Az aktarma** seçenekleri bulunan yolculukları sıralar. Bir sonuca dokununca hatlar kendi renkleriyle, yürüyüş yolları kesikli çizgilerle görünür. Yürüyüş adımına dokunarak yolu yakından inceleyin. Yolculuk başlığı tüm rotayı yeniden gösterir. **Yenile** seçilen zaman ölçütünü korur.
 
 - Toplam süre, yola çıkıştan tahmini varışa kadar yürüyüşleri, beklemeyi ve araçta geçen süreyi içerir. Hesap tarife temellidir. İZDENİZ’de bildirilen iptaller elenir. Araçların gerçek gecikmeleri ve istasyon içindeki geçiş süreleri bilinmez.
-- İZBAN, Metro, Tramvay, İZDENİZ ve ESHOT arasında doğrudan veya en fazla bir aktarmalı seçenekler aranır. Başlangıç ve varış için 1 km çevredeki duraklar ve en fazla 20 dakikalık yaya yolları değerlendirilir. Aktarmada 450 m çevrede en fazla 12 dakikalık yürüyüş aranır.
+- Önce beş ulaşım türünde doğrudan ve tek aktarmalı seçenekler aranır. Başlangıç ve varış için 1 km çevredeki duraklar ve en fazla 20 dakikalık yaya yolları değerlendirilir. Her aktarmada 450 m çevrede en fazla 12 dakikalık yürüyüş aranır.
 - **Nereye?** ve **Yakınımda** aynı biniş hesabını kullanır. Yürüyüşe yol bağlantı mesafeleri, cihazın bildirdiği konum doğruluğu ve araca göre 1–5 dakikalık biniş payı eklenir. Haritadan seçilen noktaya veya aktarmaya GPS payı eklenmez. Aktarma yürüyüşü bittikten sonra bekleme en fazla 90 dakikadır. İlk araçla bağlantı kurulamıyorsa daha geç kalkışlar da değerlendirilir.
 - Yürüyüşler cihazdaki yol ağıyla hesaplanır. Durakların yola bağlantısında 25 m sınırı kullanılır. Bazı simgeler için yakındaki yol noktası esas alınır ve mesafe açıklanır. İşaretlenmemiş geçişler, merdivenler ve erişim kısıtları olabilir.
 - Performans için aday sayısı sınırlandırılır. Her sıralamada en fazla beş farklı hat birleşimi gösterilir. En hızlı sonuç yalnızca karşılaştırılan seçenekler içindir. Bir sonucun bulunamaması o yönde hiç sefer olmadığı anlamına gelmez.
 - Konum ve arama metni cihazda işlenir. İZBAN ve İZDENİZ saatleri için belediye servislerine istasyon veya iskele kodlarıyla istek yapılır. İlk grupta en fazla 12 farklı yolculuk ayağı sorgulanır. Kalan seçenekler varsa **Daha fazla ara** aynı çıkış saatiyle sıradaki grubu kontrol eder ve önceki sonuçları korur. Beş dakika sonra veya gün değiştiğinde **Yenile** ile yeni arama yapın. Alınamayan tarifeler ayrıca belirtilir.
+
+### İki aktarmalı yolculuklar
+
+**Şimdi** ve **Şu saatte çık** aramalarında önceki tarama sonuç vermezse planlayıcı otomatik olarak **ESHOT, Metro ve Tramvay** tarifelerinde iki aktarmaya kadar arar. **Daha fazla ara** görünüyorsa önce kalan tarifeleri kontrol edin. İZBAN ve İZDENİZ bu ek taramada yer almaz. **Şu saatte var** ve **Son sefer** aramaları en fazla bir aktarmayla sınırlıdır.
+
+Örneğin 9 Ocak 2027 saat 17.45 için 12724 kodlu Peker Mahallesi Eski Son Durak’tan 32265 kodlu Ulucak Ardıç’a giderken 157 ile Bahribaba’ya, Konak’tan Metro ile Evka 3’e ve 966 ile Ulucak’a ulaşabilirsiniz. Bu tarife örneğinde aktarma yürüyüşleri sırasıyla 240 m ve 68 m’dir. Harita ve yolculuk rehberi ikisini ayrı gösterir.
+
+Ek arama önce en az aktarmalı seçeneği, aynı aktarma sayısında en erken varışı, eşitlikte en az yürüyüşü seçer. Tek bir öneri gösterir. Biniş payları, her aktarmadaki 90 dakikalık bekleme sınırı ve merdiven tercihi korunur. İlk kullanımda yaklaşık 500 KiB tutan aktarma dizini indirilir. Çevrimdışı kullanım için bu dizinin ve ilgili yaya ağı parçalarının önceden yüklenmiş olması gerekir.
 
 ### Merdivenden kaçın
 
@@ -157,6 +165,20 @@ Tek bir Dijkstra araması, normal yolda 1,25 m/sn, geçitte 1 m/sn, patikada 0,9
 
 Hilal İZBAN koordinatına en yakın uygun yol yaklaşık 43 m uzakta. Hilal Metro ayrı bir erişim noktasıdır. 806 hattında 50, 803 hattında 37, 770 hattında 35 bağlantısız durak var. Ortak duraklar bir kez sayıldığında toplam 85 durak mevcut 40 m sınırının dışında kalıyor. Bu noktalara elle bağlantı eklemeden önce girişin konumunu, yolun seviyesini ve geçişi hem geometriyle hem sahada doğrulayın.
 
+#### İki aktarma pilotunu doğrulama
+
+[RAPTOR](https://www.microsoft.com/en-us/research/publication/round-based-public-transit-routing/) yaklaşımının bu sınırlı uyarlamasında her tur bir araca daha binmeyi temsil eder. İlk sonuç bulunan turda durulur. Bekleme sınırı nedeniyle ilk araçla kaçırılan bağlantılar için daha geç seferler de saklanır. Yönlü aktarma dizini adayları belirler. Önerilen yürüyüşler güncel yaya ağı üzerinde yeniden hesaplanır. Dizinle uyuşmayan bağlantılar gösterilmez.
+
+`node tools/raptor/benchmark.mjs` önceki taramayla güncel planlayıcıyı aynı cihazda üç kez, çalışma sırasını değiştirerek karşılaştırır. `--details` her yeni güzergâhın durak ve saatlerini de verir. `tools/raptor/sample.json` eski planlayıcıyla belirlenmiş 100 sonuçsuz sorgu ve seçim sırasında bulunan 30 başarılı kontrol içerir. Sabit tohumlu üretici `node tools/raptor/sample.mjs` yalnız tarife dönemi değiştiğinde yeni bir referans grubu hazırlamak içindir.
+
+| Faz 17 ölçütü | Kabul sınırı | Ölçüm |
+| --- | --- | --- |
+| Önceden sonuçsuz 100 sorgu | En az 10 yeni rota | 28 iki aktarmalı, 3 tek aktarmalı, 69 sonuçsuz |
+| Önceden başarılı 30 sorgu | Sonuçlar ve sıralama korunur | 30/30 aynı |
+| Sonuçsuz grupta hesaplama süresi, 75. yüzdelik | En fazla %20 artış | 16,60 ms → 14,69 ms |
+
+Ölçüm Node.js 24.22.3 ve Ryzen 7 7800X3D üzerinde yerel dosyalarla yapıldı. Dizin hazırlığı her turda bir kez dahildir. İnternet gecikmesi, harita çizimi ve fiziksel telefon performansı bu sürelerin dışındadır. Rotalar kaynak tarifeler ve yaya ağıyla denetlenir. Araçların o gün fiilen çalışacağı garanti edilmez.
+
 #### Yaya ağını yeniden üretme
 
 Node.js 22.7+, Python 3.10+, NumPy ve Shapely 2 (GEOS 3.10+) ile [OpenStreetMap France Ege dosyasını](https://download.openstreetmap.fr/extracts/europe/turkey/) kullanın. Durak, istasyon veya iskele koordinatları değiştiğinde ağı yeniden üretin. Üretici raylı sistem ve iskele noktalarını `tools/station_points.mjs` üzerinden okur.
@@ -164,12 +186,14 @@ Node.js 22.7+, Python 3.10+, NumPy ve Shapely 2 (GEOS 3.10+) ile [OpenStreetMap 
 ```sh
 python tools/update_walking.py aegean.osm.pbf
 python tools/pack_map.py
-node --test tests/walking.test.mjs tests/access.test.mjs
+node tools/raptor/footpaths.mjs
+node tools/build_pwa.mjs
+node --test tests/walking.test.mjs tests/access.test.mjs tests/raptor.test.mjs
 ```
 
 İl genelindeki her eşleşmiş durağı başlangıç alıp 1 km çevresindeki durakları sınamak için aynı testi `WALKING_AUDIT=1` ortam değişkeniyle çalıştırın.
 
-Üretici İzmir il sınırını (OSM 223167), yaya erişim etiketlerini ve ortak düğümleri kullanır. `data/walking/index.json` ve işaret ettiği tüm `.bin` dosyalarını birlikte yayımlayın. Yenilemede eski dosyaların kalmaması için `--output` ile boş bir klasörde üretip klasörü bütün olarak değiştirin. Türetilmiş yaya veritabanı ODbL 1.0 kapsamındadır. Ayrıntılar [NOTICE](NOTICE) dosyasındadır.
+Üretici İzmir il sınırını (OSM 223167), yaya erişim etiketlerini ve ortak düğümleri kullanır. `data/walking/index.json`, işaret ettiği tüm `.bin` dosyaları ve `data/transfers.bin` birlikte yayımlanır. Durak koordinatları, yaya grafı veya yürüme kuralları değişince aktarma dizinini yeniden üretin. `WALKING_AUDIT=1` ile çalışan test tüm dizini yeniden hesaplayıp karşılaştırır. Yenilemede eski dosyaların kalmaması için `--output` ile boş bir klasörde üretip klasörü bütün olarak değiştirin. Türetilmiş yaya veritabanı ODbL 1.0 kapsamındadır. Ayrıntılar [NOTICE](NOTICE) dosyasındadır.
 
 ### Canlı otobüsler
 

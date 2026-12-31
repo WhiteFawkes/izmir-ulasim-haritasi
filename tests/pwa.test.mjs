@@ -66,6 +66,8 @@ test('worker supports both map formats, scoped navigation, and isolated cache re
     assert.equal(await fetchKey('?source=home'),scope+'index.html');
     assert.equal(await fetchKey('scripts/app.js?v=12'),scope+'scripts/app.js');
     assert.equal(await fetchKey('data/eshot/820.json'),scope+'data/eshot/820.json');
+    assert.ok(!urls.includes(scope+'data/transfers.bin'));
+    assert.equal(await fetchKey('data/transfers.bin?v=17'),scope+'data/transfers.bin');
     assert.equal(fetchKey('https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler/21056'),undefined);
     assert.equal(fetchKey('../other/index.html'),undefined);
     assert.equal(fetchKey('index.html','POST'),undefined);

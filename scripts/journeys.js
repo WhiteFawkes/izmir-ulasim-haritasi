@@ -83,7 +83,7 @@ async function access(point,reverse,ctx) {
 }
 
 // Build directed patterns without downloading all 439 bus geometries.
-function patterns(ctx) {
+function patterns(ctx,starts,ends) {
   const {stops,lines,trams,index,metro,buses,date,missing}=ctx;
   const result=[];
   function add(mode,codes,extra={}) {
@@ -113,7 +113,17 @@ function patterns(ctx) {
     }
   }
   if (valid('eshot',index) && buses) {
-    for (const bus of buses) add('eshot',bus.codes,{bus,title:'ESHOT '+bus.number});
+    // A direct or one-change journey can only use a bus serving one of
+    // the two walking frontiers. Keep the original pattern order for ties.
+    const byStop=ctx.busStops?.linesByStop;
+    const relevant=new Set();
+    if (byStop) for (const key of [...starts.keys(),...ends.keys()]) {
+      const stop=stops.get(key);
+      if (stop?.mode==='eshot') for (const number of byStop.get(stop.code) ?? []) relevant.add(number);
+    }
+    for (const bus of buses) {
+      if (!byStop || relevant.has(bus.number)) add('eshot',bus.codes,{bus,title:'ESHOT '+bus.number});
+    }
   } else missing.add('ESHOT');
   return result;
 }
@@ -134,7 +144,7 @@ export function candidates(ctx,starts,ends) {
     if (!map.has(key)) map.set(key,[]);
     map.get(key).push({ride,walk,score:ride.minutes+walk.seconds/60});
   }
-  for (const pattern of patterns(ctx)) {
+  for (const pattern of patterns(ctx,starts,ends)) {
     const path=pattern.path;
     for (let i=0;i<path.length;i++) {
       const key=path[i].key,start=starts.get(key),end=ends.get(key);
@@ -387,10 +397,17 @@ export async function journeys(origin,destination,ctx) {
       if (walk && walk.seconds<=transferSeconds) row.transfer=walk;
     }
   }
-  return scheduleOptions(rows.filter(r=>r.transfer),origin,ctx);
+  function fallback() {
+    if (!ctx.fallback || !['now','depart'].includes(ctx.when?.kind) ||
+        ['metro','eshot','tramvay'].some(mode=>ctx.missing.has(modes[mode]))) return [];
+    signal.throwIfAborted();
+    progress('Yerel tarifelerde iki aktarmaya kadar bağlantı aranıyor…');
+    return ctx.fallback(origin,starts,ends,ctx);
+  }
+  return scheduleOptions(rows.filter(r=>r.transfer),origin,ctx,fallback);
 }
 
-export async function scheduleOptions(options,origin,ctx) {
+export async function scheduleOptions(options,origin,ctx,onEmpty) {
   const {signal,progress}=ctx;
   const unique=new Map();
   for (const option of options) for (const ride of option.rides) unique.set(ride.key,ride);
@@ -413,6 +430,8 @@ export async function scheduleOptions(options,origin,ctx) {
       if (plan) results.push(plan);
       return false;
     });
+    // Never start the extra rounds while a municipal batch remains unchecked.
+    if (onEmpty && !remote.length && !results.length) return onEmpty();
     return results.slice();
   }
   const local=collect();
